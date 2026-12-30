@@ -104,7 +104,7 @@ build contains:
 
 | Path | Content |
 | --- | --- |
-| `<build>/bin/mahoqc-system`, `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2`, `mahoqc-mp2-gradient`, `mahoqc-ci`, `mahoqc-cc`, `mahoqc-fcidump`, `mahoqc-gausslet-scf` | The executables; each prints its version with [`--version`](input-document.md#version) |
+| `<build>/bin/mahoqc-system`, `mahoqc-integrals`, `mahoqc-scf`, `mahoqc-symmetry`, `mahoqc-scf-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`, `mahoqc-mp2`, `mahoqc-mp2-gradient`, `mahoqc-ci`, `mahoqc-cc`, `mahoqc-fcidump`, `mahoqc-gausslet-scf`, `mahoqc-gausslet-mp2` | The executables; each prints its version with [`--version`](input-document.md#version) |
 | `<build>/share/mahoqc/isotopes/` | Neutral-atom isotope data, provenance and AME2020 CC BY 3.0 notice |
 | `<build>/share/mahoqc/basis/bse/` | The basis-set data directory, a mirror of `modules/basis/data/bse/` |
 
@@ -134,7 +134,7 @@ files read in `provenance.data_files` ([Outputs](outputs.md#provenance)). The
 basis sets of the data directory at this revision are listed under
 [`mahoqc-integrals`](mahoqc-integrals.md#basis-sets).
 
-[`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md) reads no data directory: its line data are part of the program.
+[`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md) and [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md) read no data directory: their line data are part of the program.
 
 <a id="isotope-data"></a>
 ### Isotope data
@@ -173,6 +173,7 @@ ctest --test-dir build/release -L regression  # the regression suite
 | Label | Selects |
 | --- | --- |
 | `M0` … `M10` | The tests of one milestone (module tests, symbolic verification, regression cases, samples) |
+| `G5` | The module and the program of [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md) with samples and regression cases |
 | `G4`, `gausslet` | `G4`: the tests of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md) and its export with samples and regression cases; `gausslet`: the same without these two. The modules of the gausslet line have no label; select them with `-R '^gausslet-'` |
 | `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient`, `response_gradient`, `optimization`, `frequencies`, `posthf`, `ci`, `rdm`, `cc` | The tests of one module (`optimization` also labels the tests of `mahoqc-optimize`) |
 | `apps` | The test of `--version` for every executable, a test of the SCF symmetry handover that the programs with an SCF share, and the tests of the MP2 gradients in `mahoqc-mp2-gradient`, `mahoqc-optimize` and `mahoqc-frequencies` |

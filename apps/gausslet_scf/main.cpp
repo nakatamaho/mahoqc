@@ -6,26 +6,19 @@
 //        mahoqc-gausslet-scf --version
 #include "../common/gausslet_data.hpp"
 #include "../common/gausslet_line.hpp"
-#include "../common/version.hpp"
+#include "../common/gausslet_program.hpp"
 #include "input.hpp"
 #include "report.hpp"
 
 #include "mahoqc/core/error.hpp"
-#include "mahoqc/core/numerical_context.hpp"
-#include "mahoqc/core/real_types.hpp"
 #include "mahoqc/gausslet_product/hamiltonian.hpp"
 #include "mahoqc/gausslet_scf/solver.hpp"
 #include "mahoqc/io/input.hpp"
 #include "mahoqc/io/output.hpp"
-#include "mahoqc/linalg/backend_control.hpp"
 #include "mahoqc/system/molecule.hpp"
 
 #include <algorithm>
 #include <array>
-#include <chrono>
-#include <cstdint>
-#include <exception>
-#include <iostream>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -38,36 +31,7 @@ namespace {
 using namespace mahoqc;
 using namespace mahoqc::app::gausslet_program;
 
-constexpr std::string_view program_name = "mahoqc-gausslet-scf";
-constexpr int success_exit_status = 0;
-constexpr int failure_exit_status = 1;
-
-// The thread count of the BLAS and LAPACK library, or no value when it cannot be determined.
-std::optional<std::int64_t> backend_threads() {
-    try {
-        return linalg::backend_threads();
-    } catch (const Error&) {
-        return std::nullopt;
-    }
-}
-
-// The errors are those of mahoqc-system (docs/design/system.md).
-void set_threads(Index count) {
-    try {
-        linalg::set_backend_threads(count);
-    } catch (const Error& error) {
-        const bool rejected =
-            error.kind() == ErrorKind::invalid_input ||
-            (error.kind() == ErrorKind::unsupported && backend_threads().has_value());
-        if (!rejected)
-            throw;
-        throw Error(ErrorKind::invalid_input, error.what(), "numerics.threads");
-    }
-}
-
-io::LinearAlgebraBackEnd back_end() {
-    return {.description = linalg::backend_description(), .threads = backend_threads()};
-}
+constexpr Program program{"mahoqc-gausslet-scf", threshold_names, {"gausslet"}};
 
 // The modules know no keys, so a refusal of theirs gets the one that it belongs to. The first text
 // that fits decides; the tests of the program fix each of them.
@@ -151,25 +115,6 @@ Index planned_bytes(const gausslet_product::ProductPlan<Real, Work>& plan,
     return *planned;
 }
 
-void check_output(const io::OutputOptions& output) {
-    io::check_output_directory(output);
-    if (output.prefix.empty())
-        io::throw_invalid_input("output.prefix",
-                                "A side-car file is written, so output.prefix must be given when "
-                                "the input arrives on standard input");
-}
-
-// An I/O error is one of the output directory.
-template <class Action> std::invoke_result_t<const Action&> with_output(const Action& action) {
-    try {
-        return action();
-    } catch (const Error& error) {
-        if (error.kind() != ErrorKind::io_failure)
-            throw;
-        throw Error(error.kind(), error.what(), "output.directory");
-    }
-}
-
 io::JsonValue line_file(const std::string& name, const std::string& file,
                         const std::string& sha256) {
     io::JsonValue entry = io::JsonValue::object();
@@ -186,12 +131,9 @@ io::JsonValue line_file(const std::string& name, const std::string& file,
 // filled in as they become known, so that an error document keeps them.
 template <RealScalar Real>
 io::JsonValue calculate(const io::InputDocument& document, io::OutputParts& parts) {
-    // The preparation type of the integrals.
-    using Work = std::conditional_t<scalar_traits<Real>::name == "binary32", Binary64, Real>;
-    parts.provenance =
-        io::provenance_record(program_name, io::scalar_type_record<Real>(), back_end());
+    using Work = PreparationType<Real>;
     const io::Input<Real> input =
-        io::read_input<Real>(document.json, document.source, threshold_names, {"gausslet"});
+        io::read_input<Real>(document.json, document.source, program.thresholds, program.sections);
     parts.input = input.echo;
     io::JsonValue method;
     const Index updates = read_method(input.echo, method);
@@ -262,70 +204,12 @@ io::JsonValue calculate(const io::InputDocument& document, io::OutputParts& part
     return results;
 }
 
-io::JsonValue run(std::string_view argument, io::OutputParts& parts) {
-    const io::InputDocument document = io::load_input_document(argument);
-    const io::RunSettings settings =
-        io::read_run_settings(document.json, document.source, threshold_names, {"gausslet"});
-    // Before any value of a scalar type exists (docs/design/runtime-model.md).
-    set_threads(settings.numerics.threads);
-    establish_numerical_context(settings.numerics.numerical_context());
-    const std::string& type = settings.numerics.scalar_type;
-    if (type == "binary32")
-        return calculate<Binary32>(document, parts);
-    if (type == "binary64")
-        return calculate<Binary64>(document, parts);
-#if defined(MAHOQC_ENABLE_BINARY128)
-    if (type == "binary128")
-        return calculate<Binary128>(document, parts);
-#endif
-#if defined(MAHOQC_ENABLE_MPFR)
-    if (type == "mpfr")
-        return calculate<MultiPrecision>(document, parts);
-#endif
-    // read_run_settings accepts only the scalar types of this build.
-    throw Error(ErrorKind::internal_error, "No instantiation for the scalar type " + type);
-}
-
 } // namespace
 
 int main(int argc, char** argv) {
-    if (const std::optional<int> status = app::answer_version(argc, argv, program_name))
-        return *status;
-    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
-    io::OutputParts parts;
-    parts.run.started = std::chrono::system_clock::now();
-    const auto lap = [&] {
-        parts.run.wall_time = std::chrono::duration_cast<std::chrono::nanoseconds>(
-            std::chrono::steady_clock::now() - start);
-    };
-    io::JsonValue output;
-    int status = success_exit_status;
-    try {
-        parts.provenance = io::provenance_record(program_name, io::JsonValue(), back_end());
-        if (argc != 2)
-            throw Error(ErrorKind::invalid_input,
-                        "usage: mahoqc-gausslet-scf <input.json>, or mahoqc-gausslet-scf - to read "
-                        "the input from standard input");
-        io::JsonValue results = run(argv[1], parts);
-        lap();
-        output = io::success_document(parts, std::move(results));
-    } catch (...) {
-        const io::ErrorReport report = io::error_report(std::current_exception());
-        lap();
-        try {
-            output = io::error_document(parts, report);
-        } catch (const std::exception& error) {
-            std::cerr << program_name << ": cannot write the error document: " << error.what()
-                      << '\n';
-            return failure_exit_status;
-        }
-        status = failure_exit_status;
-    }
-    std::cout << io::write_json(output);
-    std::cout.flush();
-    if (!std::cout) {
-        std::cerr << program_name << ": cannot write the output document\n";
-        return failure_exit_status;
-    }
-    return status;
+    return run_program(argc, argv, program,
+                       []<RealScalar Real>(const io::InputDocument& document,
+                                           io::OutputParts& parts) -> io::JsonValue {
+                           return calculate<Real>(document, parts);
+                       });
 }

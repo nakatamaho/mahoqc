@@ -24,12 +24,14 @@
 # target io_check_input exists. The optional argument SAMPLES_DIR replaces
 # samples/ of the project. SYMMETRY_CAPABLE lists samples for consumers
 # that accept a distance override even without a symmetry section.
-# MP2_CAPABLE, CI_CAPABLE, CC_CAPABLE, MP2_GRADIENT_CAPABLE and GAUSSLET_CAPABLE enable their respective
+# MP2_CAPABLE, CI_CAPABLE, CC_CAPABLE, MP2_GRADIENT_CAPABLE, GAUSSLET_CAPABLE and GAUSSLET_MP2_CAPABLE enable their respective
 # executable sections; MP2_OPTIMIZE_CAPABLE and MP2_FREQUENCIES_CAPABLE those of
 # mahoqc-optimize and mahoqc-frequencies with method.correlation "mp2", which they require.
+# A sample of GAUSSLET_MP2_CAPABLE has a second input, reference-input.json, read by the test
+# sample:<sample>:reference.
 
 function(mahoqc_add_sample_tests)
-    cmake_parse_arguments(PARSE_ARGV 0 arg "" "SAMPLES_DIR" "SYMMETRY_CAPABLE;MP2_CAPABLE;CI_CAPABLE;CC_CAPABLE;MP2_GRADIENT_CAPABLE;MP2_OPTIMIZE_CAPABLE;MP2_FREQUENCIES_CAPABLE;GAUSSLET_CAPABLE")
+    cmake_parse_arguments(PARSE_ARGV 0 arg "" "SAMPLES_DIR" "SYMMETRY_CAPABLE;MP2_CAPABLE;CI_CAPABLE;CC_CAPABLE;MP2_GRADIENT_CAPABLE;MP2_OPTIMIZE_CAPABLE;MP2_FREQUENCIES_CAPABLE;GAUSSLET_CAPABLE;GAUSSLET_MP2_CAPABLE")
     set(samples_dir ${PROJECT_SOURCE_DIR}/samples)
     if(arg_SAMPLES_DIR)
         set(samples_dir ${arg_SAMPLES_DIR})
@@ -90,6 +92,8 @@ function(mahoqc_add_sample_tests)
             set(reader_options --mp2-frequencies)
         elseif(sample_name IN_LIST arg_GAUSSLET_CAPABLE)
             set(reader_options --gausslet)
+        elseif(sample_name IN_LIST arg_GAUSSLET_MP2_CAPABLE)
+            set(reader_options --gausslet-mp2)
         elseif(sample_name IN_LIST arg_CC_CAPABLE)
             set(reader_options --cc)
         elseif(sample_name IN_LIST arg_CI_CAPABLE)
@@ -103,6 +107,11 @@ function(mahoqc_add_sample_tests)
         set_tests_properties(${test_name} PROPERTIES LABELS "samples;${milestone_series}${milestone_number}"
                              SKIP_RETURN_CODE 77 TIMEOUT 300)
         math(EXPR count "${count} + 1")
+        if(sample_name IN_LIST arg_GAUSSLET_MP2_CAPABLE)
+            add_test(NAME ${test_name}:reference COMMAND io_check_input --gausslet ${sample_dir}/reference-input.json)
+            set_tests_properties(${test_name}:reference PROPERTIES LABELS "samples;${milestone_series}${milestone_number}"
+                                 SKIP_RETURN_CODE 77 TIMEOUT 300)
+        endif()
     endforeach()
     message(STATUS "Sample tests registered: ${count}")
 endfunction()

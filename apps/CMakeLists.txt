@@ -31,7 +31,7 @@ add_subdirectory(ci)
 add_subdirectory(cc)
 add_subdirectory(fcidump)
 # The data of the gausslet lines as bytes in the program (common/gausslet_line.hpp), for the
-# program below. See docs/design/gausslet-executable.md.
+# two programs below. See docs/design/gausslet-executable.md.
 file(GLOB gausslet_line_files CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/modules/gausslet/data/*-p*.json)
 set(gausslet_line_source ${CMAKE_CURRENT_BINARY_DIR}/gausslet_line_data.cpp)
 add_custom_command(OUTPUT ${gausslet_line_source}
@@ -43,6 +43,7 @@ add_library(mahoqc_gausslet_lines STATIC ${gausslet_line_source})
 target_include_directories(mahoqc_gausslet_lines PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/common)
 target_link_libraries(mahoqc_gausslet_lines PUBLIC mahoqc::gausslet mahoqc::io PRIVATE mahoqc_warnings)
 add_subdirectory(gausslet_scf)
+add_subdirectory(gausslet_mp2)
 
 # `--version` of every executable registered above; the test compares this list with the
 # add_executable calls of the directories.

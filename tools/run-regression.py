@@ -69,7 +69,7 @@ from mahoqc_regression.mp2_checks import check_mp2  # noqa: E402
 from mahoqc_regression.mp2_gradient_checks import check_files  # noqa: E402
 from mahoqc_regression.ci_checks import check_ci  # noqa: E402
 from mahoqc_regression.symmetry_checks import check_symmetry  # noqa: E402
-from mahoqc_regression.tree import (EXTENDED_SCF_PROGRAMS, FAST_CASE_SECONDS, MP2_PROGRAMS, Tree, case_external_problems,  # noqa: E402
+from mahoqc_regression.tree import (EXTENDED_SCF_PROGRAMS, FAST_CASE_SECONDS, GAUSSLET_PROGRAMS, MP2_PROGRAMS, Tree, case_external_problems,  # noqa: E402
                                    reference_revision_problems, run_case)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -104,7 +104,7 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
         used = [tag] + ([other for other in case.comparison.success_tags if other != tag and
                          exact.parse_scalar_tag(other).precision_bits > scalar_type.precision_bits]
                         if tag == "binary64" else [])
-        if case.comparison.program in (*EXTENDED_SCF_PROGRAMS, "mahoqc-gausslet-scf"):
+        if case.comparison.program in (*EXTENDED_SCF_PROGRAMS, *GAUSSLET_PROGRAMS):
             # Validate stored echoes and side-cars as well as revisions. Live
             # runs independently expand the case for their requested type.
             problems += tree.check_one(name)

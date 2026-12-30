@@ -7,7 +7,8 @@
 // docs/design/regression-harness.md, "Samples".
 //
 // Usage: io_check_input
-// [--symmetry|--mp2|--ci|--cc|--mp2-gradient|--mp2-optimize|--mp2-frequencies|--gausslet]
+// [--symmetry|--mp2|--ci|--cc|--mp2-gradient|--mp2-optimize|--mp2-frequencies|--gausslet|
+// --gausslet-mp2]
 //                       <input.json>
 //
 // --mp2-optimize and --mp2-frequencies are for inputs with `method.correlation` "mp2", which must
@@ -55,6 +56,7 @@ constexpr Mode modes[] = {
     {"--ci", {"symmetry_distance"}, {"ci"}},
     {"--cc", {"symmetry_distance", "cc_residual", "cc_energy_change"}, {"cc"}},
     {"--gausslet", {"gausslet_residual"}, {"gausslet"}},
+    {"--gausslet-mp2", {}, {"gausslet_mp2"}},
     {"--mp2-gradient",
      {"overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance",
       "mp2_response"},
@@ -73,7 +75,7 @@ constexpr Mode modes[] = {
 };
 constexpr std::string_view usage =
     "usage: io_check_input [--symmetry|--mp2|--ci|--cc|--mp2-gradient|--mp2-optimize|"
-    "--mp2-frequencies|--gausslet] <input.json>\n";
+    "--mp2-frequencies|--gausslet|--gausslet-mp2] <input.json>\n";
 
 void check_correlation(const mahoqc::io::JsonValue& method, std::string_view wanted) {
     const auto* found = method.find("correlation");

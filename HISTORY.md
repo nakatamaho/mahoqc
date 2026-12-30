@@ -167,7 +167,8 @@ The CI with its long checks at `4b9153f`. G4 accepted by the owner on 2026-12-30
 Owner decision of 2026-12-30: G5 is MP2 and G6 is coupled cluster. G5 started that day with
 [documents](docs/notes/gausslet/g5-gausslet-mp2-notes.md) and [nine decisions](docs/notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions);
 [part A](docs/verification/gausslet-mp2.md#part-a-record) (virtual space and the energy in it) followed the same day,
-and then [part B](docs/verification/gausslet-mp2.md#part-b-record) (one step in the whole basis).
+[part B](docs/verification/gausslet-mp2.md#part-b-record) (one step in the whole basis)
+and [part C](docs/verification/gausslet-mp2.md#part-c-record) (`mahoqc-gausslet-mp2` and its manual page).
 
 ## Milestones
 

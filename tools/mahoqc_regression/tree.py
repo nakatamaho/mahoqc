@@ -27,7 +27,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import (cc_checks, density_checks, exact, gausslet_checks, mp2_checks, mp2_gradient_checks,
+from . import (cc_checks, density_checks, exact, gausslet_checks, gausslet_mp2_checks, mp2_checks, mp2_gradient_checks,
                mp2_path_checks)
 from .documents import (CURRENT_VERSIONS, MILESTONE_DIRECTORY, SELF_REFERENCE, Comparison,
                         DocumentError, ExpectedError, ExternalQuantity, bibliography_anchors, case_name_problem,
@@ -344,6 +344,7 @@ class Tree:
             # The name is in two milestone directories; layout() reports it.
             return problems
         problems += self._check_input(case)
+        problems += self._check_reference_case(case)
         input_ok = not problems
         tags = case.comparison.success_tags
         error_tags = case.comparison.error_tags
@@ -431,6 +432,32 @@ class Tree:
                 problems.append(f"{where}: system.geometry.file: the geometry is an .xyz file in molecules/")
             elif not target.is_file():
                 problems.append(f"{where}: system.geometry.file: {geometry['file']} does not exist")
+        return problems
+
+    def _check_reference_case(self, case: Case) -> list[str]:
+        """The case whose program runs first (docs/design/regression-harness.md, "Two programs")."""
+        where, name = str(case.directory / "comparison.json"), case.comparison.reference_case
+        needed = case.comparison.program == gausslet_mp2_checks.PROGRAM
+        if name is None or not needed:
+            return [f"{where}: reference_case: required for {gausslet_mp2_checks.PROGRAM} and for no other program"
+                    ] if needed or name is not None else []
+        try:
+            first = self.load_case(name)
+        except DocumentError as error:
+            return [f"{where}: reference_case: {problem}" for problem in error.problems]
+        problems = []
+        if first.comparison.program != gausslet_checks.PROGRAM:
+            problems.append(f"{where}: reference_case: {name} is no case of {gausslet_checks.PROGRAM}")
+        if milestone_number(first.milestone) > milestone_number(case.milestone):
+            problems.append(f"{where}: reference_case: {name} belongs to a later milestone")
+        for tag in case.comparison.scalar_tags:
+            if tag not in first.comparison.success_tags:
+                problems.append(f"{where}: reference_case: {name} has no successful run in {tag}")
+        section = case.input.get("gausslet_mp2")
+        path = f"../../{first.directory.parent.name}/{name}/output.json"
+        if not isinstance(section, dict) or section.get("reference") != path:
+            problems.append(f"{case.directory / 'input.json'}: gausslet_mp2.reference: {path} is required, the output "
+                            f"of the reference case")
         return problems
 
     # -- listing for CTest --------------------------------------------------
@@ -536,6 +563,7 @@ def check_geometry_limits(effective: dict, supplied: dict, scalar: exact.ScalarT
 EXTENDED_SCF_PROGRAMS = ("mahoqc-scf-gradient", "mahoqc-optimize", "mahoqc-frequencies", "mahoqc-mp2",
                          "mahoqc-mp2-gradient", "mahoqc-ci", "mahoqc-cc")
 MP2_PROGRAMS = ("mahoqc-mp2", "mahoqc-mp2-gradient")
+GAUSSLET_PROGRAMS = (gausslet_checks.PROGRAM, gausslet_mp2_checks.PROGRAM)
 MP2_DIAGNOSTICS = {"mp2_energy_change", "mp2_orbital_gradient", "mp2_resolution", "mp2_gap",
                    "mp2_denominator", "mp2_metric", "mp2_frame", "mp2_leakage", "mp2_character_factor"}
 
@@ -814,6 +842,9 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
         echo |= gausslet_checks.echo(document, output, scalar_type)
         numerics_echo["thresholds"] = gausslet_checks.threshold(numerics.get("thresholds", {}), output, scalar_type)
         gausslet_checks.check_record(output, echo, scalar_type)
+    elif program == gausslet_mp2_checks.PROGRAM:
+        echo |= gausslet_mp2_checks.echo(document)
+        gausslet_mp2_checks.check_record(output, echo, scalar_type)
     echo["numerics"] = numerics_echo
     output = document.get("output", {})
     echo["output"] = {"directory": output.get("directory", "."), "prefix": output.get("prefix", input_stem),
@@ -884,30 +915,62 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
     so that the relative path of the geometry, and the default prefix of
     side-car files, are those of the case. With `expected`, the run is
     expected to write an error document (check_output).
+
+    A case with a reference case runs the program of that case first, in the
+    same scratch copy and from the directory of `program`.
     """
-    document = input_for_scalar_type(case.input, scalar_type)
-    output = document.get("output")
-    directory_text = output.get("directory", ".") if isinstance(output, dict) else "."
-    problem = output_directory_problem(directory_text)
+    problem = _directory_problem(case)
     try:
         if problem is not None:
-            raise DocumentError([f"{case.directory / 'input.json'}: {problem}"])
+            raise DocumentError([problem])
         # Only a directory strictly inside the work directory is ever removed.
         scratch = scratch_directory(work_directory, scalar_type, case.name)
+        first = tree.load_case(case.comparison.reference_case) if case.comparison and getattr(
+            case.comparison, "reference_case", None) else None
+        if first is not None and _directory_problem(first) is not None:
+            raise DocumentError([_directory_problem(first)])
     except DocumentError as error:
         refused = RunResult(Path(work_directory), Path(work_directory) / "output.json", None, "")
         refused.problems += error.problems
         return refused
     if scratch.exists():
         shutil.rmtree(scratch)
-    case_directory = scratch / case.directory.parent.name / case.name
-    case_directory.mkdir(parents=True)
+    scratch.mkdir(parents=True)
     molecules = tree.root / "molecules"
     if molecules.is_dir():
         # A symbolic link is copied as a link and not followed; check-regression-files reports it.
         shutil.copytree(molecules, scratch / "molecules", symlinks=True)
+    seconds = 0.0
+    if first is not None:
+        result = _run_program(first, scalar_type, Path(program).parent / first.comparison.program, scratch, timeout)
+        if result.problems:
+            result.problems = [f"reference case {first.name}: {problem}" for problem in result.problems]
+            return result
+        seconds = result.seconds
+    result = _run_program(case, scalar_type, program, scratch, timeout, expected)
+    if result.seconds is not None:
+        result.seconds += seconds
+    return result
+
+
+def _directory_problem(case: Case) -> str | None:
+    problem = output_directory_problem(_output_directory(case.input))
+    return None if problem is None else f"{case.directory / 'input.json'}: {problem}"
+
+
+def _output_directory(document: dict) -> object:
+    output = document.get("output")
+    return output.get("directory", ".") if isinstance(output, dict) else "."
+
+
+def _run_program(case: Case, scalar_type: exact.ScalarType, program: Path, scratch: Path,
+                 timeout: float | None = None, expected: ExpectedError | None = None) -> RunResult:
+    """Runs the program of one case in its directory of the scratch copy, and checks the output."""
+    document = input_for_scalar_type(case.input, scalar_type)
+    case_directory = scratch / case.directory.parent.name / case.name
+    case_directory.mkdir(parents=True)
     (case_directory / "input.json").write_text(dumps(document), encoding="utf-8")
-    (case_directory / directory_text).mkdir(parents=True, exist_ok=True)
+    (case_directory / _output_directory(document)).mkdir(parents=True, exist_ok=True)
 
     environment = dict(os.environ)
     for variable in THREAD_VARIABLES:
@@ -941,13 +1004,13 @@ def run_case(tree: Tree, case: Case, scalar_type: exact.ScalarType, program: Pat
         return result
     result.problems += check_output(result.document, scalar_type, completed.returncode, expected)
     if (not result.problems and expected is None and case.comparison
-            and case.comparison.program in (*EXTENDED_SCF_PROGRAMS, gausslet_checks.PROGRAM)):
+            and case.comparison.program in (*EXTENDED_SCF_PROGRAMS, *GAUSSLET_PROGRAMS)):
         try:
             echo = expected_echo(case, scalar_type, output=result.document)
             difference = first_difference(result.document.get("input"), echo)
             if difference is not None:
                 result.problems.append(f"{case.comparison.program} echo differs at input.{difference}")
-            if case.comparison.program == gausslet_checks.PROGRAM:
+            if case.comparison.program in GAUSSLET_PROGRAMS:
                 gausslet_checks.check_files(result.document, result.side_car_directory, scalar_type)
         except DocumentError as error:
             result.problems += error.problems

@@ -3,6 +3,8 @@
 // unit of the geometry is. The echo gets every default.
 #pragma once
 
+#include "../common/gausslet_program.hpp"
+
 #include "mahoqc/core/decimal.hpp"
 #include "mahoqc/gausslet_product/plan.hpp"
 #include "mahoqc/gausslet_scf/solver.hpp"
@@ -28,7 +30,6 @@ namespace mahoqc::app::gausslet_program {
 
 inline constexpr std::initializer_list<std::string_view> threshold_names{"gausslet_residual"};
 inline constexpr std::string_view threshold_location = "numerics.thresholds.gausslet_residual";
-inline constexpr Index mebibyte = Index(1) << 20;
 // More trial vectors than any memory holds, and still a number of binary32.
 inline constexpr Index most_vectors = 65536;
 
@@ -40,78 +41,12 @@ template <RealScalar Real> struct Request {
     Index dense_bytes; // limit of one matrix
 };
 
-// Four digits for a message, cut and not rounded.
-template <RealScalar Real> std::string brief(const Real& x) {
-    const std::string text = format_decimal(x);
-    const std::size_t end = text.find('e'), sign = text.front() == '-' ? 1 : 0;
-    return text.substr(0, std::min(end, sign + 5)) + text.substr(end);
-}
-
-// The members of one object of the input. Every one that is read goes to the echo, as it was given
-// or with its default.
-class Section {
-  public:
-    Section(const io::JsonValue& value, std::string location)
-        : value_(value), location_(std::move(location)) {}
-
-    io::JsonValue echo = io::JsonValue::object();
-
-    std::string path(std::string_view key) const { return io::member_location(location_, key); }
-    const io::JsonValue& at(std::string_view key) const {
-        return io::require_member(value_, key, location_);
-    }
-    std::string text(std::string_view key) {
-        return io::read_string(echo.add(key, at(key)), path(key));
-    }
-    template <RealScalar Real> Real positive(std::string_view key) {
-        const Real x = io::read_real<Real>(echo.add(key, at(key)), path(key));
-        if (!(math::is_finite(x) && x > 0))
-            io::throw_invalid_input(path(key), "Expected a positive number");
-        return x;
-    }
-    template <RealScalar Real> Real positive(std::string_view key, const Real& fallback) {
-        if (value_.find(key) != nullptr)
-            return positive<Real>(key);
-        echo.add(key, io::real_value(fallback));
-        return fallback;
-    }
-    Index integer(std::string_view key, Index least, Index most) {
-        const Index x = io::read_integer(echo.add(key, at(key)), path(key));
-        if (x < least || x > most)
-            io::throw_invalid_input(path(key), "Expected an integer from " + std::to_string(least) +
-                                                   " to " + std::to_string(most));
-        return x;
-    }
-    Index integer(std::string_view key, Index least, Index most, Index fallback) {
-        if (value_.find(key) != nullptr)
-            return integer(key, least, most);
-        echo.add(key, io::JsonValue::integer(fallback));
-        return fallback;
-    }
-    bool flag(std::string_view key, bool fallback) {
-        const io::JsonValue* given = value_.find(key);
-        echo.add(key, given != nullptr ? *given : io::JsonValue::boolean(fallback));
-        return given != nullptr ? io::read_boolean(*given, path(key)) : fallback;
-    }
-
-  private:
-    const io::JsonValue& value_;
-    std::string location_;
-};
-
 // e^(3/8) hartree with the spacing e at one, from roots, which every library rounds alike.
 template <RealScalar Real> Real default_threshold() {
     Real root = scalar_traits<Real>::epsilon();
     for (int k = 0; k < 3; ++k)
         root = math::sqrt(root);
     return Real(root * root) * root;
-}
-
-inline const io::JsonValue& required_object(const io::JsonValue& document, std::string_view key) {
-    const std::string root;
-    const io::JsonValue& value = io::require_member(document, key, root);
-    io::require_kind(value, io::JsonKind::object, std::string(key));
-    return value;
 }
 
 // Returns the limit of the updates.
@@ -131,20 +66,6 @@ inline Index read_method(const io::JsonValue& document, io::JsonValue& echo) {
         section.integer("max_iterations", 1, std::numeric_limits<Index>::max(), 40);
     echo = std::move(section.echo);
     return updates;
-}
-
-// The number of occupied orbitals. make_molecule() has refused what no molecule can have.
-template <RealScalar Real> Index closed_shell(const system::Molecule<Real>& molecule) {
-    const system::ElectronCounts& electrons = molecule.electron_counts();
-    if (electrons.total == 0)
-        io::throw_invalid_input("system.charge", "No electrons");
-    if (molecule.multiplicity() != 1)
-        io::throw_invalid_input(
-            "system.multiplicity",
-            "Not a closed shell (electrons: " + std::to_string(electrons.total) +
-                ", multiplicity: " + std::to_string(molecule.multiplicity()) +
-                "); this program solves closed shells only");
-    return electrons.alpha;
 }
 
 template <RealScalar Real>

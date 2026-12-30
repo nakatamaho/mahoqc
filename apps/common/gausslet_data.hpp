@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <filesystem>
+#include <functional>
 #include <limits>
 #include <optional>
 #include <string>
@@ -24,6 +25,10 @@ namespace mahoqc::app {
 inline constexpr std::string_view hamiltonian_format = "mahoqc-gausslet-hamiltonian";
 // Of the members, the index orders and the formulas of all exported numbers.
 inline constexpr Index hamiltonian_version = 1;
+
+// Gets the description of each file as soon as the reader of io has accepted it, in the order in
+// which they are read.
+using FileRecorder = std::function<void(const io::JsonValue& description)>;
 
 namespace detail {
 
@@ -192,8 +197,10 @@ class ExportReader {
   public:
     static constexpr bool reads = true;
 
-    ExportReader(const io::JsonValue& value, std::string location, std::filesystem::path directory)
-        : at_(&value), location_(std::move(location)), directory_(std::move(directory)) {}
+    ExportReader(const io::JsonValue& value, std::string location, std::filesystem::path directory,
+                 FileRecorder record)
+        : at_(&value), location_(std::move(location)), directory_(std::move(directory)),
+          record_(std::move(record)) {}
 
     // The members of the outermost object.
     template <class Body> void whole(const Body& body) { inside(*at_, location_, body); }
@@ -282,6 +289,8 @@ class ExportReader {
         if (!name.ends_with(end))
             io::throw_invalid_input(where, "The name of this file ends with \"" + end + "\"");
         io::ArrayData<Real> data = io::read_array<Real>(value, location, directory_, unit);
+        if (record_)
+            record_(value);
         if (data.shape.size() != shape.size())
             io::throw_invalid_input(io::member_location(location, "shape"),
                                     "The array has " + std::to_string(shape.size()) +
@@ -368,6 +377,7 @@ class ExportReader {
     const io::JsonValue* at_;
     std::string location_;
     std::filesystem::path directory_;
+    FileRecorder record_;
     std::vector<std::string_view> known_;
 };
 
@@ -833,7 +843,7 @@ io::StagedSideCar stage_orbitals(const linalg::Matrix<Real>& orbitals,
 template <RealScalar Real, RealScalar Work>
 gausslet_product::HamiltonianData<Real, Work>
 read_hamiltonian(const io::JsonValue& document, const std::string& location,
-                 const std::filesystem::path& directory) {
+                 const std::filesystem::path& directory, const FileRecorder& record = {}) {
     const auto under = [&](std::string_view key) -> std::string {
         return io::member_location(location, key);
     };
@@ -871,7 +881,7 @@ read_hamiltonian(const io::JsonValue& document, const std::string& location,
     }
 
     gausslet_product::HamiltonianData<Real, Work> data;
-    detail::ExportReader reader(document, location, directory);
+    detail::ExportReader reader(document, location, directory, record);
     reader.whole([&] {
         reader.object("format", [&] { // read above
             std::string text;

@@ -2823,6 +2823,77 @@ def test_gausslet_series() -> None:
     check("a sample of a G milestone", code == 0 and "2 sample(s), 0 problem(s)" in stdout, stdout)
 
 
+def test_reference_case() -> None:
+    """A case that runs two programs (docs/design/regression-harness.md, "Two programs")."""
+    base = SCRATCH / "two"
+    tree, bin_directory = base / "regressions", base / "bin"
+    first = "G000004/gausslet-he-sites"
+    shutil.copytree(ROOT / "regressions" / first, tree / first)
+    shutil.copytree(ROOT / "regressions" / "molecules", tree / "molecules")
+    (tree / "README.md").write_text("x\n")
+    name = "gausslet-mp2-he-refused"
+    case = tree / "G000005" / name
+    case.mkdir(parents=True)
+    error = {"kind": "invalid_input", "location": "system.geometry", "message": "another molecule"}
+    schema = {"version": 2, "name": "mahoqc-input"}
+    system = json.loads((tree / first / "input.json").read_text())["system"]
+    (case / "input.json").write_text(json.dumps({
+        "schema": schema, "system": system, "numerics": {"scalar_type": "binary64"},
+        "gausslet_mp2": {"reference": f"../../{first}/output.json", "functions": []}}))
+    (case / "comparison.json").write_text(json.dumps({
+        "schema": {"name": "mahoqc-comparison", "version": 1}, "program": "mahoqc-gausslet-mp2",
+        "reference_case": "gausslet-he-sites", "speed": "fast", "quantities": [],
+        "expected_errors": {"binary64": {"kind": error["kind"], "location": error["location"],
+                                         "message_contains": ["another"], "justification": "test"}}}))
+    code, stdout, _ = check_files(tree)
+    check("a case with a reference case is valid", code == 0, stdout)
+
+    # The first program gives the stored output with its files, the second one needs it.
+    bin_directory.mkdir()
+    scf, mp2 = bin_directory / "mahoqc-gausslet-scf", bin_directory / "mahoqc-gausslet-mp2"
+    stored = tree / first / "self-reference.binary64"
+    good = f"#!/bin/sh\ncp '{stored}'/* .\ncat '{stored}.json'\n"
+    document = {"schema": {"name": "mahoqc-output", "version": 3}, "status": "error",
+                "provenance": {"scalar_type": {"name": "binary64", "precision_bits": 53},
+                               "threads": {"linear_algebra": 1}}, "error": error}
+    mp2.write_text(f"#!/bin/sh\ntest -s ../../{first}/output.json && test -s ../../{first}/input.gausslet_orbitals.bin"
+                   f" || exit 7\ncat <<'END'\n{json.dumps(document)}\nEND\nexit 1\n")
+
+    def run(script: str) -> tuple[int, str]:
+        scf.write_text(script)
+        for path in (scf, mp2):
+            path.chmod(0o755)
+        code, stdout, _ = tool("run-regression", "--regression-dir", str(tree), "--case", name, "--scalar-type",
+                               "binary64", "--bin-dir", str(bin_directory), "--work-dir", str(base / "work"))
+        return code, stdout
+    code, stdout = run(good)
+    check("both programs run, the reference first", code == 0, stdout)
+    code, stdout = run("#!/bin/sh\nexit 1\n")
+    check("a reference that fails is reported", code == 1 and "reference case gausslet-he-sites: the output is not"
+          in stdout, stdout)
+    code, stdout = run(good.replace("cat ", "rm input.gausslet_pair_0.bin; cat "))
+    check("a reference without a file is reported", code == 1 and "reference case gausslet-he-sites" in stdout
+          and "missing" in stdout, stdout)
+
+    def broken(label: str, expected: str, comparison=None, document=None) -> None:
+        copy = SCRATCH / f"two-{re.sub('[^a-z0-9]+', '-', label)}" / "regressions"
+        shutil.copytree(tree, copy)
+        for file, change in (("comparison.json", comparison), ("input.json", document)):
+            if change:
+                edit_json(copy / "G000005" / name / file, change)
+        code, stdout, _ = check_files(copy)
+        check(f"check-regression-files rejects {label}", code == 1 and expected in stdout, stdout)
+    broken("no reference case", "required for mahoqc-gausslet-mp2", lambda d: d.pop("reference_case"))
+    broken("a name that is none", "is not a case name", lambda d: d.update(reference_case="../x"))
+    broken("an unknown case", "there is no case directory", lambda d: d.update(reference_case="gausslet-he-none"))
+    broken("itself", "is no case of mahoqc-gausslet-scf", lambda d: d.update(reference_case=name))
+    broken("another program with a reference case", "for no other program",
+           lambda d: d.update(program="mahoqc-gausslet-scf"))
+    broken("a type without a reference", "no successful run in binary32", lambda d: d["expected_errors"].update(
+        binary32=d["expected_errors"]["binary64"]))
+    broken("another path", "output.json is required", document=lambda d: d["gausslet_mp2"].update(reference="x.json"))
+
+
 def make_samples(name: str) -> Path:
     samples = SCRATCH / name / "samples"
     shutil.copytree(FIXTURES / "samples", samples)
@@ -2884,6 +2955,19 @@ def test_samples() -> None:
            "2 atoms are announced")
     broken("an output directory outside the sample",
            lambda t: edit_input(t, lambda d: d.update(output={"directory": "../x"})), '".." component')
+
+    # The input of the reference belongs to a sample of mahoqc-gausslet-mp2 only.
+    broken("a reference input in another sample",
+           lambda t: shutil.copy(t / sample / "input.json", t / sample / "reference-input.json"),
+           "unexpected file in a sample directory")
+    needs = {"gausslet_mp2": {"reference": "reference.json"}}
+    broken("a missing reference input", lambda t: edit_input(t, lambda d: d.update(needs)), "has a reference-input.json")
+
+    def wrong_reference(t: Path) -> None:
+        shutil.copy(t / sample / "input.json", t / sample / "reference-input.json")
+        edit_input(t, lambda d: d.update(needs))
+        edit_json(t / sample / "reference-input.json", lambda d: d["schema"].update(version=number("1")))
+    broken("a reference input of another version", wrong_reference, "is not the current version 2")
 
     # An inline geometry needs no file.
     copy = SCRATCH / "inline-sample" / "samples"
@@ -4026,7 +4110,7 @@ GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_oh_densit
           test_integer_specification, test_integer_comparison, test_integer_tree,
           test_expected_error_specification, test_expected_error_tree, test_density_layout,
           test_density_absent, test_density_checks, test_density_files, test_cc_checks, test_cc_run,
-          test_mp2_checks, test_mp2_gradient_files)
+          test_mp2_checks, test_mp2_gradient_files, test_reference_case)
 
 # Worker processes for the groups. Most of the run time is spent in the
 # subprocesses of the tools, so the groups run side by side; CTest reserves as

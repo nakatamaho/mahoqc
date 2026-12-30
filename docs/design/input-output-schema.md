@@ -168,6 +168,7 @@ the overlap matrix, has the unit name `dimensionless`
 | `mp2_gradient` | Optional object with `max_iterations` and `density`, for `mahoqc-mp2-gradient` (M10, part D), together with `mp2` and the threshold name `mp2_response`; additive in v2, with `results.mp2`, the gradient members and `results.mp2_gradient` in v3. Every other program refuses it as an unknown key. Part E adds the optional key `method.correlation` to `mahoqc-optimize` and `mahoqc-frequencies` and, with the value `"mp2"`, `mp2`, `mp2_gradient.max_iterations` and `numerics.thresholds.mp2_response`; `mp2_gradient.density` is refused there and does not enter the echo. Without `"mp2"` all of them are unknown keys there too. The members that both programs add to v3 are in the [table of the output](mp2-gradients.md#path-output) | [MP2 gradient contract](mp2-gradients.md#mp2-gradient-program), [paths](mp2-gradients.md#paths) |
 | `cc` | Optional object for `mahoqc-cc` only; additive in v2, with HF plus `results.cc` and CC thresholds in v3 | [Coupled-cluster contract](cc.md#executable-contract) |
 | `gausslet` | Required for `mahoqc-gausslet-scf` only (G4); additive in v2, with the threshold name `gausslet_residual`, results of its own and no change of v3. That program refuses `basis` and `symmetry` | [Gausslet program](gausslet-executable.md#input) |
+| `gausslet_mp2` | Required for `mahoqc-gausslet-mp2` only (G5); additive in v2, with results of its own, no threshold name and no change of v3. That program refuses `method`, `basis` and `symmetry`: determinant and basis are those of the output document that the section names | [Gausslet MP2 program](gausslet-mp2.md#program) |
 | `optimization`, `frequencies` | Optional objects accepted only by their respective drivers | [Gradient applications](gradients.md#input-documents) |
 | `numerics` | Scalar type, precision for `mpfr`, thread count, thresholds | This document and [`scalar-types.md`](scalar-types.md) |
 | `output` | Where side-car files are written and when | This document and [`side-car-format.md`](side-car-format.md) |
@@ -366,6 +367,7 @@ Envelope of an output document (`mahoqc-output` version 3):
   the four common members suffice; the digest is pinned by the reader and
   checked against the [isotope record](gradients.md#isotope-mass-data) offline.
   For `gausslet_line` (G4) they suffice too; its bytes are [part of the program](gausslet-executable.md#line-data) and not read from a file.
+  `mahoqc-gausslet-mp2` (G5) lists the output document that it read, `gausslet_reference`, and each file of it, `gausslet_reference_file`, with the same four members. The document has no digest to be compared with; it is entered when what it says about its run is [accepted](gausslet-mp2.md#implementation-c).
   The directory is not
   recorded here, because the numbers do not depend on it. Every executable
   writes the member, in success and error documents: after a failure it

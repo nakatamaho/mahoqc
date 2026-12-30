@@ -5,7 +5,8 @@ Layout (samples/README.md and docs/design/regression-harness.md, "Samples"):
   <root>/README.md
   <root>/M<6-digit milestone>/README.md (optional)
   <root>/M<6-digit milestone>/<sample>/input.json, README.md, and the XYZ
-      file the input refers to, if any
+      file the input refers to, if any; and reference-input.json for a sample
+      of mahoqc-gausslet-mp2, the input of mahoqc-gausslet-scf for its reference
 
 A sample belongs to the milestone whose directory holds it; milestone M0 is
 the directory M000000, milestone G4 of the gausslet line G000004. A sample is self-contained: its geometry is inline or
@@ -33,6 +34,8 @@ from .documents import (MILESTONE_DIRECTORY, check_xyz, is_ignored, load, output
                         symlink_problem)
 
 SAMPLE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+
+REFERENCE_INPUT = "reference-input.json"
 
 # The files of a case that hold or describe reference values; none of them
 # belongs in a sample.
@@ -107,6 +110,7 @@ def check_sample(directory: Path) -> list[str]:
     elif not readme.read_bytes().strip():
         problems.append(f"{readme}: the README.md of a sample is empty")
     geometry_file = None
+    inputs = ["input.json"]
     if input_path.is_symlink():
         problems.append(symlink_problem(input_path, "samples"))
     elif not input_path.is_file():
@@ -119,15 +123,18 @@ def check_sample(directory: Path) -> list[str]:
                 problems.append(f'{input_path}: historical SCF requires explicit symmetry off')
             geometry_file, input_problems = _check_input(document, directory, str(input_path))
             problems += input_problems
+            if "gausslet_mp2" in document:
+                inputs.append(REFERENCE_INPUT)
+                problems += _check_reference_input(directory)
     for path in sorted(directory.iterdir()):
         name = path.name
         if is_ignored(name):
             continue
         if path.is_symlink():
-            if name not in ("input.json", "README.md") and name != geometry_file:
+            if name not in (*inputs, "README.md") and name != geometry_file:
                 problems.append(symlink_problem(path, "samples"))
             continue
-        if name in ("input.json", "README.md") or (geometry_file is not None and name == geometry_file):
+        if name in (*inputs, "README.md") or (geometry_file is not None and name == geometry_file):
             continue
         if REFERENCE_FILES.fullmatch(name):
             problems.append(f"{path}: a sample carries no reference values; reference results belong to a "
@@ -136,6 +143,17 @@ def check_sample(directory: Path) -> list[str]:
             problems.append(f"{path}: unexpected file in a sample directory; it holds input.json, README.md, "
                             f"and the XYZ file the input refers to")
     return problems
+
+
+def _check_reference_input(directory: Path) -> list[str]:
+    """The input of the program that makes the reference of the sample; its geometry is inline."""
+    path = directory / REFERENCE_INPUT
+    if path.is_symlink():
+        return [symlink_problem(path, "samples")]
+    if not path.is_file():
+        return [f"{directory}: a sample of mahoqc-gausslet-mp2 has a {REFERENCE_INPUT}"]
+    document, problems = load(path, "mahoqc-input")
+    return problems or _check_input(document, directory, str(path))[1]
 
 
 def _check_input(document: object, directory: Path, where: str) -> tuple[str | None, list[str]]:

@@ -4,7 +4,7 @@ Verified at M9
 
 Solve closed-shell Hartree–Fock for a molecule in a basis of [gausslets](#gausslet-hartree-fock), functions on a grid that is fine at the nuclei, and write the [Hamiltonian](#export-of-the-hamiltonian) and the occupied orbitals to files for later programs.
 
-**Status.** Written in G4 parts B and C of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-30), accepted by the owner the same day; G4 as a whole is still open. The line above names the last closed milestone of the main line, as on all pages; this page belongs to G4.
+**Status.** Written in G4 parts B and C of the [gausslet line](../../ROADMAP.md#gausslet-line) by an AI agent (2026-12-30), accepted by the owner the same day, as G4 as a whole. The line above names the last closed milestone of the main line, as on all pages; this page belongs to G4.
 
 The settings of the basis have been measured for four systems only: He, H2, Be and LiH. The program has **no defaults** for them and does not tell you how far its energy is from the limit of a complete basis; see [errors](#errors-of-the-energy).
 
@@ -135,7 +135,7 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An
 <a id="limits"></a>
 ## Limits
 
-- Closed shells. No open shells, gradients, correlation, symmetry, added Gaussians or virtual orbitals. The exported Hamiltonian is no input of this program.
+- Closed shells. No open shells, gradients, correlation, symmetry, added Gaussians or virtual orbitals; the second-order energy for its output is that of [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md). The exported Hamiltonian is no input of this program.
 - *Which solution.* The solver starts from spherical functions around atoms and can end in a higher stationary state. `converged` means a small residual.
 - *Nuclei.* All charges run; the settings were measured up to 4. At most two [centers](#centers-of-the-map) of an axis can lie on sites.
 - <a id="times"></a>*Time and memory*, one thread, on a shared computer (AMD Ryzen Threadripper 3970X), whole runs with the measured settings:

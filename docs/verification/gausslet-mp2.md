@@ -1,6 +1,6 @@
 # Verification plan of G5: second-order energy with gausslets
 
-2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected. [Part A](#part-a-record) is implemented, reviewed once by AI, corrected and accepted by the owner. [Part B](#part-b-record) is implemented, reviewed once by AI, corrected and accepted by the owner. AI assistance: Pi, Claude Opus 5.6; reviews by Pi, GPT 6.3 Astra. It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
+2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected. [Part A](#part-a-record) is implemented, reviewed once by AI, corrected and accepted by the owner. [Part B](#part-b-record) is implemented, reviewed once by AI, corrected and accepted by the owner. [Part C](#part-c-record) is implemented, reviewed once by AI, corrected and accepted by the owner, with the plan of the memory for a cut by the occupation and with `other_solutions` in `not_estimated`. AI assistance: Pi, Claude Opus 5.6; reviews by Pi, GPT 6.3 Astra. It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
 [formulation](../formulation/gausslet/gausslet-mp2.md),
 [derivations](../derivations/gausslet/gausslet-mp2.md),
 [design](../design/gausslet-mp2.md). The rules of the [gausslet line](../notes/gausslet/g3-gausslet-rhf-notes.md#decisions-qa) for reviews, long runs and mutations hold.
@@ -266,11 +266,68 @@ Also stated since: what the program does if $X$ is the [whole empty space](../de
 
 **Not covered.** Several threads; a nucleus off the sites in the step beyond S8n; more than two active orbitals in the step; check 3 of the [plan](#long), which belongs to part D.
 
+<a id="part-c-record"></a>
+## Part C: record
+
+2026-12-30, implementation by Pi, Claude Opus 5.6; review by Pi, GPT 6.3 Astra; judgement and [correction](#part-c-correction) by Pi, Claude Opus 5.6. Base `f254e14`, GCC 15.2, Release, one thread for each test, shared host. No module of G0 to G5 changed; `io` got the name of the section.
+
+| File | Content |
+| --- | --- |
+| [`gausslet_reference.hpp`](../../apps/common/gausslet_reference.hpp) | [reader of the reference](../design/gausslet-mp2.md#reference) |
+| [`apps/gausslet_mp2`](../../apps/gausslet_mp2/main.cpp) | program: keys, order, planned bytes, results |
+| [`gausslet_program.hpp`](../../apps/common/gausslet_program.hpp) | what both programs share, moved out of `mahoqc-gausslet-scf` |
+| [`test_gausslet_mp2.py`](../../apps/gausslet_mp2/tests/test_gausslet_mp2.py) | the program as a process |
+| [`gausslet_mp2_checks.py`](../../tools/mahoqc_regression/gausslet_mp2_checks.py) | [checks of the harness](../design/regression-harness.md#gausslet-mp2-checks); cases with [two programs](../design/regression-harness.md#two-programs) |
+
+*Set S9* is He on $3^3$ sites, that of [G4](gausslet-executable.md#part-b-record).
+
+**Results.**
+
+- *Bits.* S3, S8n and S9 in all four types, S1 in all but MPFR, S2 and S4 (frozen core) in binary32 and binary64, each with both cuts, a step, a second step and integrals: energies, pairs, levels, occupations, deviations, length, test of the residual and the four files have the bits of the module, by the probe of parts A and B from the same reference; 77 to 10316 numbers for each set. The samples of single vectors are not in the output; mean, deviation and the sums of the pairs, which are formed from all of them, are compared.
+- *Whole empty space.* On S9 the functions span all 26 empty orbitals: no step, $E^{(2)}[X]$ and the reason. With `space` 25 there is a step. The number of all given functions as `space` changes nothing.
+- *Reference.* 27 changed documents and exchanged files, among them orbitals of another run and one changed element, both with adapted digests, a changed Fock matrix by $10^{-6}$ and a changed energy by $10^{-9}$ hartree; one bit, a missing end and a missing file for four arrays; three texts that are no document; another place, element, number of nuclei and charge; another scalar type. Each is refused with kind, place and reason.
+- *Keys.* The echo of the shortest and of a complete input; every required key missing; unknown keys in every object; wrong kinds; limits from both sides; refused sections.
+- *Errors.* Sets of equal occupations at both cuts, no function left, a level below the occupied ones, seen by the functions (S8 with p functions) or by the step only (S8), and plans of 26 GB and more, refused at once. The warning and the names in `not_estimated`.
+- *Replay.* A relative reference, a geometry from an XYZ file in angstrom: the echo gives the same document outside `run` and the same four files. Another seed gives another step and the same space.
+- *Failures.* A file above the limit of its size, and a final name that cannot be taken: status 1, old files unchanged, no temporary one.
+- *Existing programs.* The 12 older programs and `mahoqc-gausslet-scf`, before and after: equal documents outside `run` and the version, and equal files (674), for all 229 inputs of regressions and samples, as they stand.
+- *Kernels.* The cases below pass with five kernels of OpenBLAS; the largest change of a compared number is $4\times10^{-14}$ hartree in binary64 and $5\times10^{-6}$ in binary32, for tolerances of at least $1.5\times10^{-10}$ and $8.6\times10^{-4}$.
+
+**Mutations**, private copies, binary64: 16, all found.
+
+| Change | Found by |
+| --- | --- |
+| Fock matrix or energy of the reference not compared; positions of the nuclei not compared; convergence of the record not judged | `reference` |
+| Orthonormality of the orbitals not tested (*survived first*, because the Fock matrix refuses the same case; the test now asks for the reason) | `reference` |
+| Digests of the files not listed | `replay` |
+| Energy of the space not formed anew after the first cut (refused by the module); frozen core ignored; seed ignored; singlet for triplet in the change of a pair; total energy without the step; deviation of the wrong step; active space of all kept functions | `direct` |
+| Rule for the whole space one function too early; no such rule | `whole` |
+| Plan without the step | `errors`: the run with $2^{24}$ vectors is not refused and does not end |
+
+**Tests:** label `G5`, names `gausslet-mp2-program-*`: 28, all passed in Release with 16 processes. The 22 default ones take at most 4.4 s. `long` are S3 and S8n in binary128 (33 s) and MPFR (158 s), S1 in binary128 (114 s) and three MPFR ones (19 to 26 s). The default tests of parts A and B, of the G4 program and its export, of `io`, harness, samples, manual and repository rules, and the regression cases of G4 passed too. The references of the new cases with numbers come from an uncommitted state, so the harness refuses them until they are [made again](../design/regression-harness.md#updating-references) from a commit; with the mark taken away in a private copy all eight runs pass. These numbers are those before the [correction](#part-c-correction).
+
+<a id="part-c-correction"></a>
+**Review and correction.** The review ran both manual examples and both samples, formed the energies of the active space of LiH, with and without a frozen core, again from the four files with a program of its own (within $5\times10^{-16}$ hartree) and planted three faults. It rejected part C for two major findings; no computed number was wrong. Corrected:
+
+- *Major:* the samples of all vectors were still in memory when the integrals of the active space were formed, but the [plan](../design/gausslet-mp2.md#implementation-c) counts one or the other. They now end before. No test sees this: on few sites the integrals are smaller than the memory of the program itself, and a set that is large enough takes minutes.
+- *Major:* texts of manual and sample. Another seed was promised to stay within the printed deviation; for the helium sample seeds 1 and 4 differ by 2.95 of the first one, which is normal. The upper value was stated without its condition, that all empty levels lie above the occupied ones; the share that the second step shows and the size of the rounding were stated beyond what was measured.
+- *Minor:* the manual page lacked a refusal, units and conditions of keys.
+- *Minor:* `provenance.data_files` had the orbitals first and was empty after a later refusal. It now follows the [common rule](../design/input-output-schema.md#provenance): order of reading, and what was accepted stays. The reader of the export got a parameter for it; `mahoqc-gausslet-scf` does not use it. The test `reference` compares the list for each of its refusals.
+- *Minor:* more than 16383 functions in binary32 were refused only after the determinant and the sampling; now before, by the limit of the module, after the refusal for the memory. Tested from both sides.
+
+*Mutations*, one for each changed test, all found: list lost at a refusal (`reference`), orbitals not entered (`replay`), number of functions left to the module (`errors`).
+*Tests after it*, Release with 16 processes: the 28 of the program, `long` ones included, and those of the export in binary32, 64 and 128, of `mahoqc-gausslet-scf` in binary32 and 64, of `io`, samples, manual and repository rules, 127 of 127 passed; the longest took 156 s. The eight runs of the new cases passed as above. **No number of the program changed**: the references made again are equal in every member but `data_files`, the times and the digest of the reference document, which contains its own times, and the 12 files of the active space are equal in every bit. `mahoqc-gausslet-scf` gives the same documents and 63 files for the 8 inputs of G4.
+
+*Final text*, run by the orchestrating agent: 120 of 120 tests of the program, of `mahoqc-gausslet-scf` and its export up to binary128, of `io`, samples, manual and repository rules in Release; address and undefined-behaviour sanitizers, 72 of 72 in binary32 and 64, no report.
+
+**Not covered.** A full system through the program (part D), so also its real memory there; other processors; $a(z)=0$ for all vectors, for which `kind` would be `space`.
+
 <a id="regressions"></a>
 ## Regressions, samples, manual
 
 `regressions/G000005/`: He small (S1) in binary32 and binary64, Be small with a frozen core, H2 small, He on few sites in all types, one refused input (a reference of another molecule). Each needs its reference document of `mahoqc-gausslet-scf`, so the harness must run two programs in a case; that is a change of the [harness](../design/regression-harness.md) in part C. Compared are $E^{(2)}[X]$ and $E^{(2)}_1$ with the rule of [G4](gausslet-executable.md#regressions-samples) for the rounding; with a fixed seed the random part is the same number. All unit vectors are a test of the library and no mode of the program.
-Samples: `gausslet-he-mp2`, `gausslet-lih-mp2`. Manual: page `mahoqc-gausslet-mp2.md` with the shares, in the words *measured for these four only*.
+*As made in part C:* the names are `gausslet-mp2-he-small`, `-be-frozen`, `-h2-small`, `-he-sites` and `-h2-refused` with the prefix `gausslet-mp2`, each with a [reference case](../design/regression-harness.md#two-programs) of G4. He on few sites runs in binary64, binary128 and MPFR and not in binary32, because its reference has a threshold that binary32 cannot reach; He small covers that type. The second-order energy is of first order in the residual of the reference, so every energy has the tolerance $4(s+\|\mathcal R\|)$ that the reference case has for the parts of its energy. The active space of He on few sites is compared by its energy and levels; signs of orbitals and integrals are free.
+Samples: `gausslet-he-mp2`, `gausslet-lih-mp2`, both in coarse bases; settings of the [table](#long) wait for part D. Manual: page `mahoqc-gausslet-mp2.md` with the shares, in the words *measured for these four only*.
 
 <a id="exit-criteria"></a>
 ## Exit criteria

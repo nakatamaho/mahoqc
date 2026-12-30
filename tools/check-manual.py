@@ -35,7 +35,8 @@ enclosing function through the arguments of its calls in the sources of the
 executable. A call whose list is a named parameter (the threshold names) takes
 the keys of the std::initializer_list<std::string_view> constants of the
 executable's own sources under apps/. The calls of the files in OTHER_DOCUMENTS
-are left out, because they check other documents than the input.
+are left out, because they check other documents than the input, and for the
+programs in REFUSED_SECTIONS those below a section that the program refuses.
 
 The checker reports:
 
@@ -119,6 +120,10 @@ CHECKED_TARGETS = ("docs/formulation/", "docs/derivations/", "samples/", "docs/r
 # Sources under apps/ whose require_known_keys calls check other documents than the input: the line
 # data and the exported Hamiltonian of the gausslet line. Their members are no input keys.
 OTHER_DOCUMENTS = ("apps/common/gausslet_line.hpp", "apps/common/gausslet_data.hpp")
+
+# Sections that a program refuses although it links the module that reads them, here for the table
+# of solid harmonics of `basis` alone. The tests of the program check the refusal.
+REFUSED_SECTIONS = {"mahoqc-gausslet-mp2": ("basis",)}
 
 CMAKE_KEYWORDS = {"WIN32", "MACOSX_BUNDLE", "EXCLUDE_FROM_ALL", "PRIVATE", "PUBLIC", "INTERFACE",
                   "STATIC", "SHARED", "OBJECT", "MODULE"}
@@ -665,6 +670,8 @@ def scan_executable(executable: Executable, root: Path) -> KeyScan:
                 continue
             attributed.add((source.relative, source.line(call.position)))
             for location in locations:
+                if location.split(".")[0] in REFUSED_SECTIONS.get(executable.name, ()):
+                    continue
                 for key in keys:
                     pairs.add((location, key))
     return KeyScan(pairs, attributed, problems)

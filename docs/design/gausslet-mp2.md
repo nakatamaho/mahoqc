@@ -1,6 +1,6 @@
 # G5 design: second-order energy in `gausslet_mp2`
 
-2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected. Part A is implemented ([what it decided](#implementation-a)), reviewed once by AI and [corrected](../verification/gausslet-mp2.md#part-a-correction). Part B is implemented ([what it decided](#implementation-b)), reviewed once by AI and [corrected](../verification/gausslet-mp2.md#part-b-correction). It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). AI assistance: Pi, Claude Opus 5.6; reviews by Pi, GPT 6.3 Astra. [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
+2026-12-30, accepted by the owner the same day; reviewed once by AI and corrected. Part A is implemented ([what it decided](#implementation-a)), reviewed once by AI and [corrected](../verification/gausslet-mp2.md#part-a-correction). Part B is implemented ([what it decided](#implementation-b)), reviewed once by AI and [corrected](../verification/gausslet-mp2.md#part-b-correction). Part C is implemented ([what it decided](#implementation-c)), reviewed once by AI and [corrected](../verification/gausslet-mp2.md#part-c-correction). It follows the [nine decisions](../notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions). AI assistance: Pi, Claude Opus 5.6; reviews by Pi, GPT 6.3 Astra. [Notes with the pilot](../notes/gausslet/g5-gausslet-mp2-notes.md),
 [formulation](../formulation/gausslet/gausslet-mp2.md),
 [derivations](../derivations/gausslet/gausslet-mp2.md),
 [verification plan](../verification/gausslet-mp2.md). It uses [`gausslet_product`](gausslet-product.md), [`gausslet_scf`](gausslet-rhf.md) and the reader of the [export](gausslet-executable.md#format) and changes none of them.
@@ -11,8 +11,8 @@
 | Place | Content | Part |
 | --- | --- | --- |
 | `modules/gausslet_mp2/`, **layer 4**, library, templates only | virtual space, energy in it, remainder, natural orbitals, arrays of the active space. Depends on `core`, `linalg`, `system`, `gausslet`, `gausslet_product`, `gausslet_scf`, and on `basis` for its [table of solid harmonics](../formulation/basis/gaussian-basis.md#gbs-eq-015) only; not on `integrals`, `posthf` or `cc`. Its row and its dependencies enter the [architecture](architecture.md) in part A | A, B |
-| `apps/common/gausslet_reference.hpp` | [reader of the reference](#reference), also for G6 | C |
-| `apps/gausslet_mp2/`, the program `mahoqc-gausslet-mp2` | reads an output document of `mahoqc-gausslet-scf` with its files, writes energies and the active space | C |
+| [`apps/common/gausslet_reference.hpp`](../../apps/common/gausslet_reference.hpp) | [reader of the reference](#reference), also for G6 | C |
+| [`apps/gausslet_mp2/`](../../apps/gausslet_mp2/main.cpp), the program `mahoqc-gausslet-mp2` | reads an output document of `mahoqc-gausslet-scf` with its files, writes energies and the active space | C |
 | `io` | the section name `gausslet_mp2` among the optional sections | C |
 | Tests | whole space by [reflections](../derivations/gausslet/gausslet-mp2.md#gmp-eq-107), dense program, reference programs, complete integrals by [finer sites](../derivations/gausslet/gausslet-mp2.md#gmp-eq-108) | A, B, D |
 
@@ -186,6 +186,51 @@ Input version 2 with `system`, `numerics`, `output` and the section `gausslet_mp
 - *Active space.* `two_body` has $(pq\vert rs)$ for $p\le q$, $r\le s$, $pq\le rs$ with $pq=q(q+1)/2+p$ at the place $rs(rs+1)/2+pq$. 64 potentials are held at once, because the products of all pairs of functions are formed again for each batch. The given space is used as it is; the frozen orbitals are contained.
 - *Sizes.* `step_sizes` and `active_sizes` give upper values before any allocation, as `space_sizes` does; the caller compares with the limit.
 
+<a id="implementation-c"></a>
+## Clarified in implementation (part C)
+
+[`gausslet_reference.hpp`](../../apps/common/gausslet_reference.hpp) and [`apps/gausslet_mp2/`](../../apps/gausslet_mp2/main.cpp); see the [record](../verification/gausslet-mp2.md#part-c-record). Keys, defaults and members of the [program](#program) are unchanged. What was open:
+
+*Reference.*
+
+- *Path.* Relative to the directory of the input, or absolute, as for an XYZ file. Its files are looked for in the directory of the document, whatever `output.directory` its run had.
+- *Also judged:* `provenance.constants_set`; `solver.outcome`, which must be `converged`, and the recorded residual, which must be below the threshold of its run; `occupations`, all 2; charge and multiplicity of the echoed input against the export; the name of the file of the orbitals.
+- *Location.* A refusal has the location `gausslet_mp2.reference`, the key of the input that names the document; the text has the file and the place in it. Those of the molecule have `system.geometry` or `system.charge`; another multiplicity than one is refused before the document is read. A document or file that cannot be read is an `io_failure`, as elsewhere.
+- *Provenance.* `data_files` follows the [common rule](input-output-schema.md#provenance): the order in which the files are read, and entries stay when something later is refused. The document, kind `gausslet_reference`, is entered when what it says about its run is accepted: program, type, convergence, presence of an export. Then each file, kind `gausslet_reference_file` with the name of the quantity, is entered as soon as the reader of `io` has accepted it with its digest; the orbitals are the last one.
+- *Step 5* compares in the preparation type. In binary32 the recorded rounding of the residual is a cautious one, so there the comparison of the Fock matrix is weak, and the energy decides.
+
+*Input.*
+
+- The default of `space` is written into the echo as the number of all given functions. A `space` that is not below the number of the **independent** functions makes no cut, so that the echo gives the same bits.
+- `second_step_vectors` has the default 0 if `random_vectors` is 0; another number is refused there, because it would have no effect.
+- `active` has exactly one of `orbitals` and `occupation`. Without the key there is no active space, and the echo has no `active`.
+- `seed` is 0 to $2^{63}-1$, the integers of the documents. $\ell>6$ is `unsupported`, as in `integrals`.
+
+*Number of functions.* The [limit of dependence](#implementation-a) must be below one, which binary32 reaches with 16384 functions. The program asks the module for this limit right after the plan of the memory, whose refusal goes first; the module refuses the same number after the determinant and the sampling.
+
+*Order.* The second cut and $E^{(2)}[X_{\rm act}]$ come before the step, so that a refusal does not wait for it; integrals and files of the active space come after it. No file is on the disk during the long part.
+
+*Planned bytes.* The largest of these, plus factors and given orbitals, all from `space_sizes`, `step_sizes` and `active_sizes`:
+
+1. the space of the given functions with the first cut, if there is one;
+2. the kept space with the second cut and the step;
+3. the kept space with the second cut and the integrals. The samples of all vectors are released before the integrals are formed; their numbers for the output are in the document by then.
+
+The numbers after a cut are not known then, so the requested ones are taken, and with `occupation` all kept functions. This can refuse integrals of a cut by the occupation that would fit; the user then sets `space`, `orbitals` or the limit. *Not contained:* the reading of the reference (about three times its arrays), the program, buffers of files and of the back end.
+
+*Output.*
+
+- `energy` has $E^{(2)}[X]$ as `space` and the change by the step as `step`, whose sum is `correlation`, and `reason`: why there is no step, or null. A step whose length is zero is none: `kind` is `space`.
+- `pairs` have $e_{\rm S}$ and $e_{\rm T}$ of [`GMP-EQ-003`](../formulation/gausslet/gausslet-mp2.md#gmp-eq-003) without the factors, for orbitals from 0, frozen ones counted.
+- `space.occupations` are those of all independent functions, before the first cut; `active_space.occupations` those of the kept ones, before the second.
+- `step.residual_in_space` has the number of the [check](#checks) and its limit.
+- The packed integrals are a file of one dimension with `symmetry` `none`; the member `order` says in a fixed sentence where an element is. So the [layouts](side-car-format.md) get no new name.
+- `not_estimated` begins with the four names of [G4](gausslet-executable.md#errors), `other_solutions` included, because the determinant is that of G4. `virtual_space` follows if nothing judges the space: without a second step or without a step, but not for the whole empty space.
+- `thresholds` has `reference_residual`, the limit of step 5 for $\|\mathcal R\|$, and `level_gap`, that of the [gaps](#checks) for the kept space. There is no threshold in the input.
+- The warning on the space is the only one. Those of the reference stand in its own document.
+
+*Shared code.* What both programs of the line need stands in [`gausslet_program.hpp`](../../apps/common/gausslet_program.hpp): sections with their echo, back end, output directory, the way from the command line to the document. It was moved out of `mahoqc-gausslet-scf`, whose outputs did not change.
+
 ## Scalar types
 
-Every type compiles and runs on small sets. Full systems in binary64 only; the statistical error is far above any rounding there. Rounding in the wide types is judged by a dense program with 64 bits more than the type. Literals are written by the [rules](scalar-types.md).
+Every type compiles and runs on small sets. Full systems in binary64 only, where in the small cases tested the statistical error is far above the rounding. Rounding in the wide types is judged by a dense program with 64 bits more than the type. Literals are written by the [rules](scalar-types.md).

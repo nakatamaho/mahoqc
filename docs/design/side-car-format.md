@@ -167,7 +167,7 @@ under the final name, from an earlier run, is replaced. This guarantee is
 per file, not per output document. A later failure does not roll back any
 completed rename; the resulting set may mix files from different runs. A module may
 delay the renames until its checks have passed, as for the
-[M8 density files](rdm.md#publication) and those of `mahoqc-mp2-gradient` and `mahoqc-gausslet-scf`; once they start, the same rule applies. Clarified in implementation (M8 part E):
+[M8 density files](rdm.md#publication) and those of `mahoqc-mp2-gradient`, `mahoqc-gausslet-scf` and `mahoqc-gausslet-mp2`; once they start, the same rule applies. Clarified in implementation (M8 part E):
 such a file is closed and its checksum is known before the delay, and its name counts as used until the
 file is published or discarded.
 
@@ -210,7 +210,8 @@ In [M8](rdm.md#side-cars), always write density matrices of CI roots as
 side-cars, independent of the inline limit, and keep natural occupations inline.
 The same holds for the [density files](mp2-gradients.md#mp2-gradient-files) of `mahoqc-mp2-gradient` and for the
 [arrays](gausslet-executable.md#format) of `mahoqc-gausslet-scf`. Its error records are in the preparation type of the integrals, binary64 for binary32;
-their description states it.
+their description states it. The files of `mahoqc-gausslet-mp2` for the [active space](gausslet-mp2.md#implementation-c) are always side-cars too; its packed
+two-electron integrals are an array of one dimension, whose order the document states.
 
 The geometry is never moved to a side-car file: the output JSON identifies
 the system on its own. Replay also requires the recorded numerical context,

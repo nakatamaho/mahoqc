@@ -12,6 +12,7 @@ calculation and how to run it.
 | `M<6-digit milestone>/<sample>/input.json` | The input, a valid `mahoqc-input` document |
 | `M<6-digit milestone>/<sample>/README.md` | What the sample shows and how to run it |
 | `M<6-digit milestone>/<sample>/<name>.xyz` | The geometry, when the input refers to an XYZ file |
+| `G<6-digit milestone>/<sample>/reference-input.json` | Only for `mahoqc-gausslet-mp2`: the input of `mahoqc-gausslet-scf` that makes its reference; run it first |
 
 A sample belongs to the milestone whose directory holds it. The directory name
 is `M` and the milestone number padded to six digits, so that `ls` lists the

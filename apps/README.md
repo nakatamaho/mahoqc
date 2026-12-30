@@ -22,7 +22,7 @@ symmetry input helpers, and the M3/M4 SCF driver
 [function](../docs/design/mp2-gradients.md#mp2-gradient-run) that `mahoqc-mp2-gradient` calls, and [`mp2_path.hpp`](common/mp2_path.hpp) makes it the [method of an optimization or a Hessian](../docs/design/mp2-gradients.md#path-evaluator) (M10 part E); [`mp2_path_program.hpp`](common/mp2_path_program.hpp) has what `mahoqc-optimize` and `mahoqc-frequencies` share for it. Members of the output that two programs share are written by
 [`mp2_report.hpp`](common/mp2_report.hpp), [`gradient_report.hpp`](common/gradient_report.hpp) and [`reference_checks.hpp`](common/reference_checks.hpp); files that get their names together go through [`staged_files.hpp`](common/staged_files.hpp). For [`mahoqc-gausslet-scf`](gausslet_scf) of the gausslet line (G4), [`gausslet_line.hpp`](common/gausslet_line.hpp) makes a line from
 [data](../modules/gausslet/data/README.md) that are built into the program (target `mahoqc_gausslet_lines`), and [`gausslet_data.hpp`](common/gausslet_data.hpp) writes and reads
-the [exported Hamiltonian](../docs/design/gausslet-executable.md#format). The `mahoqc-fcidump` converter consumes
+the [exported Hamiltonian](../docs/design/gausslet-executable.md#format). [`gausslet_reference.hpp`](common/gausslet_reference.hpp) reads and checks a whole output of that program as the [reference](../docs/design/gausslet-mp2.md#reference) of [`mahoqc-gausslet-mp2`](gausslet_mp2) (G5), and [`gausslet_program.hpp`](common/gausslet_program.hpp) has what both programs share. The `mahoqc-fcidump` converter consumes
 saved CI output; its joint round-trip tests live under `ci/tests/`.
 
 Every main program first calls `answer_version` of [`version.hpp`](common/version.hpp),
@@ -54,5 +54,7 @@ cmake --install build/dev --prefix <prefix>
 | [`mahoqc-mp2-gradient`](mp2_gradient/main.cpp) | `posthf`, `response_gradient`, `scf_gradient` | M10 D, gradients accepted | [MP2 gradients](../docs/design/mp2-gradients.md#mp2-gradient-program) | [Manual](../docs/manual/mahoqc-mp2-gradient.md) |
 | [`mahoqc-ci`](ci/main.cpp) | `ci` | M7 F | [Configuration interaction](../docs/design/ci.md) | [Manual](../docs/manual/mahoqc-ci.md) |
 | [`mahoqc-cc`](cc/main.cpp) | `cc` | M9 F | [Coupled cluster](../docs/design/cc.md#executable-contract) | [Manual](../docs/manual/mahoqc-cc.md) |
+| [`mahoqc-gausslet-scf`](gausslet_scf/main.cpp) | `gausslet_scf` | G4 B | [Gausslet program](../docs/design/gausslet-executable.md) | [Manual](../docs/manual/mahoqc-gausslet-scf.md) |
+| [`mahoqc-gausslet-mp2`](gausslet_mp2/main.cpp) | `gausslet_mp2` | G5 C | [Gausslet MP2](../docs/design/gausslet-mp2.md#program) | [Manual](../docs/manual/mahoqc-gausslet-mp2.md) |
 | [`mahoqc-fcidump`](fcidump/main.cpp) | Converter | M7 F | [Integral export](../docs/design/ci.md#integral-file-converter) | [Manual](../docs/manual/mahoqc-fcidump.md) |
 | [`mahoqc-optimize`](optimize/main.cpp) | `optimization` | M5 C | [`gradients.md`](../docs/design/gradients.md#optimizer) (the M3 SCF at the start, then trust-region BFGS with analytic Hartree–Fock gradients) | [`mahoqc-optimize.md`](../docs/manual/mahoqc-optimize.md) |
