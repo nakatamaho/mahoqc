@@ -8,7 +8,10 @@
 
 #include "mahoqc/cc/ao_backend.hpp"
 #include "mahoqc/cc/densities.hpp"
+#include "mahoqc/cc/gradient_checks.hpp"
+#include "mahoqc/cc/gradient_plan.hpp"
 #include "mahoqc/cc/multipliers.hpp"
+#include "mahoqc/cc/pair_weights.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -16,6 +19,7 @@
 #include <limits>
 #include <memory>
 #include <new>
+#include <optional>
 
 namespace {
 std::size_t allocations = 0;
@@ -756,6 +760,280 @@ void gradient_plans() {
     refuses([] { plan_multipliers({1, {4000000000, 4000000000}, {}, true}, 0, false); }, "");
 }
 
+// Shells of one function but the last one, which has `last`.
+std::vector<posthf::ShellRange> shells_with(Index n, Index last) {
+    std::vector<posthf::ShellRange> out;
+    for (Index first = 0; first < n - last; ++first) {
+        out.push_back({first, 1});
+    }
+    out.push_back({n - last, last});
+    return out;
+}
+// A reference of these numbers of active orbitals without a frozen one or a dropped mode; only
+// shapes and counts are read.
+template <RealScalar R>
+GradientReference<R> shapes_of(Index n, OrbitalCounts a, OrbitalCounts b, bool closed) {
+    GradientReference<R> r;
+    r.active.space = empty_space<R>(n, a, closed ? OrbitalCounts{0, 0} : b);
+    if (closed) {
+        r.active.space.spins[1] = {};
+        r.active.space.closed_shell = true;
+    }
+    r.full.method = closed ? scf::Method::rhf : scf::Method::uhf;
+    r.full.spin_summed = closed;
+    for (const OrbitalCounts& c : {a, b}) {
+        if (closed && !r.full.spins.empty()) {
+            break;
+        }
+        posthf::SpinOrbitals<R> s;
+        s.coefficients = linalg::Matrix<R>(n, n);
+        for (linalg::Matrix<R>* const m : {&s.fock, &s.density, &s.fock_ao}) {
+            *m = linalg::Matrix<R>(n, n);
+        }
+        s.energies = linalg::Vector<R>(n);
+        s.occupied = c.occupied;
+        for (Index i = 0; i < c.occupied; ++i) {
+            s.active.push_back(i);
+        }
+        r.full.spins.push_back(std::move(s));
+    }
+    return r;
+}
+
+// Every phase of plan_gradient() against the numbers of the design.
+void whole_plans() {
+    using enum GradientModel;
+    using All = std::array<Index, 8>;
+    const auto bytes = [](const GradientPlan& p) -> All {
+        All out{};
+        for (std::size_t i = 0; const auto& phase : p.phases()) {
+            out[i++] = phase.bytes;
+        }
+        return out;
+    };
+    struct Row {
+        Index n, alpha, beta;
+        All bytes;
+    };
+    // The exact bytes: spin blocks, CCSD(T), order two, binary64, a last shell of five.
+    for (const Row& r :
+         {Row{60,
+              9,
+              7,
+              {74583296, 82357024, 118090424, 88190816, 68461600, 61848904, 93464944, 141119008}},
+          Row{24, 5, 4, {3365224, 3061880, 4901520, 3497824, 2713360, 2243856, 4161936, 4391632}},
+          Row{24, 2, 0, {496064, 0, 537760, 476704, 495936, 81216, 1428288, 2225760}}}) {
+        const auto shells = shells_with(r.n, 5);
+        const GradientReference<Real64> ref =
+            shapes_of<Real64>(r.n, {r.alpha, r.n - r.alpha}, {r.beta, r.n - r.beta}, false);
+        const GradientPlan plan = plan_gradient<Real64>(ref, ccsd_t, 2, shells, 8);
+        const All found = bytes(plan);
+        for (std::size_t i = 0; i < found.size(); ++i) {
+            expect(found[i], r.bytes[i],
+                   "whole plan " + std::to_string(r.n) + ", " + std::string(plan.phases()[i].name));
+        }
+        const auto largest = plan.largest();
+        expect(largest.bytes, std::ranges::max(r.bytes), "whole plan, largest");
+        require_memory(plan, largest.bytes);
+        fails([&] { require_memory(plan, largest.bytes - 1); }, ErrorKind::invalid_input,
+              "CC " + std::string(largest.name) + " phase needs " + std::to_string(largest.bytes) +
+                  " bytes and the limit is " + std::to_string(largest.bytes - 1));
+        const GradientReference<Binary32> narrow =
+            shapes_of<Binary32>(r.n, {r.alpha, r.n - r.alpha}, {r.beta, r.n - r.beta}, false);
+        const All half = bytes(plan_gradient<Binary32>(narrow, ccsd_t, 2, shells, 8));
+        for (std::size_t i = 0; i < half.size(); ++i) {
+            expect(2 * half[i], found[i], "whole plan, binary32");
+        }
+    }
+    // The table in hundredths of MiB, zero where a phase has no work: amplitudes to contraction,
+    // order one; then order two.
+    struct Table {
+        Index n, o;
+        bool closed;
+        GradientModel model;
+        All hundredths;
+    };
+    for (const Table& t :
+         {Table{24, 5, true, ccsd, {140, 0, 151, 90, 66, 35, 121, 235}},
+          Table{60, 8, true, ccsd, {2568, 0, 2668, 1636, 1115, 664, 1903, 8196}},
+          Table{100, 10, true, ccsd, {11912, 0, 12309, 7570, 5105, 3099, 8672, 60793}},
+          Table{24, 5, false, ccsd, {373, 0, 378, 240, 145, 105, 300, 310}},
+          Table{60, 8, false, ccsd, {7005, 0, 6920, 4372, 2497, 1991, 4995, 9550}},
+          Table{100, 10, false, ccsd, {32684, 0, 32098, 20230, 11454, 9295, 22879, 67066}},
+          Table{24, 5, true, ccsd_t, {140, 94, 180, 112, 92, 57, 142, 270}},
+          Table{60, 8, true, ccsd_t, {2568, 2106, 3381, 2217, 1737, 1245, 2483, 9206}},
+          Table{100, 10, true, ccsd_t, {11912, 11617, 16396, 11038, 8801, 6566, 12140, 67042}},
+          Table{24, 5, false, ccsd_t, {373, 255, 478, 320, 229, 185, 380, 442}},
+          Table{60, 8, false, ccsd_t, {7005, 6125, 9507, 6564, 4729, 4182, 7186, 13460}},
+          Table{
+              100, 10, false, ccsd_t, {32684, 34941, 47206, 33482, 24935, 22548, 36132, 91442}}}) {
+        const OrbitalCounts c{t.o, t.n - t.o};
+        const auto ref = shapes_of<Real64>(t.n, c, c, t.closed);
+        const auto shells = shells_with(t.n, 5);
+        const All one = bytes(plan_gradient<Real64>(ref, t.model, 1, shells, 8)),
+                  two = bytes(plan_gradient<Real64>(ref, t.model, 2, shells, 8));
+        for (std::size_t i = 0; i < one.size(); ++i) {
+            const Index found = i + 1 < one.size() ? one[i] : two[i];
+            expect((found * 100 + (Index{1} << 19)) >> 20, t.hundredths[i],
+                   "table " + std::to_string(t.n) + (t.closed ? " closed" : "") +
+                       (t.model == ccsd ? " CCSD, " : " CCSD(T), ") + std::to_string(i));
+        }
+        expect(one.back(), 0, "table: order two that nobody asked for");
+    }
+    // Without an excitation only the packed matrix and its checks are left.
+    for (const bool closed : {true, false}) {
+        const auto ref = shapes_of<Real64>(6, {6, 0}, {6, 0}, closed);
+        const auto shells = shells_with(6, 1);
+        for (const Index order : {1, 2}) {
+            const All found = bytes(plan_gradient<Real64>(ref, ccsd_t, order, shells, 8));
+            for (std::size_t i = 0; i + 1 < found.size(); ++i) {
+                expect(found[i], 0, "no excitation, a phase");
+            }
+            // 15 * 16 / 2 numbers of each equal spin and 36 * 37 / 2 of unlike ones.
+            expect(found.back(), order == 1 ? 0 : 8 * (2 * 120 + 666 + 2 * 216),
+                   "no excitation, order two");
+        }
+    }
+    const auto ref = shapes_of<Real64>(6, {2, 4}, {2, 4}, false);
+    const auto shells = shells_with(6, 1);
+    const auto refused = [&](Index order, std::span<const posthf::ShellRange> s, Index diis) {
+        fails([&] { (void)plan_gradient<Real64>(ref, ccsd, order, s, diis); },
+              ErrorKind::internal_error, "cc gradient");
+    };
+    refused(3, shells, 8);
+    refused(1, shells, 9);
+    refused(1, std::span(shells).first(5), 8);
+}
+
+// The phases of one run at the bytes that the whole plan gives, with what each of them holds
+// beside it, and the next smaller limit where it has one. Chosen by the plan: different phases
+// are the largest.
+template <RealScalar R>
+std::string phases_of_a_run(Index n, OrbitalCounts a, OrbitalCounts b, bool closed, Index shell,
+                            Index diis, GradientModel model) {
+    const std::string what = "phases " + std::to_string(n) + ' ' + std::to_string(a.occupied) +
+                             ' ' + std::to_string(b.occupied) + (closed ? " closed" : "");
+    const Chain<R> c(n, a.occupied, b.occupied, false);
+    auto ref = shapes_of<R>(n, a, b, closed);
+    ref.active.space = closed ? reduced(c.space) : Chain<R>(n, a.occupied, b.occupied, false).space;
+    const auto& space = ref.active.space;
+    const auto shells = shells_with(n, shell);
+    const GradientPlan plan = plan_gradient<R>(ref, model, 1, shells, diis);
+    const auto below = [&](Index bytes, auto&& run) {
+        run(bytes);
+        fails([&] { run(bytes - 1); }, ErrorKind::invalid_input, std::to_string(bytes));
+    };
+    SolverOptions<R> o{};
+    o.diis_size = diis;
+    std::optional<Solution<R>> ccsd;
+    below(plan.amplitudes, [&](Index limit) {
+        o.memory_limit = limit;
+        ccsd.emplace(solve<R>(space, c.backend, o));
+    });
+    const Amplitudes<R>& t = ccsd->amplitudes;
+    std::optional<TriplesDerivative<R>> x;
+    if (model == GradientModel::ccsd_t) {
+        below(plan.triples, [&](Index limit) {
+            x.emplace(triples_derivative<R>(space, c.backend, t, WeightStorage::averaged, limit, 0,
+                                            R(64)));
+        });
+    }
+    const TriplesWeights<R>* const weights = x ? &x->weights : nullptr;
+    const Index held = x ? x->weights.bytes() : 0;
+    // The plan counts K with the size of the doubles, also where a block has no triple.
+    const Index slack =
+        x ? cc::detail::element_bytes<R>() *
+                    cc::detail::triples_weight_elements(closed, a, b, WeightStorage::averaged) -
+                held
+          : 0;
+    check(slack >= 0, what + ": weights beyond the plan");
+    Amplitudes<R> lambda = closed ? Amplitudes<R>(a) : Amplitudes<R>(a, b);
+    below(plan.multipliers - slack, [&](Index limit) {
+        lambda = std::move(solve_multipliers<R>(space, c.backend, t, x ? &x->source : nullptr,
+                                                {.diis_size = diis, .memory_limit = limit}, held)
+                               .lambda);
+    });
+    if (x) {
+        x->source = closed ? Amplitudes<R>(OrbitalCounts{0, 0}) : Amplitudes<R>({0, 0}, {0, 0});
+    }
+    {
+        const std::size_t before = requested;
+        most_requested = requested;
+        residual_term<R>(space, c.backend, t, lambda);
+        const Index caller = cc::detail::held_bytes(space) + 2 * cc::detail::held_bytes(t) + held;
+        check(static_cast<Index>(most_requested - before) + caller <= plan.residual_check + 4096,
+              what + ": the residual beyond its plan");
+    }
+    const auto blocks = connected_blocks<R>(space, t, lambda);
+    expect(2 * cc::detail::held_bytes(t) + blocks.bytes() + held, plan.response - slack,
+           what + ": what waits during the response");
+    below(plan.densities - slack, [&](Index limit) {
+        correlated_densities<R>(space, c.backend, t, lambda, blocks, x ? &*x : nullptr, limit, 0);
+    });
+    std::vector<R> first, second;
+    const auto contract = [&](Index limit, std::vector<R>& all) {
+        Index numbers = 0; // of all blocks; their copy is not counted below
+        for (const auto& m : shells) {
+            const Index k = m.first + m.size;
+            numbers += m.size * k * k * k;
+        }
+        all.reserve(static_cast<std::size_t>(numbers));
+        const std::size_t before = requested;
+        most_requested = requested;
+        PairWeights<R> pairs(space, t, lambda, blocks, weights, shells, limit);
+        expect(pairs.plan().peak_bytes, plan.contraction - slack,
+               what + ": plan of the contraction");
+        Index buffer = 0;
+        for (Index m = 0; m < std::ssize(shells); ++m) {
+            pairs.begin(m);
+            const auto [start, size] = shells[static_cast<std::size_t>(m)];
+            const Index k = start + size;
+            for (Index j = 0; j <= m; ++j) {
+                const Index width = shells[static_cast<std::size_t>(j)].size;
+                std::vector<R> block(static_cast<std::size_t>(size * width * k * k));
+                pairs.fill(j, block);
+                buffer = std::max(buffer, std::ssize(block));
+                all.insert(all.end(), block.begin(), block.end());
+            }
+        }
+        const Index caller =
+            cc::detail::held_bytes(space) + 2 * cc::detail::held_bytes(t) + blocks.bytes() + held;
+        const Index asked = static_cast<Index>(most_requested - before);
+        check(pairs.peak_bytes() <= plan.contraction, what + ": the contraction beyond its plan");
+        check(asked + caller <= plan.contraction + 16384,
+              what + ": the contraction requested " + std::to_string(asked) + " bytes, planned " +
+                  std::to_string(plan.contraction - caller));
+        check(buffer > 0, what + ": no buffer");
+    };
+    contract(plan.contraction - slack, first);
+    contract(Index{1} << 40, second);
+    check(first == second, what + ": a weight depends on the limit");
+    fails([&] { contract(plan.contraction - slack - 1, first); }, ErrorKind::invalid_input,
+          "CC contraction phase needs " + std::to_string(plan.contraction - slack));
+    return std::string(plan.largest().name);
+}
+void whole_runs() {
+    using enum GradientModel;
+    std::vector<std::string> seen{
+        phases_of_a_run<Real64>(8, {3, 5}, {2, 6}, false, 1, 8, ccsd_t),
+        phases_of_a_run<Real64>(8, {3, 5}, {3, 5}, true, 1, 8, ccsd),
+        phases_of_a_run<Real64>(8, {3, 5}, {3, 5}, true, 4, 0, ccsd_t),
+        phases_of_a_run<Binary32>(8, {2, 6}, {2, 6}, false, 3, 2, ccsd_t),
+        // More holes than particles, and one spin with holes alone or particles alone.
+        phases_of_a_run<Real64>(9, {7, 2}, {6, 3}, false, 1, 8, ccsd_t),
+        phases_of_a_run<Real64>(9, {8, 1}, {2, 7}, false, 1, 0, ccsd_t),
+        phases_of_a_run<Real64>(9, {8, 1}, {0, 9}, false, 1, 0, ccsd),
+        phases_of_a_run<Real64>(9, {7, 2}, {7, 2}, true, 1, 0, ccsd_t),
+        phases_of_a_run<Real64>(9, {9, 0}, {4, 5}, false, 2, 8, ccsd_t)};
+    std::ranges::sort(seen);
+    std::cout << "largest phases:";
+    for (const std::string& name : seen) {
+        std::cout << ' ' << name;
+    }
+    std::cout << '\n';
+    check(seen.front() != seen.back(), "one phase is always the largest");
+}
+
 // The densities with the triples at their plan and one byte below. The weights belong to it.
 template <RealScalar R>
 void live_triples_densities(const ReferenceSpace<R>& space, const ContractionBackend<R>& backend,
@@ -1000,6 +1278,8 @@ template <RealScalar R> void live_gradients(Index n) {
 
 void gradient() {
     gradient_plans();
+    whole_plans();
+    whole_runs();
     gradient_limits();
     gradient_without_excitation({24, 0}, {}, true);
     gradient_without_excitation({24, 0}, {24, 0}, false);

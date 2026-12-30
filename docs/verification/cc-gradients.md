@@ -1,6 +1,6 @@
 # Verification of the coupled-cluster gradients
 
-M11. Record of part A, plan for parts B to F, and results of [part B](#part-b-results), of [part C](#part-c-results) and of [both together](#part-bc-results), implemented, reviewed and judged on 2026-12-30 by AI agents, acceptance by the owner open. Record and plan of part A proposed, [reviewed and judged](#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. All limits below were written down **before any C++ code of M11 exists**. [Design](../design/cc-gradients.md), [conventions](../formulation/cc/cc-gradient-conventions.md), [notes with the owner decisions](../notes/cc/m11-cc-gradients-notes.md#scope), [parts](../../ROADMAP.md#m11-parts).
+M11. Record of part A, plan for parts B to F, and results of [part B](#part-b-results), of [part C](#part-c-results) and of [both together](#part-bc-results), implemented, reviewed and judged on 2026-12-30 by AI agents and accepted by the owner on the same day, and of part D ([library](#part-d-results), [measurements](#part-d-measured)), [reviewed and judged](#review-d) on 2026-12-30, acceptance by the owner open. Record and plan of part A proposed, [reviewed and judged](#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. All limits below were written down **before any C++ code of M11 exists**. [Design](../design/cc-gradients.md), [conventions](../formulation/cc/cc-gradient-conventions.md), [notes with the owner decisions](../notes/cc/m11-cc-gradients-notes.md#scope), [parts](../../ROADMAP.md#m11-parts).
 
 *Three questions.* Source fidelity: the [comparison with the papers](../notes/cc/m11-cc-gradients-notes.md#comparison) was made by AI agents on page images; a second reading belongs to part F. Mathematical correctness: the [exact programs](#symbolic) and the [verifier](#oracle). Implementation correctness: parts B to F.
 
@@ -106,7 +106,7 @@ Reviewed on 2026-12-30 by Pi, GPT 6.3 Astra, with calculations of its own: print
 <a id="part-b-results"></a>
 ### Results of part B
 
-Implemented on 2026-12-30 by Pi, Claude Opus 5.6; [reviewed and judged](#review-b), **acceptance by the owner open**. [`multipliers.hpp`](../../modules/cc/include/mahoqc/cc/multipliers.hpp), [`densities.hpp`](../../modules/cc/include/mahoqc/cc/densities.hpp), two operations in [`contraction.hpp`](../../modules/cc/include/mahoqc/cc/contraction.hpp). Every limit of the plan is met; none was changed. Kernel Haswell; Release with all four types, Debug with sanitizers.
+Implemented on 2026-12-30 by Pi, Claude Opus 5.6; [reviewed and judged](#review-b), accepted by the owner on 2026-12-30. [`multipliers.hpp`](../../modules/cc/include/mahoqc/cc/multipliers.hpp), [`densities.hpp`](../../modules/cc/include/mahoqc/cc/densities.hpp), two operations in [`contraction.hpp`](../../modules/cc/include/mahoqc/cc/contraction.hpp). Every limit of the plan is met; none was changed. Kernel Haswell; Release with all four types, Debug with sanitizers.
 
 | Check | Result |
 | --- | --- |
@@ -141,7 +141,7 @@ Every run comes to rest below half of the default, so that by the rule of the pl
 
 *Found while writing:* one wrong exchange in $c_{klcd}$ of the closed shell, by the records of `connected ccsd` and by $\Theta$; the equations of the multipliers do not contain this block.
 
-*Open:* the value of $\tau_\lambda$ for the owner to confirm; nothing here tests orbitals of a molecule beyond the measurement.
+The owner confirmed this default of $\tau_\lambda$ on 2026-12-30. *Open:* nothing here tests orbitals of a molecule beyond the measurement.
 
 <a id="review-b"></a>
 ### Review and judgement of part B
@@ -182,7 +182,7 @@ At most three active holes of a spin in software arithmetic, as in M9.
 <a id="part-c-results"></a>
 ### Results of part C
 
-2026-12-30, by Pi, Claude Opus 5.6; [reviewed and judged](#review-c), **acceptance by the owner open**. Library code, no program changes. Every limit of the table above is met. In binary32, binary64, binary128 and MPFR(256): the fixture with the energies, cancellation, no triple, refusals, equal numbers with any accepted limit of the memory, and the limit of the two passes against its formula. In binary64 only: the identities, the closed shell against spin blocks with 4 holes, the bytes of the plan, the requests to `operator new` and the memory of $\Theta^{(\mathrm T)}$. No factor was changed.
+2026-12-30, by Pi, Claude Opus 5.6; [reviewed and judged](#review-c), accepted by the owner on 2026-12-30. Library code, no program changes. Every limit of the table above is met. In binary32, binary64, binary128 and MPFR(256): the fixture with the energies, cancellation, no triple, refusals, equal numbers with any accepted limit of the memory, and the limit of the two passes against its formula. In binary64 only: the identities, the closed shell against spin blocks with 4 holes, the bytes of the plan, the requests to `operator new` and the memory of $\Theta^{(\mathrm T)}$. No factor was changed.
 
 | Check | Largest share of its limit, over the types |
 | --- | --- |
@@ -321,6 +321,152 @@ Reviewed on the same day by Pi, GPT 6.3 Astra, without a finding. Its own calcul
 
 *Basis of these times:* single energy runs of `mahoqc-cc` on 2026-12-30, Release, one thread, default thresholds, other runs beside them. 512 bits: water 6 s, NH2 with UHF and one frozen orbital 17 s, NH2 with ROHF 22 s; water in 6-31G would take 73 s, which is why the minimal basis is used. H4 in binary128: 0.4 s, 0.9 s and 0.8 s. The gradient itself is estimated as three energies.
 
+<a id="part-d-results"></a>
+### Results of part D, step 1
+
+2026-12-30, by Pi, Claude Opus 5.6, the model of the authors; [reviewed and judged](#review-d), acceptance by the owner **open**. The [library](../design/cc-gradients.md#cc-run) and the tests that run every time, and one of the 18 long tests; no program changes. The rest is in [step 2](#part-d-measured). Every limit of the table above is met; none was changed. Kernel Haswell; Release with all four types, Debug with sanitizers.
+
+<a id="part-d-differences"></a>
+**Energy differences.** E: error, L: limit, both in hartree/bohr; T: part of the triples in the component, against at least 1000 limits.
+
+| Case | CCSD, E / L | CCSD(T), E / L | T |
+| --- | ---: | ---: | ---: |
+| H4 singlet, RHF, 6-31G, binary128 | 5.2e-21 / 1.7e-19 | 2.8e-20 / 8.6e-19 | 8.4e-3 |
+| H4 triplet, UHF | 3.9e-22 / 2.2e-20 | 3.9e-22 / 2.2e-20 | 2.2e-4 |
+| H4 triplet, ROHF | 3.9e-22 / 2.2e-20 | 3.9e-22 / 2.2e-20 | 2.3e-4 |
+| H4 with a dropped mode, RHF | 1.2e-21 / 4.7e-20 | – | – |
+| **NH2, ROHF, one frozen orbital, STO-3G, 512 bits,** second atom $z$ | 3.3e-51 / 1.0e-49 | 3.3e-51 / 1.0e-49 | 1.6e-5 |
+
+Without the correlation part of the dropped modes the fourth case fails by $3\cdot10^{15}$ limits. The noise from the residuals that were reached, estimated with the multipliers of the center and with norms, which no turn of the orbitals changes, is at most $2.7\cdot10^{-23}$ in binary128 and [far below the floor](#part-d-slopes) with 512 bits.
+
+| Check | Result |
+| --- | --- |
+| Response with a block, 25 models of M10 in every type, plain and compensated sums | At most $1.9\cdot10^{-3}$ of the budgets ($z$); $D'_{mi}$ $2.4\cdot10^{-5}$, $\mathbf y$ $1.0\cdot10^{-4}$. [`RSP-EQ-127`](../derivations/gradients/orbital-response.md#rsp-eq-127) within $1.5\cdot10^{-4}$, [`RSP-EQ-129`](../derivations/gradients/orbital-response.md#rsp-eq-129) within $3.7\cdot10^{-5}$ |
+| A zero block | All programs with MP2 [unchanged](#part-d-unchanged); the fixtures of M10 pass |
+| `PairWeights`, every block, against the dense sum | At most $5.5\cdot10^{-3}$ of the budget: H4 singlet in both forms and triplet, both models, averaged weights, in the binary types also full ones; water with a d shell and one frozen orbital in binary64. The part of CCSD of the dense sum comes from $t$ and $\lambda$ over spin orbitals, that of the triples from the weights that part C tested |
+| RHF in spin blocks, UHF and ROHF against RHF, H4 singlet, binary128 | Gradients within $6.6\cdot10^{-33}$, UHF $3.4\cdot10^{-29}$, limit $10^{-20}$ |
+| `closed_shell` against `spin_orbital`, water, binary64, default thresholds | $4.4\cdot10^{-16}$ of $5.8\cdot10^{-10}$ hartree/bohr |
+| Corrected energy, three references, both models | Errors fall by 1019 to 1024 for $E_{\mathrm{raw}}$ and by $1.048\cdot10^6$ for $E_{\mathrm{rc}}$ from $\kappa=2^{-10}$ to $2^{-20}$ |
+| Memory | The bytes of the [design](../design/cc-gradients.md#memory) for every phase, exact rows and both tables. Nine runs, five of them with more holes than particles in a spin: by the counter, each phase that has a limit runs at its plan exactly and is refused one byte below. What `operator new` was asked for, measured for the residual and the contraction, stays within the plan and an allowance for metadata of 4096 and 16384 bytes. All weights of both runs compared, one at the plan and one without a limit, are equal. These runs have order one; that of order two is compared with the bytes of the design only. The common gate refuses before the first iteration |
+| Two errors at once | With a pass limit of zero and one evaluation for the multipliers the error is that of the passes. Eight errors planted together appear in the order of the [common run](../design/cc-gradients.md#cc-run) |
+| Source in the multipliers | The doubles of $\eta$ are below $\tau_\lambda$ with the source of the triples and $2\cdot10^{-3}$ or more without it, for each reference. `energy_one` refuses the energies of CCSD(T) if the triples are left out of the densities |
+| Without a triple or an excitation | CCSD(T) is CCSD bit for bit; the gradient of Hartree–Fock bit for bit with a limit of zero bytes |
+
+*`energy_one` and `trace`* passed in every run. Largest shares of their limits here: binary64 $2.1\cdot10^{-2}$ and $1.4\cdot10^{-3}$, binary128 $2.6\cdot10^{-2}$ and $8.5\cdot10^{-4}$, 512 bits $6.6\cdot10^{-6}$ and $1.1\cdot10^{-3}$. The largest ones of `energy_one` belong to the hydrogens with a dropped mode; the others are below $10^{-4}$ in the wide types. This is no calibration.
+
+<a id="part-d-unchanged"></a>
+*Programs before and after:* those of `c649fb1` against the new ones, 358 runs of eleven programs, all regression and sample inputs with every type of their references, `mahoqc-fcidump` left out because nothing that it links has changed: output but `run` and `provenance`, exit status, messages and side-car files equal.
+
+*Deviations from the plan.* (1) In the energy differences the iterations may take 1000 evaluations: NH2 with ROHF needs 321 for the energy change $e^{9/10}$, and the default for MPFR is 300. (2) `response-block-mpfr` runs in six parts and `cc-gradient-pairs-mpfr` in three, because as one test each took more than 30 s with sanitizers; full weights are not repeated there. The amplitudes of `cc-gradient-pairs` are converged to $2^{-36}$ in the wide types, since the weight is defined for any. (3) The long test took 3 min 14 s with other runs beside it, inside the estimate.
+
+| Test | Release, all types | Sanitizers |
+| --- | ---: | ---: |
+| `cc-gradient-h4-rhf`, `-uhf`, `-rohf` | 5 s, 11 s, 11 s | 8 s, 15 s, 15 s |
+| `cc-gradient-references`, `-corrected-energy`, `-returned-<method>`, `-dropped` | 14 s, 10 s, 3 s, 0.1 s | 20 s, 15 s, 18 s, 0.3 s |
+| `cc-gradient-pairs-<type>` | at most 2.4 s | at most 23 s |
+| `cc-gradient-cases`, `cc-gradient-memory` | 0.8 s, 1.3 s | 8 s, 5 s |
+| `response-block-<type>` | at most 2.2 s | at most 13 s |
+
+*Found while writing:* the plan of the contraction had no term for the buffers of the dressed density, which decide for a high spin with more holes than particles; it is in the [table](../design/cc-gradients.md#part-d-clarified) now, and no number there changes. By a test: a set of orbitals without a virtual one gave a matrix of a wrong shape.
+
+<a id="review-d"></a>
+### Review and judgement of part D, step 1
+
+Reviewed on 2026-12-30 by Pi, GPT 6.3 Astra, with differences of its own: water (RHF) and NH2 (UHF, ROHF) at other geometries, one frozen orbital, binary128, energies from the reference of M9, sixth order. Slope and gradient differ by at most $3.6\cdot10^{-23}$ hartree/bohr for both models. Judged on the same day by Pi, Claude Opus 5.6, the model of the author. No human has reviewed part D. Five findings, all applied:
+
+| Finding | Change |
+| --- | --- |
+| **Major.** The common run did not use a response threshold above the default as given, against its contract | [`as_given`](../design/cc-gradients.md#response). `cc-gradient-cases` runs with a looser and a tighter threshold, and with a limit of steps at which the looser one is reached and the default is not. MP2 keeps its cap |
+| The exchange inside the first pair is exact up to rounding only | [Design](../design/cc-gradients.md#stream) corrected; the exact exchange in the last pair is tested |
+| The estimate of the noise used largest elements, which change with a turn of the orbitals | Norms; $n$ times the largest element of the commutator bounds its norm |
+| No test read the corrected energy that a run returns | `cc-gradient-returned-<method>`, 256 bits, three references, both residuals above the rounding: the terms are $2\cdot10^{-43}$ to $4\cdot10^{-42}$ hartree for the amplitudes and $1\cdot10^{-67}$ to $1.5\cdot10^{-62}$ for the orbitals. $E_{\mathrm{raw}}$ is off by the first, $E_{\mathrm{rc}}$ by at most $4\cdot10^{-70}$, so that both signs are seen |
+| The statement on memory was wider than the test | Corrected above; whole blocks are compared |
+
+*Found by the judge:* the weekly job `long-mpfr` required the 18 tests to be registered, but neither built their program nor selected them. Both corrected in `ci.yml`.
+
+<a id="part-d-measured"></a>
+### Results of part D, step 2
+
+2026-12-30, by Pi, Claude Opus 5.6, in the session of the judgement; acceptance by the owner open. Reviewed on the same day by Pi, GPT 6.3 Astra, which recomputed the largest ratios from the logs, found no fault of a number and two of the record: the partial series of N2 at 1.5 times its distance was missing, and the comparison with the defaults was called a share. Both are corrected below by Claude, Opus 5.6. No human has reviewed it. Numbers by [`measure_cc_gradient`](../../apps/common/tests/measure_cc_gradient.cpp), kernel Haswell, Release.
+
+<a id="part-d-slopes"></a>
+**All 18 energy differences with 512 bits pass** for both models. Largest error and limit of the three components:
+
+| System | No core, E / L | One frozen orbital, E / L | Least part of the triples |
+| --- | ---: | ---: | ---: |
+| Water, RHF | 3.4e-50 / 1.0e-48 | 3.4e-50 / 1.0e-48 | 8.2e-7 |
+| NH2, UHF | 3.4e-51 / 1.1e-49 | 3.4e-51 / 1.1e-49 | 6.9e-7 |
+| NH2, ROHF | 3.4e-51 / 1.0e-49 | 3.4e-51 / 1.0e-49 | 2.2e-7 |
+
+Each error is a thirtieth of its limit, as truncation in $h^4$ gives it. The programs of step 1 made these numbers. The judgement changed the entry point of the response threshold alone, so that three were repeated, first atom $x$ with a core for each reference: equal errors and limits. Noise with the new estimate at most $1.7\cdot10^{-121}$ there, and for the others below $5\cdot10^{-120}$, seven times the largest of the old estimate.
+*Time:* 56 to 239 s each, 2979 s together. The job runs four tests side by side and took 1803 s for its 97 tests: about 13 minutes more on a computer like this one, 38 if its runner is three times slower. That leaves 100 of the 180 minutes or more.
+
+**Planted fault 2,** $D'_{mi}=0$, in a copy, first atom $x$ with a core: found for each reference, error 1.7e-6 (RHF), 1.9e-6 (UHF) and 2.0e-6 (ROHF) hartree/bohr, more than $10^{42}$ limits. The [reason in the plan](#limits) holds for all checks that refuse a run; the net torque, $1.4\cdot10^{-7}$ to $2.5\cdot10^{-7}$ hartree, gives a **warning**.
+
+<a id="part-d-noise"></a>
+**Constants of the noise.** Largest error of a component over the residual that was reached, per bohr. 6-31G, both models, no core and the usual one; $\tau_r$ or $\tau_\lambda$ alone at $10^{-6}$ and $10^{-8}$ hartree as planned, in brackets also at $10^{-5}$ and $10^{-7}$ and all four without DIIS:
+
+| Molecule | Error over $\lVert\Omega\rVert$ | Error over $\lVert\eta\rVert$ | Error with all defaults, for comparison |
+| --- | ---: | ---: | ---: |
+| Water | 0.039 (0.080) | 0.025 (0.083) | 3.7e-12 |
+| NH2, UHF | 0.013 (0.042) | 0.027 (0.056) | 1.8e-11 |
+| NH2, ROHF | 0.032 (0.036) | 0.018 (0.035) | 2.7e-12 |
+| HF | 0.020 (0.086) | 0.042 (0.088) | 1.7e-12 |
+| N2 | 0.132 (**0.149**) | 0.085 (**0.115**) | 2.1e-11 |
+| CH2, UHF | 0.044 (0.044) | 0.042 (0.042) | 4.3e-12 |
+| CH2, ROHF | 0.035 (0.035) | 0.032 (0.032) | 3.2e-12 |
+| *Apart:* water, distances times 1.5; 2 | 0.045 (0.098); 0.150 (0.364) | 0.080 (0.084); 0.066 (0.131) | 1.2e-12 |
+| HF, times 1.5; 2 | 0.030 (0.177); 0.010 (0.195) | 0.025 (0.175); 0.074 (0.220) | 7.2e-13 |
+| N2, times 1.2; 1.3 | 0.241 (0.330); 0.881 (**2.7**) | 0.119 (0.202); 0.421 (0.483) | 3.0e-11 |
+
+- **Proposal: $c_t=c_\lambda=1$ per bohr,** the largest ratios of ordinary molecules rounded up. Of the stretched ones in the table, which had a frozen core only, N2 at 1.3 times its distance exceeds it, with CCSD(T) and $\lVert\Omega\rVert$ of $9.3\cdot10^{-6}$ (1.8) and $8.7\cdot10^{-8}$ (2.7); there CCSD without DIIS does not converge. $c_t=3$ would cover it. Both hold for one and the same solution of the CC equations. With the proposal $\varepsilon_g$ is 9 in place of 7 times the default threshold, $1.3\cdot10^{-10}$ hartree/bohr in binary64. **The owner decides.**
+- *N2 at 1.5 times its distance* (6-31G, frozen core) is not in the table, because its series was ended after the rows of CCSD. With DIIS their ratios are at most **1.10** ($t$) and 0.88 ($\lambda$). **Without DIIS the gradient differs from the reference by 0.196 hartree/bohr at every threshold,** although all residuals are met: most probably another solution of the CC equations, which these rows do not prove. No constant can cover that, and no check of a run sees it; it is what the [warning](../design/cc-gradients.md#program) of every run is about.
+- *Controls:* a run without DIIS has none for $t$ and for $\lambda$. In the series for $\tau_r$ the threshold of the energy change is 1 hartree, so that the residual alone decides. Stretched molecules were allowed 2000 evaluations.
+- *Reference:* binary128 with its default thresholds in place of 256 bits, for the time. Its error was not measured; from its thresholds it is estimated near $10^{-25}$, which does not matter here.
+- *Run with all defaults,* the last column over the error, a comparison and not a measured share of the other thresholds, since it contains the default residuals of $t$ and $\lambda$ too: below a tenth in 440 of the 448 runs of ordinary molecules. In the other eight, with $10^{-8}$ for NH2 (UHF) and N2, it is 0.12 to 0.56; their ratios are at most 0.009 and decide nothing.
+- *Not shown:* residuals in the worst direction. These are residuals of the solver, not random vectors as in M10; a sample gives no bound.
+
+<a id="part-d-covariance"></a>
+**Covariance.** With the point group, 6-31G, water, ammonia, methane, ethylene, CH3 and NO2 (UHF, ROHF), the same loosened thresholds: from the defaults to residuals of $10^{-5}$ hartree, a million times larger, the defect stays below $3\cdot10^{-14}$ hartree/bohr but for NO2. There (UHF) it is $7\cdot10^{-14}$ to $1.8\cdot10^{-11}$, at most 0.48 of the gate, and does not follow the residual: $1.4\cdot10^{-11}$ with $\lVert\Omega\rVert=8.5\cdot10^{-9}$ and with $7.5\cdot10^{-6}$. M10 found the [response](mp2-gradients.md#part-d-covariance) as the source of this defect, and its residual is in the gate. **The residuals of $t$ and $\lambda$ should not enter the gate;** no run of the 306 needs it. N2 is not among them: its SCF was refused there.
+
+<a id="part-d-calibration"></a>
+**Calibration of the checks.** Water, NH2, HF, N2, CH2, CH3, NH3, C2H4, six hydrogens at 1 bohr and stretched ones, STO-3G (MPFR), 6-31G and cc-pVDZ, up to 48 functions, both forms of a closed shell, default thresholds. Largest share of the limit, closed shell; spin blocks:
+
+| | binary32 | binary64 | binary128 | MPFR(256) |
+| --- | ---: | ---: | ---: | ---: |
+| `energy_one` | 8.4e-6; 1.2e-5 | 9.0e-6; 1.2e-5 | 1.2e-5; 8.7e-6 | 1.9e-4; 1.4e-4 |
+| `trace` | 1.9e-3; 1.9e-3 | 1.0e-3; 8.9e-4 | 8.9e-4; 5.6e-4 | 2.4e-3; 2.8e-3 |
+| Two passes, factor 64 | 3.9e-7; 1.2e-6 | 7.9e-7; 2.6e-6 | 1.4e-5; 3.0e-5 | 7.4e-7; 3.2e-5 |
+
+- *`energy_one` and `trace` keep their factors* by the rule of the [plan](#part-d): not every share is below $10^{-3}$. With a dropped mode `energy_one` reaches [$2.6\cdot10^{-2}$](#part-d-results).
+- *Limit of the two passes over $\lvert E_{(\mathrm T)}\rvert$ in binary32,* and the largest share of all runs (3.2e-5 with 64) with a smaller factor:
+
+| Factor | HF, 6-31G, spin blocks (least) | Water, cc-pVDZ, closed shell | C2H4, cc-pVDZ, closed shell (largest) | Largest share | Margin |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 4.6 % | 73 % | 332 % | 3.2e-5 | 31000 |
+| 8 | 0.6 % | 9 % | 42 % | 2.6e-4 | 3900 |
+| 4 | 0.3 % | 5 % | 21 % | 5.1e-4 | 2000 |
+| 2 | 0.1 % | 2.3 % | 10 % | 1.0e-3 | 980 |
+| 1 | 0.07 % | 1.1 % | 5 % | 2.0e-3 | 490 |
+
+  The six hydrogens have the largest shares, in binary128 with a nearly dependent basis. **Recommendation: 1.** With 64 the check sees nothing in binary32 for the larger molecules; in the wider types the limit is below $10^{-8}$ of the energy with any of them. The factor in the code is still 64; the owner decides.
+
+<a id="part-d-chain"></a>
+**Nearly dependent basis.** Six hydrogens at 1 bohr, cc-pVDZ, condition number of the overlap $1.1\cdot10^6$, binary64 against binary128, hartree/bohr:
+
+| | Residuals of $t$; $\lambda$ | Error of the gradient | Error of $E_{\mathrm{raw}}$, hartree |
+| --- | ---: | ---: | ---: |
+| MP2 | – | 3.6e-11 | 3.9e-13 |
+| CCSD | 6.6e-10; 6.9e-10 | 2.4e-11 | 1.1e-12 |
+| CCSD(T) | 6.6e-10; 6.2e-10 | 2.6e-11 | 1.4e-12 |
+
+No digits are lost beside MP2. But these runs have thresholds of $10^{-9}$: **with the defaults CCSD does not converge here in binary64,** neither in `mahoqc-cc`: the residual rests near $3\cdot10^{-10}$ after 1000 evaluations, 20 times the default. The run ends with `not_converged`, as designed. The default is a part of M9 and is not changed. With $\lVert\eta\rVert=2.8\cdot10^{-9}$ the error is $3.0\cdot10^{-10}$.
+
+<a id="part-d-run"></a>
+**Run of part D,** 2026-12-30, after the last change of code, `ctest -L 'cc|response_gradient|scf_gradient|posthf' -LE long` without regressions and samples, the three trees side by side, kernel Haswell: 327 of 327 with sanitizers and the default types (311 s, four jobs), 616 of 616 with sanitizers and all types (769 s, five jobs), 626 of 626 in Release with all types (305 s, three jobs). No test skipped, no compiler warning. Above 30 s with sanitizers are five tests of M5, none of M11: `scf_gradient-typed-mpfr-512` 98 s, `-typed-mpfr-256` 59 s, `scf_gradient-executable-references-mpfr-256` 96 s, `-invariance-mpfr-256` 61 s, `-contract-mpfr-256` 41 s. `mahoqc-mp2-gradient`, `mahoqc-optimize` and `mahoqc-frequencies`, the only programs that the judgement changed, against those of `c649fb1`: 26 regression and sample runs, output but `run` and `provenance`, messages and files equal.
+
+*Refused in these measurements:* N2 at 1.5 times its distance with the default number of evaluations (100), and N2 in STO-3G with 256 bits (300); N2 with its point group in the series of the covariance, in the SCF ("cannot descend after partial multiplet"); two water molecules in cc-pVDZ leave the range of binary32 in the integrals; the SCF of the six hydrogens does not converge in binary32; NH2 (UHF) at 1.5 times its distances in STO-3G does not converge in the SCF, and in 6-31G with binary128 not in the multipliers within 100.
+
 <a id="part-e"></a>
 ## Part E: density matrices and program
 
@@ -401,4 +547,4 @@ The owner accepted all four points on 2026-12-30, together with the start of par
 3. **Design,** above all: two new backend operations; one limit for each phase with the memory table; $E_{(\mathrm T)}$ of the gradient programs equal to that of `mahoqc-cc` within rounding only; the old path of the response for a zero block; `cc.model` refused where `method.correlation` names the model; the warning in every run that no check identifies the CC root.
 4. **This plan** with its limits, those for the published values of [F2 and HO2](#published) above all, fixed before any result exists; two planted faults; 18 weekly tests, about 45 minutes of processor time in all, and one Hessian of 20 to 30 minutes, both estimated, in the job `long-mpfr`.
 
-Still to be decided: values of $c_t$, $c_\lambda$ (part D) and the confirmation of $\tau_\lambda$ ([measured](#part-b-measured) in part B).
+Still to be decided: values of $c_t$, $c_\lambda$ (part D). $\tau_\lambda$ ([measured](#part-b-measured) in part B) was confirmed with the acceptance of parts B and C on 2026-12-30.

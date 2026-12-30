@@ -189,6 +189,62 @@ Index plan_densities(const GradientSizes& sizes, bool with_triples) {
                 largest_step(sizes.n, s, slice));
 }
 
+Index plan_response(const GradientSizes& sizes) {
+    const GradientSymbols s = gradient_symbols(sizes, 0);
+    return plus(times(2, s.amplitudes), s.rings, s.four_holes, s.integrals);
+}
+
+Index plan_contraction(const GradientSizes& sizes, std::span<const posthf::ShellRange> shells,
+                       bool with_triples) {
+    const GradientSymbols s = gradient_symbols(sizes, 0);
+    const bool closed = sizes.closed_shell;
+    const std::array<OrbitalCounts, 2> c{sizes.alpha, closed ? sizes.alpha : sizes.beta};
+    // The half-transformed amplitudes of every ordered pair of spins, the pairs of each spin,
+    // and the largest array with one transformed index for one function.
+    Index half = 0, pairs = 0, scratch = 0;
+    for (std::size_t t = 0; t < (closed ? 1U : 2U); ++t) {
+        const auto [ot, vt] = c[t];
+        pairs = plus(pairs, times(sum(ot, vt), sum(ot, vt)));
+        for (std::size_t k = 0; k < (closed ? 1U : 2U); ++k) {
+            const auto [os, vs] = c[k];
+            const Index x = times(ot, vt);
+            half = plus(half, times(2, sizes.n, os, times(ot, vt)));
+            scratch = std::max({scratch, times(vs, x), times(os, vt, vt), times(vs, ot, ot),
+                                times(os, x), times(os, ot, ot)});
+        }
+    }
+    const Index lone = with_triples ? triples_lone_pair(closed, c[0], c[1]) : 0;
+    Index widest = 0, arrays = 0;
+    for (const posthf::ShellRange& m : shells) {
+        widest = std::max(widest, m.size);
+        const Index k = sum(m.first, m.size);
+        arrays = std::max(
+            arrays, plus(times(m.size, k, pairs), std::max({times(m.size, scratch), lone,
+                                                            times(times(m.size, widest), k, k)})));
+    }
+    // The dressed density is made with two ring buffers before the other arrays exist.
+    return plus(times(10, s.matrices), plan_response(sizes),
+                std::max(times(2, s.q, s.q), plus(half, arrays)));
+}
+
+Index plan_filling(const GradientSizes& sizes) {
+    const GradientSymbols s = gradient_symbols(sizes, 0);
+    const OrbitalCounts a = sizes.alpha, b = sizes.closed_shell ? sizes.alpha : sizes.beta;
+    const Index o = std::max(a.occupied, b.occupied), v = std::max(a.virtuals, b.virtuals);
+    return plus(times(10, s.matrices), plan_response(sizes), times(sizes.n, sizes.n, sizes.n),
+                times(o, o, v));
+}
+
+void check_shells(std::span<const posthf::ShellRange> shells, Index n) {
+    Index next = 0;
+    for (const posthf::ShellRange& s : shells) {
+        require(s.first == next && s.size > 0 && s.size <= n - next,
+                "cc gradient: shells of another basis");
+        next += s.size;
+    }
+    require(next == n, "cc gradient: shells of another basis");
+}
+
 Counter::Counter(Index plan, Index limit) : plan_(plan) {
     if (plan > limit) {
         throw Error(ErrorKind::invalid_input,

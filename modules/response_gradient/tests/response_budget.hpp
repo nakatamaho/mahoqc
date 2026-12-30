@@ -117,6 +117,9 @@ class Propagation {
             to.occupied = s.occupied;
             if (open_)
                 to.rotation = table<R>(s.rotation);
+            for (Index i = 0; i < s.occupied; ++i)
+                for (Index a = s.occupied; a < n_; ++a)
+                    mixed_ = mixed_ || to.correction(a, i) != 0;
             spins_.push_back(std::move(to));
         }
         if (open_) {
@@ -657,7 +660,7 @@ class Propagation {
                     const Real64 divisor = 2 * (x.levels[at(i)] - x.levels[at(f)]);
                     Real64 numerator = b.value(f, i), own = b.error(f, i);
                     // Step B2 2: 2 sum_a f_ma D(0)_ai.
-                    for (Index a = x.occupied; open_ && a < n_; ++a) {
+                    for (Index a = x.occupied; mixed_ && a < n_; ++a) {
                         const Real64 left = x.fock(f, a), right = x.correction(a, i);
                         numerator += 2 * left * right;
                         own += 2 * (math::abs(left) * correction_error_[s](a, i) +
@@ -691,7 +694,12 @@ class Propagation {
         for (std::size_t s = 0; s < (closed_ ? 1U : 2U); ++s) {
             const Carried c = coefficients(s, true);
             const Carried b = times(c.transposed(), theta(s), round_);
-            const Carried over = times(times(c.transposed(), g[s], round_), c, round_);
+            Carried over = times(times(c.transposed(), g[s], round_), c, round_);
+            if (mixed_) { // the commutator of RSP-EQ-029, as in step B2 3
+                const Carried f = spin_fock(s);
+                add(over, times(f, d[s], round_), 1);
+                add(over, times(d[s], f, round_), -1);
+            }
             const Index o = spins_[s].occupied;
             for (Index i = 0; i < o; ++i)
                 for (Index a = o; a < n_; ++a)
@@ -759,9 +767,10 @@ class Propagation {
                 next = 0;
             for (Index i = 0; i < o; ++i)
                 for (Index a = o; a < n_; ++a) {
+                    // Zero before, or the block of D(0) to which z is added.
                     d[s].value(a, i) = d[s].value(i, a) =
-                        (closed_ ? Real64(1) / 2 : Real64(1)) * z[next++];
-                    d[s].error(a, i) = d[s].error(i, a) = error;
+                        d[s].value(a, i) + (closed_ ? Real64(1) / 2 : Real64(1)) * z[next++];
+                    d[s].error(a, i) = d[s].error(i, a) = d[s].error(a, i) + error;
                 }
         }
     }
@@ -853,7 +862,7 @@ class Propagation {
         Index r, p;
         std::array<bool, 2> spins;
     };
-    bool closed_, open_, usable_ = true;
+    bool closed_, open_, mixed_ = false, usable_ = true;
     Index k_, n_;
     Real64 e_, round_ = 0, level_ = 1, largest_ = 1, level_error_ = 0;
     std::optional<Binary64> gamma_;

@@ -75,6 +75,11 @@ template <RealScalar Real>
 std::vector<Array<Real>> dressed_density(const Amplitudes<Real>& t, const Amplitudes<Real>& lambda,
                                          Counter& counter);
 
+// Requires that the blocks belong to amplitudes of this form and shape. Empty ones belong only to a
+// space without an excitation: elsewhere the ring of a spin with one has elements.
+template <RealScalar Real>
+void check_blocks(const ConnectedBlocks<Real>& blocks, const Amplitudes<Real>& t);
+
 // The arrays of ConnectedBlocks, zero; `pairs` only on request.
 template <RealScalar Real>
 ConnectedBlocks<Real> zero_blocks(const Amplitudes<Real>& t, bool with_pairs);

@@ -10,13 +10,13 @@
 
 namespace mahoqc::cc::test {
 
-class SpinOrbitalMultipliers {
+template <RealScalar Value> class DenseMultipliers {
   public:
-    using R = Real64; // the magnitudes do not cancel, so that this type is enough for all
+    using R = Value;
     using Square = std::vector<R>;
 
     template <RealScalar Real>
-    SpinOrbitalMultipliers(const Problem<Real>& p, const Amplitudes<Real>& lambda, bool magnitudes)
+    DenseMultipliers(const Problem<Real>& p, const Amplitudes<Real>& lambda, bool magnitudes)
         : magnitudes_(magnitudes), k_(p.h.rows()), frozen_(p.orbitals.frozen) {
         for (const bool occupied : {true, false}) {
             for (std::size_t s = 0; s < 2; ++s) {
@@ -116,19 +116,19 @@ class SpinOrbitalMultipliers {
 
     // The largest eta of active orbitals.
     R largest_eta() const {
-        R most = 0;
+        R most(0);
         const auto active = [this](Index i) {
             return orbital(i).number >= frozen_[orbital(i).spin];
         };
         for (Index i = 0; i < o_; ++i) {
             for (Index a = o_; active(i) && a < n_; ++a) {
-                most = std::max(most, math::abs(eta(i, a)));
+                most = std::max(most, R(math::abs(eta(i, a))));
                 for (Index j = 0; j < i; ++j) {
                     if (!active(j)) {
                         continue;
                     }
                     for (Index b = o_; b < a; ++b) {
-                        most = std::max(most, math::abs(eta(i, j, a, b)));
+                        most = std::max(most, R(math::abs(eta(i, j, a, b))));
                     }
                 }
             }
@@ -139,11 +139,11 @@ class SpinOrbitalMultipliers {
   private:
     static std::size_t at(Index p) { return static_cast<std::size_t>(p); }
     static R half() { return R(1) / R(2); }
-    void minus(R& x, const R& y) const { x += magnitudes_ ? y : -y; }
-    void add(R& x, const R& y, bool negative) const { x += negative && !magnitudes_ ? -y : y; }
+    void minus(R& x, const R& y) const { x += magnitudes_ ? y : R(-y); }
+    void add(R& x, const R& y, bool negative) const { x += negative && !magnitudes_ ? R(-y) : y; }
     template <typename Real> R taken(const Real& x) const {
         const R y = math::convert<R>(x);
-        return magnitudes_ ? math::abs(y) : y;
+        return magnitudes_ ? R(math::abs(y)) : y;
     }
     R m(const Square& x, Index p, Index q) const { return x[at(p + n_ * q)]; }
     R& m(Square& x, Index p, Index q) const { return x[at(p + n_ * q)]; }
@@ -216,7 +216,7 @@ class SpinOrbitalMultipliers {
         g_ = quartic();
         for (Index q = 0; q < n * n * n; ++q) {
             for (Index o = 0; o < n; ++o) {
-                R sum = 0;
+                R sum(0);
                 for (Index mu = 0; mu < k; ++mu) {
                     sum += co_[at(mu + k * o)] * spin_half_[orbital(o).spin][at(mu + k * q)];
                 }
@@ -262,7 +262,7 @@ class SpinOrbitalMultipliers {
                         }
                         const R y = taken(t.doubles(spin_of(Index(s)), spin_of(Index(u)))(
                             part(a), part(b), hole(i), hole(j)));
-                        const R negative = magnitudes_ ? y : -y;
+                        const R negative = magnitudes_ ? y : R(-y);
                         g(x, i, j, a, b) = y;
                         if (s != u) {
                             g(x, j, i, b, a) = y;
@@ -300,11 +300,11 @@ class SpinOrbitalMultipliers {
         x_ = square();
         y_ = square();
         for (Index p = 0; p < n_; ++p) {
-            m(x_, p, p) = m(y_, p, p) = 1;
+            m(x_, p, p) = m(y_, p, p) = R(1);
         }
         for (Index i = 0; i < o_; ++i) {
             for (Index a = o_; a < n_; ++a) {
-                m(x_, i, a) = magnitudes_ ? t1(i, a) : -t1(i, a);
+                m(x_, i, a) = magnitudes_ ? t1(i, a) : R(-t1(i, a));
                 m(y_, a, i) = t1(i, a);
             }
         }
@@ -371,7 +371,7 @@ class SpinOrbitalMultipliers {
 
     // All orders of the two pairs.
     void place_all(Index p, Index q, Index r, Index s, const R& x) {
-        const R y = magnitudes_ ? x : -x;
+        const R y = magnitudes_ ? x : R(-x);
         g(c_, p, q, r, s) = g(c_, q, p, s, r) = x;
         g(c_, q, p, r, s) = g(c_, p, q, s, r) = y;
     }
@@ -407,7 +407,7 @@ class SpinOrbitalMultipliers {
                 for (Index r = 0; r < n; ++r) {
                     for (Index s = 0; s < n; ++s) {
                         const int kind = (p >= o) * 8 + (q >= o) * 4 + (r >= o) * 2 + (s >= o);
-                        R x = 0;
+                        R x(0);
                         if (kind == 15 || kind == 0) {
                             for (Index i = 0; i < n * n; ++i) {
                                 const Index u = i % n, v = i / n;
@@ -523,6 +523,9 @@ class SpinOrbitalMultipliers {
     std::array<Square, 2> spin_half_; // <mu Q||ST> for a function mu of this spin
     Square t1_, l1_, t2_, l2_, d_, c_, d0_, gamma_, theta_;
 };
+
+// The magnitudes do not cancel, so that this type is enough for all.
+using SpinOrbitalMultipliers = DenseMultipliers<Real64>;
 
 } // namespace mahoqc::cc::test
 

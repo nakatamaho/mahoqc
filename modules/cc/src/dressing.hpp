@@ -13,6 +13,23 @@
 
 namespace mahoqc::cc::detail {
 
+// X and Y of CC-EQ-004 for one spin, AO rows and the occupied columns first.
+template <RealScalar Real>
+void dress_orbitals(const SpinSpace<Real>& space, const linalg::Matrix<Real>& t1,
+                    linalg::MatrixView<Real> x, linalg::MatrixView<Real> y) {
+    const auto [o, v] = space.counts();
+    const Index n = x.rows();
+    for (Index p = 0; p < o + v; ++p) {
+        for (Index mu = 0; mu < n; ++mu) {
+            x(mu, p) = y(mu, p) = p < o ? space.occupied(mu, p) : space.virtuals(mu, p - o);
+        }
+    }
+    kernel::add_product<Real>(kernel::Form::plain, kernel::Form::transposed, Real(-1),
+                              space.occupied, t1, x.block(0, o, n, v));
+    kernel::add_product<Real>(kernel::Form::plain, kernel::Form::plain, Real(1), space.virtuals, t1,
+                              y.block(0, 0, n, o));
+}
+
 template <RealScalar Real> class Dressing {
   public:
     using View = linalg::ConstMatrixView<Real>;
@@ -29,7 +46,9 @@ template <RealScalar Real> class Dressing {
             const Index all = product(n_, sum(c.occupied, c.virtuals));
             x_.emplace_back(counter, all);
             y_.emplace_back(counter, all);
-            dress(spin, t.singles(spin));
+            dress_orbitals<Real>(space.spin(spin), t.singles(spin),
+                                 kernel::matrix(x_.back().data(), n_, c.occupied + c.virtuals),
+                                 kernel::matrix(y_.back().data(), n_, c.occupied + c.virtuals));
         }
     }
 
@@ -74,7 +93,6 @@ template <RealScalar Real> class Dressing {
     }
 
   private:
-    void dress(Spin s, const linalg::Matrix<Real>& t1);
     View all(const std::vector<Array>& m, Spin s) const {
         return kernel::matrix(m[set(s)].data(), n_, active(s));
     }
@@ -92,23 +110,6 @@ template <RealScalar Real> class Dressing {
     Index n_;
     std::vector<Array> x_, y_;
 };
-
-template <RealScalar Real> void Dressing<Real>::dress(Spin s, const linalg::Matrix<Real>& t1) {
-    const auto [o, v] = counts(s);
-    const auto& space = space_.spin(s);
-    for (Index p = 0; p < o + v; ++p) {
-        for (Index mu = 0; mu < n_; ++mu) {
-            const Index at = mu + n_ * p;
-            x_[set(s)].data()[at] = y_[set(s)].data()[at] =
-                p < o ? space.occupied(mu, p) : space.virtuals(mu, p - o);
-        }
-    }
-    kernel::add_product<Real>(kernel::Form::plain, kernel::Form::transposed, Real(-1),
-                              space.occupied, t1,
-                              kernel::matrix(x_[set(s)].data(), n_, o + v).block(0, o, n_, v));
-    kernel::add_product<Real>(kernel::Form::plain, kernel::Form::plain, Real(1), space.virtuals, t1,
-                              kernel::matrix(y_[set(s)].data(), n_, o + v).block(0, 0, n_, o));
-}
 
 template <RealScalar Real> void Dressing<Real>::fock(std::vector<Array>& f) const {
     using namespace kernel;

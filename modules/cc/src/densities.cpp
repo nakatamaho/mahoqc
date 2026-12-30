@@ -1,6 +1,6 @@
 // D(0) and Theta of CCSD: CCG-EQ-013, 026 and 036, for the closed shell CCG-EQ-032 and 037.
 // For CCSD(T) those of the triples are added, CCG-EQ-051 and 053.
-#include "connected.hpp"
+#include "coefficients.hpp"
 #include "dressing.hpp"
 #include "triples_gradient.hpp"
 
@@ -12,81 +12,6 @@ namespace detail {
 namespace {
 
 using namespace kernel;
-
-// c(p, q, r, s) for the spins s of p, r and u of q, s, by the classes of its indices: CCG-EQ-017
-// with the blocks that are held. For the closed shell 2 c(pqrs) - c(pqsr) of CCG-EQ-028.
-template <RealScalar Real> class Coefficients {
-  public:
-    Coefficients(const Amplitudes<Real>& t, const Amplitudes<Real>& lambda,
-                 const ConnectedBlocks<Real>& blocks, Spin s, Spin u)
-        : closed_(t.closed_shell()), like_(s == u), t_(doubles_of(t, s, u)),
-          l_(doubles_of(lambda, s, u)), l1_(lambda.singles(s)), l2_(lambda.singles(u)),
-          holes_(of_electrons(blocks.holes, s, u)), pairs_(of_electrons(blocks.pairs, s, u)),
-          ring_(ring(blocks, s, u)), turned_(ring(blocks, u, s)),
-          exchange_(view_of(blocks.exchange[closed_ ? 0 : position(s)])),
-          turned_exchange_(view_of(blocks.exchange[closed_ ? 0 : position(u)])) {}
-
-    Real abij(Index a, Index b, Index i, Index j) const {
-        return closed_ ? twice(l_(a, b, i, j), l_(b, a, i, j)) : l_(a, b, i, j);
-    }
-    Real klij(Index k, Index l, Index i, Index j) const {
-        return closed_ ? twice(holes_(k, i, l, j), holes_(k, j, l, i)) : holes_(k, i, l, j);
-    }
-    Real klcd(Index k, Index l, Index c, Index d) const {
-        return closed_ ? twice(pairs_(k, c, l, d), pairs_(k, d, l, c)) : pairs_(k, c, l, d);
-    }
-    Real kbcj(Index k, Index b, Index c, Index j) const {
-        return closed_ ? Real(Real(2) * ring_(k, c, b, j) + exchange_(k, c, b, j))
-                       : ring_(k, c, b, j);
-    }
-    Real kbjc(Index k, Index b, Index j, Index c) const {
-        return closed_ ? Real(-(Real(2) * exchange_(k, c, b, j) + ring_(k, c, b, j)))
-               : like_ ? Real(-ring_(k, c, b, j))
-                       : Real(-exchange_(k, j, b, c));
-    }
-    // The same two with the electrons exchanged.
-    Real akjc(Index a, Index k, Index j, Index c) const {
-        return closed_ ? kbcj(k, a, c, j) : turned_(k, c, a, j);
-    }
-    Real akcj(Index a, Index k, Index c, Index j) const {
-        return closed_ || like_ ? kbjc(k, a, j, c) : Real(-turned_exchange_(k, j, a, c));
-    }
-    Real klic(Index k, Index l, Index i, Index c) const {
-        Real sum(0);
-        for (Index a = 0; a < t_.size[0]; ++a) {
-            sum -= l1_(a, i) * u(a, c, k, l);
-        }
-        return sum;
-    }
-    Real klci(Index k, Index l, Index c, Index i) const {
-        Real sum(0);
-        for (Index a = 0; a < t_.size[1]; ++a) {
-            sum -= l2_(a, i) * u(c, a, k, l);
-        }
-        return sum;
-    }
-    // t, for the closed shell 2 t(ab) - t(ba).
-    Real u(Index a, Index b, Index i, Index j) const {
-        return closed_ ? twice(t_(a, b, i, j), t_(b, a, i, j)) : t_(a, b, i, j);
-    }
-
-  private:
-    static Real twice(const Real& x, const Real& y) { return Real(2) * x - y; }
-    static Four<const Real> of_electrons(const std::array<linalg::Tensor4<Real>, 3>& x, Spin s,
-                                         Spin u) {
-        const auto stored = view_of(x[held(s, u)]);
-        return s == Spin::beta && u == Spin::alpha ? stored.order(2, 3, 0, 1) : stored;
-    }
-    static Four<const Real> ring(const ConnectedBlocks<Real>& blocks, Spin s, Spin u) {
-        return view_of(blocks.closed_shell ? blocks.ring[0][0]
-                                           : blocks.ring[position(s)][position(u)]);
-    }
-
-    bool closed_, like_;
-    Four<const Real> t_, l_;
-    ConstMatrixView<Real> l1_, l2_;
-    Four<const Real> holes_, pairs_, ring_, turned_, exchange_, turned_exchange_;
-};
 
 template <RealScalar Real> class Densities {
   public:
@@ -493,47 +418,6 @@ template <RealScalar Real> class Densities {
     std::vector<Array<Real>> c_, single_, dressed_;
     std::vector<Array<Real>> creation_, annihilation_; // Theta' and Theta''
 };
-
-// The blocks belong to amplitudes of this form and shape. Empty ones belong only to a space
-// without an excitation: elsewhere the ring of a spin with one has elements.
-template <RealScalar Real>
-void check_blocks(const ConnectedBlocks<Real>& blocks, const Amplitudes<Real>& t) {
-    const auto wanted = [&](const linalg::Tensor4<Real>& x, std::array<Index, 4> size) {
-        for (Index k = 0; k < 4; ++k) {
-            require(x.dimension(k) == size[static_cast<std::size_t>(k)],
-                    "cc densities: shape of the connected blocks");
-        }
-    };
-    const bool closed = t.closed_shell();
-    require(blocks.closed_shell == closed, "cc densities: closed shell and spin blocks are mixed");
-    if (!has_excitation(t)) {
-        require(blocks.bytes() == 0, "cc densities: connected blocks without an excitation");
-        return;
-    }
-    for (const Spin s : spins) {
-        const auto [o, v] = t.counts(s);
-        const Index vz = t.counts(other(s)).virtuals;
-        const bool one = closed && s == Spin::alpha;
-        wanted(blocks.exchange[position(s)], one      ? std::array{o, v, v, o}
-                                             : closed ? std::array<Index, 4>{}
-                                                      : std::array{o, o, vz, vz});
-        for (const Spin u : spins) {
-            wanted(blocks.ring[position(s)][position(u)],
-                   closed && !(one && u == s)
-                       ? std::array<Index, 4>{}
-                       : std::array{o, v, t.counts(u).virtuals, t.counts(u).occupied});
-        }
-    }
-    for (const auto& [s, u] : held_pairs) {
-        const auto [os, vs] = t.counts(s);
-        const auto [ou, vu] = t.counts(u);
-        const bool absent = closed && s == u;
-        wanted(blocks.holes[held(s, u)],
-               absent ? std::array<Index, 4>{} : std::array{os, os, ou, ou});
-        wanted(blocks.pairs[held(s, u)],
-               absent ? std::array<Index, 4>{} : std::array{os, vs, ou, vu});
-    }
-}
 
 template <RealScalar Real> std::span<const Real> elements(const linalg::Matrix<Real>& m) {
     return {m.data(), static_cast<std::size_t>(m.rows() * m.columns())};

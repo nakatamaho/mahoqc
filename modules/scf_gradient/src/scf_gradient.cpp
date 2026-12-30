@@ -535,9 +535,11 @@ template <class R> void total_gradient(Gradient<R>& out, Index atoms) {
 // Diagnostics (GRD-EQ-006): net force and net torque about the centroid with
 // their warnings and the complement warning. `out` is the gradient of the
 // reference or the correlated one, `complement` whether a component of its
-// complement term is nonzero, `residual` what the torque is linear in.
+// complement term is nonzero, `residual` what the torque is linear in, `method` the name of the
+// correlated one.
 template <class R, class Result>
-void diagnose(const Determinant<R>& determinant, Result& out, bool complement, const R& residual, Index atoms) {
+void diagnose(const Determinant<R>& determinant, Result& out, bool complement, const R& residual, Index atoms,
+              std::string_view method = {}) {
     constexpr bool correlated = std::is_same_v<Result, CorrelatedGradient<R>>;
     auto& diagnostics = out.diagnostics;
     const auto& molecule = determinant.molecule;
@@ -565,7 +567,7 @@ void diagnose(const Determinant<R>& determinant, Result& out, bool complement, c
     // comparison below.
     for (std::size_t d = 0; correlated && d < 3; ++d) {
         if (!math::is_finite(diagnostics.net_force[d]) || !math::is_finite(diagnostics.net_torque[d])) {
-            numerical("The MP2 net force or torque of the gradient is not finite");
+            numerical("The " + std::string(method) + " net force or torque of the gradient is not finite");
         }
     }
     const auto largest = [](const std::array<R, 3>& v) -> R {
@@ -622,8 +624,10 @@ template <class R> bool nonzero(const Matrix<R>& term) {
 // The weights and terms of the correlation, each named as in the reference, the
 // sum of all ten terms in the order of the design, and its scale.
 template <class R> void correlated_total(CorrelatedGradient<R>& out, const CorrelationWeights<R>& weights, Index atoms) {
-    const auto require = [](bool valid, const char* name) {
-        if (!valid) { numerical(std::string("The MP2 ") + name + " term of the gradient is not finite"); }
+    const auto require = [&](bool valid, const char* name) {
+        if (!valid) {
+            numerical("The " + std::string(weights.method) + ' ' + name + " term of the gradient is not finite");
+        }
     };
     // A product of matrices may leave out a factor that is exactly zero, and
     // with it an element of M_c that is not finite.
@@ -714,6 +718,9 @@ void check_weights(const CorrelationWeights<R>& weights, std::span<const Index> 
     if (!math::is_finite(weights.response_residual) || weights.response_residual < R(0)) {
         inconsistent("residual of the response equation");
     }
+    if (!math::is_finite(weights.amplitude_residuals) || weights.amplitude_residuals < R(0)) {
+        inconsistent("residuals of the amplitudes and multipliers");
+    }
     const PairStream<R>* const pairs = weights.pairs;
     if (pairs != nullptr && (!pairs->begin || !pairs->fill || !std::ranges::equal(pairs->sizes, sizes))) {
         inconsistent("a pair density without the shells of the basis");
@@ -796,7 +803,7 @@ CorrelatedGradient<R> contract(const Determinant<R>& determinant, const BlockSou
     diagnose(determinant, out, complement, residual, atoms);
     if (weights != nullptr) {
         diagnose(determinant, result, complement || nonzero(result.truncation),
-                 R(residual + weights->response_residual), atoms);
+                 R(residual + weights->response_residual + weights->amplitude_residuals), atoms, weights->method);
     }
     check_covariance(determinant, out, out.diagnostics.symmetry_gate);
     if (weights != nullptr) {

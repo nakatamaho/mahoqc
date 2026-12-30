@@ -15,7 +15,8 @@ namespace mahoqc::response_gradient::detail {
 // The floor m_0 of the preconditioner, 0.1 hartree (owner decision of 2026-12-27).
 template <RealScalar R> R preconditioner_floor() { return R(1) / R(10); }
 
-// RSP-EQ-003 to RSP-EQ-006, for ROHF RSP-EQ-012 to RSP-EQ-016. For RHF one set with everything
+// RSP-EQ-003 to RSP-EQ-006, for a D(0) with elements between occupied and virtual orbitals
+// RSP-EQ-028 to RSP-EQ-030, for ROHF RSP-EQ-012 to RSP-EQ-016. For RHF one set with everything
 // summed over the spins. The unknowns: alpha before beta, i outer over all occupied orbitals, a
 // fastest; for ROHF one for each pair of common orbitals, in the order of CommonRotations.
 template <RealScalar R> class Equation {
@@ -68,6 +69,7 @@ template <RealScalar R> class Equation {
     const scf::ScfProblem<R>& problem_;
     scf::Method method_;
     bool compensated_;
+    bool mixed_; // the general form: ROHF, or an element of D(0) between the spaces is not zero
     R floor_;
     R spins_; // of one set: 2 for RHF
     std::vector<Set> sets_;

@@ -79,17 +79,13 @@ Index weight_bytes(bool closed, const std::array<OrbitalCounts, 2>& c, WeightSto
     return product(weight_elements(closed, c, storage), element_bytes<Real>());
 }
 
-// The plan from the rows of the design. K is counted with the
-// size of the doubles, as there, although a block without a triple is not made.
+// The plan from the rows of the design.
 Index plan_of(Index n, bool closed, const std::array<OrbitalCounts, 2>& c, WeightStorage storage) {
     const auto cube = [](Index a, Index b, Index d) { return product(product(a, b), d); };
-    Index packed = 0, weights = 0, slice = 0, holes = 0, particles = 0;
+    Index packed = 0, slice = 0, holes = 0, particles = 0;
     each_weight_pair(closed, c, [&](Spin, Spin, OrbitalCounts one, OrbitalCounts two) {
         const Index x = product(two.occupied, two.virtuals);
         packed = sum(packed, product(pairs_of(one.virtuals, WeightStorage::averaged), x));
-        weights =
-            sum(weights,
-                product(sum(pairs_of(one.virtuals, storage), pairs_of(one.occupied, storage)), x));
         slice = std::max(slice, cube(one.virtuals, one.virtuals, two.virtuals));
     });
     if (packed == 0) {
@@ -129,8 +125,8 @@ Index plan_of(Index n, bool closed, const std::array<OrbitalCounts, 2>& c, Weigh
     const Index amplitudes = sum(singles, doubles), nn = product(n, n);
     // Beside the integrals: making the packed ones, or the passes with source and weights.
     const Index making = sum(slice, product(2, product(nn, n)));
-    const Index passes =
-        sum(sum(sum(weights, doubles), amplitudes), std::max(numerators, of_particles));
+    const Index passes = sum(sum(triples_weight_elements(closed, c[0], c[1], storage), amplitudes),
+                             std::max(numerators, of_particles));
     return sum(
         sum(sum(product(closed ? 10 : 20, nn), sum(amplitudes, doubles)), sum(three, packed)),
         std::max(making, passes));
@@ -226,6 +222,32 @@ Index triples_theta_slice(bool closed_shell, OrbitalCounts alpha, OrbitalCounts 
                          most = std::max(most, product(product(larger, larger), two.virtuals));
                      });
     return most;
+}
+Index triples_lone_pair(bool closed_shell, OrbitalCounts alpha, OrbitalCounts beta) {
+    Index most = 0;
+    each_weight_pair(closed_shell, {alpha, closed_shell ? alpha : beta},
+                     [&most](Spin, Spin, OrbitalCounts one, OrbitalCounts two) {
+                         most =
+                             std::max(most, product(pairs_of(one.virtuals, WeightStorage::averaged),
+                                                    two.virtuals));
+                     });
+    return most;
+}
+Index triples_weight_elements(bool closed_shell, OrbitalCounts alpha, OrbitalCounts beta,
+                              WeightStorage storage) {
+    Index all = 0;
+    each_weight_pair(closed_shell, {alpha, closed_shell ? alpha : beta},
+                     [&](Spin, Spin, OrbitalCounts one, OrbitalCounts two) {
+                         all = sum(all, product(sum(pairs_of(one.virtuals, storage),
+                                                    pairs_of(one.occupied, storage)),
+                                                product(two.occupied, two.virtuals)));
+                     });
+    if (all == 0) {
+        return 0;
+    }
+    const Index x = product(alpha.occupied, alpha.virtuals),
+                y = closed_shell ? 0 : product(beta.occupied, beta.virtuals);
+    return sum(all, sum(product(x, x), sum(product(y, y), product(x, y))));
 }
 Index plan_triples_gradient_closed_shell(Index n, OrbitalCounts spatial, WeightStorage storage) {
     return plan_of(n, true, {spatial, spatial}, storage);

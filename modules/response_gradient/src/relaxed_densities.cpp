@@ -105,14 +105,13 @@ void check_form(const ResponseOrbitals<R>& x, const CorrelationDensities<R>& y,
                  "orbital labels");
         const ConstMatrixView<R>&d = y.sets[at].correction, &theta = y.sets[at].theta;
         fits(shaped<R>(d, n, n) && shaped<R>(theta, k, n), "densities");
-        // RSP-AS-004: symmetric, nothing between the spaces, nothing of a frozen orbital. For ROHF
-        // RSP-AS-007 with singles between them; there U connects no occupied and virtual orbital.
+        // Symmetric, nothing of a frozen orbital. Elements between the spaces are allowed for every
+        // method, RSP-EQ-028 to RSP-EQ-030 and RSP-AS-007; the U of ROHF has none.
         for (Index q = 0; q < n; ++q) {
             const bool frozen = std::ranges::binary_search(s.frozen, q);
             for (Index r = 0; r < n; ++r) {
                 const bool apart = (r < s.occupied) != (q < s.occupied);
-                fits(!differs(d(r, q), d(q, r)) &&
-                         !((frozen || (apart && !common)) && differs(d(r, q), R(0))),
+                fits(!differs(d(r, q), d(q, r)) && !(frozen && differs(d(r, q), R(0))),
                      "elements of the density correction");
                 fits(!common || !apart || !differs(s.rotation(r, q), R(0)),
                      "elements of the rotation of a spin");
@@ -211,7 +210,9 @@ relaxed_densities(const ResponseOrbitals<R>& orbitals, const CorrelationDensitie
 
     const detail::Equation<R> equation(orbitals, densities, problem, options.compensated);
     ResponseSolution<R> response;
-    response.threshold = math::min(options.threshold, default_response_options<R>().threshold);
+    response.threshold =
+        options.as_given ? options.threshold
+                         : math::min(options.threshold, default_response_options<R>().threshold);
     response.resolution = orbitals.orbital_gradient / detail::preconditioner_floor<R>();
     if (!math::is_finite(response.resolution))
         failure("nonfinite resolution");

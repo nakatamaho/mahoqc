@@ -310,6 +310,45 @@ ConnectedBlocks<Real> zero_blocks(const Amplitudes<Real>& t, bool with_pairs) {
 }
 
 template <RealScalar Real>
+void check_blocks(const ConnectedBlocks<Real>& blocks, const Amplitudes<Real>& t) {
+    const auto wanted = [&](const linalg::Tensor4<Real>& x, std::array<Index, 4> size) {
+        for (Index k = 0; k < 4; ++k) {
+            require(x.dimension(k) == size[static_cast<std::size_t>(k)],
+                    "cc densities: shape of the connected blocks");
+        }
+    };
+    const bool closed = t.closed_shell();
+    require(blocks.closed_shell == closed, "cc densities: closed shell and spin blocks are mixed");
+    if (!has_excitation(t)) {
+        require(blocks.bytes() == 0, "cc densities: connected blocks without an excitation");
+        return;
+    }
+    for (const Spin s : spins) {
+        const auto [o, v] = t.counts(s);
+        const Index vz = t.counts(other(s)).virtuals;
+        const bool one = closed && s == Spin::alpha;
+        wanted(blocks.exchange[position(s)], one      ? std::array{o, v, v, o}
+                                             : closed ? std::array<Index, 4>{}
+                                                      : std::array{o, o, vz, vz});
+        for (const Spin u : spins) {
+            wanted(blocks.ring[position(s)][position(u)],
+                   closed && !(one && u == s)
+                       ? std::array<Index, 4>{}
+                       : std::array{o, v, t.counts(u).virtuals, t.counts(u).occupied});
+        }
+    }
+    for (const auto& [s, u] : held_pairs) {
+        const auto [os, vs] = t.counts(s);
+        const auto [ou, vu] = t.counts(u);
+        const bool absent = closed && s == u;
+        wanted(blocks.holes[held(s, u)],
+               absent ? std::array<Index, 4>{} : std::array{os, os, ou, ou});
+        wanted(blocks.pairs[held(s, u)],
+               absent ? std::array<Index, 4>{} : std::array{os, vs, ou, vu});
+    }
+}
+
+template <RealScalar Real>
 void contract(const Amplitudes<Real>& t, const Amplitudes<Real>& lambda,
               ConnectedBlocks<Real>& blocks, Counter& counter) {
     const Index qq = product(ring_dimension(t), ring_dimension(t));
@@ -394,6 +433,7 @@ ConnectedBlocks<Real> connected_blocks(const ReferenceSpace<Real>& space, const 
         const ReferenceSpace<Real>&, const Amplitudes<Real>&, const Amplitudes<Real>&);            \
     template std::vector<detail::Array<Real>> detail::dressed_density(                             \
         const Amplitudes<Real>&, const Amplitudes<Real>&, Counter&);                               \
+    template void detail::check_blocks(const ConnectedBlocks<Real>&, const Amplitudes<Real>&);     \
     template ConnectedBlocks<Real> detail::zero_blocks(const Amplitudes<Real>&, bool);             \
     template void detail::contract(const Amplitudes<Real>&, const Amplitudes<Real>&,               \
                                    ConnectedBlocks<Real>&, Counter&);                              \

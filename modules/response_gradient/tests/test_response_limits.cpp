@@ -81,7 +81,6 @@ template <RealScalar R> void forms(const Files& file) {
             });
             wrong(name, columns, [&](auto& m) { set(m).frozen = {set(m).occupied}; });
             wrong(name, columns, [&](auto& m) { set(m).frozen = {-1}; });
-            // RSP-AS-004.
             const std::string elements = "elements of the density correction";
             wrong(name, elements, [&](auto& m) {
                 auto& s = set(m);
@@ -89,9 +88,13 @@ template <RealScalar R> void forms(const Files& file) {
             });
             wrong(name, elements, [&](auto& m) {
                 auto& s = set(m);
-                // Allowed for ROHF, but not for a frozen orbital.
-                const Index i = m.method == scf::Method::rohf ? s.frozen[0] : 0;
+                // Between the spaces only an active orbital may have an element.
+                const Index i = s.frozen[0];
                 s.correction(i, m.n - 1) = s.correction(m.n - 1, i) = R(1);
+            });
+            wrong(name, elements, [&](auto& m) { // in one triangle alone
+                auto& s = set(m);
+                s.correction(m.n - 1, s.active[0]) += R(1);
             });
             wrong(name, elements, [&](auto& m) {
                 auto& s = set(m);
@@ -439,6 +442,9 @@ template <RealScalar R> void outcomes(const Files& file) {
     Model<R> m(named(file, "uhf-residual"));
     m.options.threshold = R(1000);
     check(m.run().response.threshold == defaults.threshold, "a looser threshold loosens the test");
+    m.options.as_given = true;
+    check(m.run().response.threshold == R(1000), "a threshold that is used as it is given");
+    m.options.as_given = false;
     m.options.threshold = defaults.threshold / R(2);
     const RelaxedDensities<R> tight = m.run();
     check(tight.response.threshold == m.options.threshold &&

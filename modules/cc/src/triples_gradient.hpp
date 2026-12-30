@@ -21,6 +21,14 @@ Index plan_triples_gradient_spin_blocks(Index n, OrbitalCounts alpha, OrbitalCou
 // a triple. The free row needs its workspace of at most 2 n^3 elements at the same time.
 Index triples_theta_slice(bool closed_shell, OrbitalCounts alpha, OrbitalCounts beta);
 
+// The largest array of the weights over basis functions for one function of the first pair, max
+// v_s (v_s + 1) / 2 v_u over the same pairs of spins, for the phase "contraction".
+Index triples_lone_pair(bool closed_shell, OrbitalCounts alpha, OrbitalCounts beta);
+// W_T of the memory plan, G, H and K together: zero without a triple. K is counted with the size
+// of the doubles, although a block without a triple is not held.
+Index triples_weight_elements(bool closed_shell, OrbitalCounts alpha, OrbitalCounts beta,
+                              WeightStorage storage);
+
 // The weights belong to the form and the orbitals of the space, and they are empty if and
 // only if it has no possible triple; otherwise internal_error.
 template <RealScalar Real>

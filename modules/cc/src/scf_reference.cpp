@@ -1,4 +1,5 @@
 #include "mahoqc/cc/scf_reference.hpp"
+#include "mahoqc/cc/gradient_reference.hpp"
 
 #include "mahoqc/cc/contraction.hpp"
 #include "mahoqc/core/decimal.hpp"
@@ -7,6 +8,7 @@
 #include "mahoqc/posthf/reference.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <string>
 #include <type_traits>
 
@@ -157,10 +159,21 @@ template <RealScalar Real> Real reduction_allowance(Index k) {
     return Real(32) * x / (Real(1) - x);
 }
 
-// The orbitals of one spin that the space is made from, and f over them.
+// The orbitals of one spin that the space is made from, f over them and, for ROHF, their
+// rotation from the common ones.
 template <RealScalar Real> struct Final {
     Matrix<Real> c, f;
     Index occupied;
+    Matrix<Real> rotation{};
+};
+
+// The active part of the reference and what it was made from. The second element of `spins`
+// is empty for RHF.
+template <RealScalar Real> struct Built {
+    ScfReference<Real> active;
+    std::array<Final<Real>, 2> spins;
+    scf::SpinFock<Real> physical; // over the basis functions
+    Matrix<Real> half;            // of the density, RHF only
 };
 
 template <RealScalar Real> Real largest_diagonal(const Matrix<Real>& f, std::size_t s, Real scale) {
@@ -243,6 +256,7 @@ void semicanonical_step(std::size_t s, const Matrix<Real>& scf_orbitals, const M
            checks.defect[s], "at most", after.reduction_limit[s]);
     spin.c = std::move(step.coefficients);
     spin.f = std::move(step.fock);
+    spin.rotation = std::move(step.rotation);
     orbitals.energies = std::move(step.energies);
     orbitals.labels = std::move(step.labels);
 }
@@ -275,7 +289,7 @@ void freeze(std::size_t s, Index occupied, Index count, const Real& gap_limit,
 
 template <RealScalar Real>
 SpinSpace<Real> active_space(const Final<Real>& spin, const SpinOrbitals<Real>& orbitals) {
-    const auto& [c, f, occupied] = spin;
+    const auto& [c, f, occupied, rotation] = spin;
     const Index k = c.rows(), m = std::ssize(orbitals.active);
     const Index o = occupied - std::ssize(orbitals.frozen);
     const auto number = [&](Index p) { return orbitals.active[static_cast<std::size_t>(p)]; };
@@ -304,37 +318,16 @@ SpinSpace<Real> active_space(const Final<Real>& spin, const SpinOrbitals<Real>& 
     return out;
 }
 
-} // namespace
-
-Formulation resolve(Formulation requested, scf::Method method) {
-    using enum Formulation;
-    const bool restricted = method == scf::Method::rhf;
-    if (requested == closed_shell && !restricted) {
-        throw Error(ErrorKind::invalid_input, "closed-shell CCSD needs an RHF reference",
-                    "cc.formulation");
-    }
-    return requested == automatic ? (restricted ? closed_shell : spin_orbital) : requested;
-}
-
-void check_frozen_core(Index count, Index n_alpha, Index n_beta) {
-    const Index most = std::min(n_alpha, n_beta);
-    if (count < 0 || count > most) {
-        throw Error(ErrorKind::invalid_input,
-                    "frozen core of " + std::to_string(count) + " orbitals is not in 0 to " +
-                        std::to_string(most),
-                    "cc.frozen_core");
-    }
-}
-
 template <RealScalar Real>
-ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::ScfOptions<Real>& o,
-                                  const scf::ScfResult<Real>& r, Formulation formulation,
-                                  Index frozen_core, const WorkingGroup<Real>& group) {
+Built<Real> build(const scf::ScfProblem<Real>& p, const scf::ScfOptions<Real>& o,
+                  const scf::ScfResult<Real>& r, Formulation formulation, Index frozen_core,
+                  const WorkingGroup<Real>& group) {
     const bool closed = resolve(formulation, o.method) == Formulation::closed_shell;
     check_shapes(p, o, r, group);
     check_frozen_core(frozen_core, p.n_alpha, p.n_beta);
     const Index k = p.overlap.rows();
-    ScfReference<Real> out;
+    Built<Real> built;
+    ScfReference<Real>& out = built.active;
     ReferenceChecks<Real>& checks = out.checks;
 
     const auto reached = posthf::achieved_convergence<Real>(r.history);
@@ -366,7 +359,7 @@ ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::Scf
     }
 
     // The spin densities; half of the total density for RHF.
-    Matrix<Real> half;
+    Matrix<Real>& half = built.half;
     if (!u && !open) {
         half = r.density.clone();
         for (Index j = 0; j < k; ++j) {
@@ -375,14 +368,13 @@ ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::Scf
             }
         }
     }
-    const auto physical =
-        fock_of<Real>(p, o,
-                      {u ? &u->density_alpha : (open ? &open->density_alpha : &half),
-                       u ? &u->density_beta : (open ? &open->density_beta : &half)});
-    const std::array<const Matrix<Real>*, 2> fock{&physical.alpha, &physical.beta};
+    built.physical = fock_of<Real>(p, o,
+                                   {u ? &u->density_alpha : (open ? &open->density_alpha : &half),
+                                    u ? &u->density_beta : (open ? &open->density_beta : &half)});
+    const std::array<const Matrix<Real>*, 2> fock{&built.physical.alpha, &built.physical.beta};
     // The orbitals of beta are those of alpha for RHF, and are not made twice.
     const std::size_t sets = u || open ? 2 : 1;
-    std::array<Final<Real>, 2> spins;
+    std::array<Final<Real>, 2>& spins = built.spins;
     const auto pointers = [&]() -> std::array<const Vector<Real>*, 2> {
         return {&out.orbitals[0].energies, &out.orbitals[1].energies};
     };
@@ -431,7 +423,9 @@ ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::Scf
         checks.stationarity_scale = checks.scale;
         for (std::size_t s = 0; s < sets; ++s) {
             spins[s] = {scf_orbitals[s]->clone(),
-                        posthf::over_orbitals<Real>(*fock[s], *scf_orbitals[s]), occupied[s]};
+                        posthf::over_orbitals<Real>(*fock[s], *scf_orbitals[s]),
+                        occupied[s],
+                        {}};
             checks.stationarity_scale = largest_diagonal(spins[s].f, s, checks.stationarity_scale);
             checks.stationarity[s] = coupling(s);
         }
@@ -457,11 +451,90 @@ ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::Scf
             finite(out.one_body(i, j), "one-electron integral");
         }
     }
+    return built;
+}
+
+} // namespace
+
+Formulation resolve(Formulation requested, scf::Method method) {
+    using enum Formulation;
+    const bool restricted = method == scf::Method::rhf;
+    if (requested == closed_shell && !restricted) {
+        throw Error(ErrorKind::invalid_input, "closed-shell CCSD needs an RHF reference",
+                    "cc.formulation");
+    }
+    return requested == automatic ? (restricted ? closed_shell : spin_orbital) : requested;
+}
+
+void check_frozen_core(Index count, Index n_alpha, Index n_beta) {
+    const Index most = std::min(n_alpha, n_beta);
+    if (count < 0 || count > most) {
+        throw Error(ErrorKind::invalid_input,
+                    "frozen core of " + std::to_string(count) + " orbitals is not in 0 to " +
+                        std::to_string(most),
+                    "cc.frozen_core");
+    }
+}
+
+template <RealScalar Real>
+ScfReference<Real> make_reference(const scf::ScfProblem<Real>& p, const scf::ScfOptions<Real>& o,
+                                  const scf::ScfResult<Real>& r, Formulation formulation,
+                                  Index frozen_core, const WorkingGroup<Real>& group) {
+    return std::move(build<Real>(p, o, r, formulation, frozen_core, group).active);
+}
+
+template <RealScalar Real>
+GradientReference<Real>
+make_gradient_reference(const scf::ScfProblem<Real>& p, const scf::ScfOptions<Real>& o,
+                        const scf::ScfResult<Real>& r, Formulation formulation, Index frozen_core,
+                        const WorkingGroup<Real>& group) {
+    Built<Real> all = build<Real>(p, o, r, formulation, frozen_core, group);
+    GradientReference<Real> out{std::move(all.active), {}};
+    posthf::SpinReference<Real>& full = out.full;
+    full.method = o.method;
+    full.spin_summed = o.method == scf::Method::rhf;
+    if (r.restricted_open) {
+        full.common = {r.coefficients.clone(), r.labels[0], p.n_beta, p.n_alpha - p.n_beta,
+                       r.coefficients.columns() - p.n_alpha};
+    }
+    const auto density = [&](std::size_t s) -> Matrix<Real> {
+        if (full.spin_summed) {
+            return std::move(all.half);
+        }
+        const auto& u = r.unrestricted;
+        const auto& open = r.restricted_open;
+        return (s == 0 ? (u ? u->density_alpha : open->density_alpha)
+                       : (u ? u->density_beta : open->density_beta))
+            .clone();
+    };
+    const std::array<Matrix<Real>*, 2> fock{&all.physical.alpha, &all.physical.beta};
+    for (std::size_t s = 0; s < (full.spin_summed ? 1U : 2U); ++s) {
+        Final<Real>& from = all.spins[s];
+        const SpinOrbitals<Real>& orbitals = out.active.orbitals[s];
+        posthf::SpinOrbitals<Real> spin;
+        spin.rotation = std::move(from.rotation);
+        spin.coefficients = std::move(from.c);
+        spin.energies = orbitals.energies.clone();
+        spin.labels = orbitals.labels;
+        spin.fock = std::move(from.f);
+        spin.density = density(s);
+        spin.fock_ao = std::move(*fock[s]);
+        spin.occupied = from.occupied;
+        spin.frozen = orbitals.frozen;
+        std::ranges::copy_if(orbitals.active, std::back_inserter(spin.active),
+                             [&](Index i) { return i < from.occupied; });
+        full.spins.push_back(std::move(spin));
+    }
+    full.measured.gap = out.active.space.gap_limit;
+    full.measured.orbital_gradient = out.active.checks.orbital_gradient_limit;
     return out;
 }
 
 #define MAHOQC_CC_REFERENCE(Real)                                                                  \
     template ScfReference<Real> make_reference(                                                    \
+        const scf::ScfProblem<Real>&, const scf::ScfOptions<Real>&, const scf::ScfResult<Real>&,   \
+        Formulation, Index, const WorkingGroup<Real>&);                                            \
+    template GradientReference<Real> make_gradient_reference(                                      \
         const scf::ScfProblem<Real>&, const scf::ScfOptions<Real>&, const scf::ScfResult<Real>&,   \
         Formulation, Index, const WorkingGroup<Real>&);
 

@@ -11,6 +11,7 @@
 #include <functional>
 #include <optional>
 #include <span>
+#include <string_view>
 
 namespace mahoqc::scf_gradient {
 
@@ -40,6 +41,10 @@ template <RealScalar Real> struct CorrelationWeights {
     // net torque and, times covariance_response, of the covariance.
     Real response_residual{};
     const PairStream<Real>* pairs = nullptr; // none without any double
+    std::string_view method = "MP2";         // the name in the texts of errors
+    // The sum of the norms of the residuals of amplitudes and multipliers, hartree. Only for the
+    // gate of the net torque.
+    Real amplitude_residuals{};
 };
 
 // How many times the residual of the response, in hartree/bohr, the gate of the covariance of the
@@ -68,8 +73,8 @@ template <RealScalar Real> struct CorrelatedGradient {
 //   what hf_gradient calls inconsistent; a shell without its nucleus; weights of a wrong shape,
 //   D or Omega_c not exactly symmetric, a stream without the shells of the basis, M_c missing or
 //   superfluous, no reduction, one of another rank or with eigenvalues that are not in ascending
-//   order, a residual of the response or of the last SCF iteration that is negative or not
-//   finite                                                                internal_error
+//   order, a residual of the response, of the amplitudes or of the last SCF iteration that is
+//   negative or not finite                                                internal_error
 //   an eigenvector or eigenvalue of the reduction or the difference of the outer eigenvalues not
 //   finite                                                                numerical_failure
 //   the gap between retained and dropped overlap modes                    as hf_gradient
