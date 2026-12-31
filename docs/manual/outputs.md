@@ -57,6 +57,8 @@ With `method.correlation` `"mp2"` [`mahoqc-optimize`](mahoqc-optimize.md#output)
 [`mahoqc-cc`](mahoqc-cc.md#output) keeps `results.energy.total` at HF and adds
 `results.cc` with `ccsd.total` and, for CCSD(T), `triples.total` (hartree), and `cc_`
 thresholds. It writes no file with amplitudes; the side-cars are those of HF.
+[`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#output) adds to that `geometry`, `gradient` with its terms and `results.cc_gradient`,
+further `cc_` thresholds and, on request, [density files](mahoqc-cc-gradient.md#files).
 
 [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md#output) has members of its own: `results.energy.total` in hartree, occupied orbitals only, `error_estimates` with the names of the errors that
 no number shows, and `results.hamiltonian`, whose [format](mahoqc-gausslet-scf.md#export-of-the-hamiltonian) has a version of its own.
@@ -97,7 +99,7 @@ strings with their original decimal spelling (`2`, `"2"`, `"0.00100"`).
 | --- | --- |
 | `hartree` | Hartree energy (atomic unit); all energies and energy-like matrices, and the net torque of `mahoqc-scf-gradient` |
 | `bohr` | Bohr radius (atomic unit); computed lengths |
-| `hartree_per_bohr` | Hartree per bohr (atomic unit of force); nuclear gradients of [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#output), [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#output) and [`mahoqc-frequencies`](mahoqc-frequencies.md#output), gradients and forces of [`mahoqc-optimize`](mahoqc-optimize.md#output) |
+| `hartree_per_bohr` | Hartree per bohr (atomic unit of force); nuclear gradients of [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#output), [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#output), [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#output) and [`mahoqc-frequencies`](mahoqc-frequencies.md#output), gradients and forces of [`mahoqc-optimize`](mahoqc-optimize.md#output) |
 | `hartree_per_bohr_squared` | Hartree per bohr squared; Cartesian Hessian, asymmetry and symmetry defect of [`mahoqc-frequencies`](mahoqc-frequencies.md#output), and the `optimization.initial_hessian_scale` of [`mahoqc-optimize`](mahoqc-optimize.md#input) |
 | `hartree_per_bohr_squared_per_electron_mass` | Mass-weighted external residuals |
 | `electron_mass`, `unified_atomic_mass_unit` | Assigned mass and its input or tabulated value |
@@ -221,7 +223,7 @@ A side-car array is replaced in the JSON by its description:
 | `precision_bits` | Only for `mpfr` |
 | `complex` | Whether each element is a real/imaginary pair |
 | `byte_order` | Only for binary files: always `little` |
-| `symmetry` | `none`: every element is stored. `rdm_spin_blocks`: the [packed density matrices](mahoqc-ci.md#density-files) of `mahoqc-ci` and [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#reading-the-files) |
+| `symmetry` | `none`: every element is stored. `rdm_spin_blocks`: the [packed density matrices](mahoqc-ci.md#density-files) of `mahoqc-ci`, [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#reading-the-files) and [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#files) |
 | `packing` | Only for `rdm_spin_blocks`: `order` and `orbitals` |
 | `sha256` | SHA-256 of the bytes of the file ([FIPS 180-4](../references/bibliography.md#fips-180-4)) |
 
@@ -261,7 +263,7 @@ restart archives included, and keep older files of the same names. Then the file
 | `mahoqc-scf-gradient` | SCF files, `density_energy_weighted` |
 | `mahoqc-optimize` | SCF files (coefficients and densities of the final geometry), `trajectory` |
 | `mahoqc-frequencies` | Copies of the guess, `hessian`, `normal_modes`; no SCF matrices |
-| `mahoqc-mp2-gradient` | Requested [density files](mahoqc-mp2-gradient.md#files), order one before order two; SCF files |
+| `mahoqc-mp2-gradient`, `mahoqc-cc-gradient` | Requested density files ([MP2](mahoqc-mp2-gradient.md#files), [coupled cluster](mahoqc-cc-gradient.md#files)), order one before order two; SCF files |
 | `mahoqc-ci` | Requested [density files](mahoqc-ci.md#density-files), root by root in increasing order of the matrix, packed before spin-summed, then pair by pair; with `ci.write_integrals` `ci_one_body`, `ci_two_body`; SCF files |
 | `mahoqc-integrals` | Arrays above the inline limit: `cartesian_...`, then `spherical_...`, each `overlap`, `kinetic_energy`, `nuclear_attraction`, `electron_repulsion` |
 | `mahoqc-symmetry` | `adapted_coefficients`, if above the inline limit |
@@ -271,7 +273,7 @@ restart archives included, and keep older files of the same names. Then the file
 **Once one file has its final name, a later error leaves it there**, new or in place of an older
 file, although the run ends with exit status 1 and without `results`. This holds for every program and
 also if no optional file was requested: the set can be incomplete and mixed with files of an earlier run.
-The density files of `mahoqc-ci` and `mahoqc-mp2-gradient`, and all files of `mahoqc-gausslet-scf` and `mahoqc-gausslet-mp2`, are complete before the first of them is
+The density files of `mahoqc-ci`, `mahoqc-mp2-gradient` and `mahoqc-cc-gradient`, and all files of `mahoqc-gausslet-scf` and `mahoqc-gausslet-mp2`, are complete before the first of them is
 renamed; every other file is written and renamed before the next one is begun. If only the JSON output cannot be
 written, all files are there. `mahoqc-system` and `mahoqc-gausslet-cc` write no file, and `mahoqc-fcidump` has [its own rules](mahoqc-fcidump.md).
 

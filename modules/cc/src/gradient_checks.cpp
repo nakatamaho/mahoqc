@@ -124,66 +124,12 @@ template <RealScalar Real> Real sum_of_magnitudes(const Amplitudes<Real>& t) {
     return sum.value;
 }
 
-template <RealScalar Real>
-std::vector<posthf::Mp2DensityCheck<Real>> check_order_one(
-    const posthf::SpinReference<Real>& reference, const posthf::Mp2DensityMatrices<Real>& matrices,
-    posthf::Mp2Matrices kind, std::span<const linalg::Matrix<Real>> density,
-    std::span<const linalg::Matrix<Real>> theta, const GradientEnergies<Real>& energies) {
-    std::vector<posthf::Mp2DensityCheck<Real>> out = matrices.check_trace(kind, density);
-    const auto fits = [](bool ok) {
-        detail::require(ok, "cc gradient checks: matrices of another reference");
-    };
-    fits(theta.size() == reference.spins.size());
-    // Over a column, the columns, the spins: no sum has more than n terms at a time.
-    Real trace(0), sizes(0);
-    Index functions = 0;
-    for (std::size_t s = 0; s < theta.size(); ++s) {
-        const auto& c = reference.spins[s].coefficients;
-        functions = c.rows();
-        fits(theta[s].rows() == c.rows() && theta[s].columns() == c.columns());
-        Real spin(0), spin_size(0);
-        for (Index p = 0; p < c.columns(); ++p) {
-            Real column(0), column_size(0);
-            for (Index mu = 0; mu < c.rows(); ++mu) {
-                const Real term = c(mu, p) * theta[s](mu, p);
-                column += term;
-                column_size += math::abs(term);
-            }
-            spin += column;
-            spin_size += column_size;
-        }
-        trace += spin;
-        sizes += spin_size;
-    }
-    const auto fock = matrices.fock_sum(density);
-    const bool relaxed = kind == posthf::Mp2Matrices::relaxed;
-    const Real unit =
-        Real(64) * math::from_integer<Real>(functions) * scalar_traits<Real>::epsilon();
-    posthf::Mp2DensityCheck<Real> record;
-    record.check = "energy_one";
-    record.matrix = relaxed ? "relaxed" : "unrelaxed";
-    Real defect = fock.value + trace / Real(4) - energies.correlation - energies.amplitudes;
-    if (relaxed) {
-        defect -= energies.orbitals;
-    }
-    record.value = math::abs(defect);
-    record.limit = fock.limit + unit * sizes / Real(4) +
-                   matrices.integral_error() * (Real(1) + energies.t_sizes) *
-                       (energies.t_sizes + energies.lambda_sizes);
-    out.push_back(record);
-    return out;
-}
-
 #define MAHOQC_CC_GRADIENT_CHECKS(Real)                                                            \
     template void check_gradient_denominators(const ReferenceSpace<Real>&, GradientModel);         \
     template ResidualTerm<Real> residual_term(const ReferenceSpace<Real>&,                         \
                                               const ContractionBackend<Real>&,                     \
                                               const Amplitudes<Real>&, const Amplitudes<Real>&);   \
-    template Real sum_of_magnitudes(const Amplitudes<Real>&);                                      \
-    template std::vector<posthf::Mp2DensityCheck<Real>> check_order_one(                           \
-        const posthf::SpinReference<Real>&, const posthf::Mp2DensityMatrices<Real>&,               \
-        posthf::Mp2Matrices, std::span<const linalg::Matrix<Real>>,                                \
-        std::span<const linalg::Matrix<Real>>, const GradientEnergies<Real>&);
+    template Real sum_of_magnitudes(const Amplitudes<Real>&);
 
 MAHOQC_CC_GRADIENT_CHECKS(std::type_identity_t<Binary32>)
 MAHOQC_CC_GRADIENT_CHECKS(std::type_identity_t<Binary64>)

@@ -6,16 +6,18 @@
 # reference, the frozen core and the amplitudes forbidden by symmetry. Part E: the
 # triples correction in both forms, and CCSD(T) in one call. M11 part B: multipliers and
 # densities of CCSD; part C: contributions of the triples to a gradient; part D: the
-# reference, the weight over basis functions, the plan and the checks of a whole gradient.
+# reference, the weight over basis functions, the plan and the checks of a whole gradient;
+# part E: the density matrices of orders one and two.
 add_library(mahoqc_cc src/ao_backend.cpp src/closed_shell.cpp src/connected_blocks.cpp src/densities.cpp
-    src/diagnostics.cpp src/forbidden.cpp src/gradient_checks.cpp src/gradient_plan.cpp src/instances.cpp src/multipliers.cpp
+    src/density_matrices.cpp src/diagnostics.cpp src/forbidden.cpp src/gradient_checks.cpp
+    src/gradient_plan.cpp src/instances.cpp src/multipliers.cpp
     src/multipliers_closed_shell.cpp src/multipliers_spin_blocks.cpp
     src/memory.cpp src/pair_weights.cpp src/residual.cpp src/scf_reference.cpp src/solver.cpp
     src/triples.cpp src/triples_gradient.cpp src/triples_theta.cpp)
 add_library(mahoqc::cc ALIAS mahoqc_cc)
 target_include_directories(mahoqc_cc PUBLIC include)
 target_link_libraries(mahoqc_cc PUBLIC mahoqc::core mahoqc::linalg mahoqc::scf mahoqc::posthf
-    mahoqc::symmetry PRIVATE mahoqc_warnings)
+    mahoqc::rdm mahoqc::symmetry PRIVATE mahoqc_warnings)
 
 # The AO backend against direct sums, and the contract of the interface. scf is
 # linked by the test only, for the comparison with its Fock matrix.
@@ -80,6 +82,24 @@ target_link_libraries(test_cc_densities PRIVATE mahoqc::cc mahoqc_warnings)
 foreach(type IN LISTS cc_types)
     add_test(NAME cc-densities-${type} COMMAND test_cc_densities ${cc_gradient_fixture} ${type})
     set_tests_properties(cc-densities-${type} PROPERTIES LABELS "M11;cc")
+endforeach()
+
+# The density matrices of orders one and two of both models (M11 part E) against the same fixture,
+# their traces and energies.
+add_executable(test_cc_density_matrices tests/test_density_matrices.cpp)
+target_link_libraries(test_cc_density_matrices PRIVATE mahoqc::cc mahoqc_warnings)
+foreach(type IN LISTS cc_types)
+    if(type STREQUAL "mpfr") # in parts, for the time with sanitizers
+        foreach(part uhf-close-levels rohf-core uhf-no-beta rhf-core)
+            add_test(NAME cc-density-matrices-mpfr-${part}
+                COMMAND test_cc_density_matrices ${cc_gradient_fixture} mpfr ${part})
+            set_tests_properties(cc-density-matrices-mpfr-${part} PROPERTIES LABELS "M11;cc")
+        endforeach()
+    else()
+        add_test(NAME cc-density-matrices-${type}
+            COMMAND test_cc_density_matrices ${cc_gradient_fixture} ${type})
+        set_tests_properties(cc-density-matrices-${type} PROPERTIES LABELS "M11;cc")
+    endif()
 endforeach()
 
 # The weight of a gradient over basis functions against a dense sum (M11 part D).

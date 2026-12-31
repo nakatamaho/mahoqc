@@ -20,7 +20,7 @@ namespace {
 void fits(bool valid) {
     if (!valid)
         throw Error(ErrorKind::internal_error,
-                    "Inconsistent arguments of the MP2 density matrices");
+                    "Inconsistent arguments of the density matrices of an energy");
 }
 
 // Whether the doubles are those of the reference: a block for each pair of spins, its extents, and
@@ -83,8 +83,7 @@ void turn_index(AmplitudeBlock<R>& block, std::size_t axis, ConstMatrixView<R> t
 }
 
 template <RealScalar R>
-TwoParticleElements<R>::TwoParticleElements(const SpinReference<R>& ref,
-                                            const Mp2FrameDensities<R>& d,
+TwoParticleElements<R>::TwoParticleElements(const SpinReference<R>& ref, const FrameDensities<R>& d,
                                             const Mp2FrameAmplitudes<R>& t)
     : d_(d), t_(t) {
     // Active holes of semicanonical orbitals are no orbitals of the output.
@@ -127,14 +126,7 @@ R TwoParticleElements<R>::operator()(std::size_t sigma, std::size_t tau, Index p
     const auto d = [&](std::size_t spin, Index x, Index y) -> const R& {
         return d_.spins[d_.spins.size() == 1 ? 0 : spin](x, y);
     };
-    const bool filled = p < occupied_[sigma] && q < occupied_[tau];
-    R sum(filled && p == r && q == s ? 1 : 0);
-    add_direct(sum, occupied_, sigma, tau, p, q, r, s, d);
-    if (sigma == tau) {
-        if (filled && p == s && q == r)
-            sum -= R(1);
-        subtract_exchange(sum, occupied_, sigma, p, q, r, s, d);
-    }
+    R sum = separable<R>(occupied_, sigma, tau, p, q, r, s, d);
     sum += amplitude(sigma, tau, p, q, r, s);
     sum += amplitude(sigma, tau, r, s, p, q);
     return sum;
@@ -165,6 +157,10 @@ KeptAmplitudes order_two_amplitudes(scf::Method method) {
     return method == scf::Method::rohf ? KeptAmplitudes::occupied : KeptAmplitudes::active;
 }
 
+template <RealScalar R> Index packed_order_two_bytes(Index orbitals) {
+    return detail::product(rdm::density_length(orbitals, 2), stored_bytes<R>());
+}
+
 template <RealScalar R> Mp2OrderTwoPlan plan_mp2_order_two(const SpinReference<R>& ref) {
     const std::vector<detail::SpinCounts> count = detail::spin_counts(ref);
     const Matrix<R>& c = ref.spins.front().coefficients;
@@ -172,17 +168,17 @@ template <RealScalar R> Mp2OrderTwoPlan plan_mp2_order_two(const SpinReference<R
                                   stored_bytes<R>());
 }
 
-template <RealScalar R> void Mp2DensityMatrices<R>::require_matrices(Matrices d) const {
+template <RealScalar R> void EnergyDensityMatrices<R>::require_matrices(Matrices d) const {
     detail::fits(d.size() == reference_.spins.size());
     for (const Matrix<R>& m : d)
         detail::fits(m.rows() == orbitals_ && m.columns() == orbitals_);
 }
 template <RealScalar R>
-void Mp2DensityMatrices<R>::require_frame(const Mp2FrameDensities<R>& d) const {
+void EnergyDensityMatrices<R>::require_frame(const FrameDensities<R>& d) const {
     require_matrices(d.spins);
 }
 template <RealScalar R>
-void Mp2DensityMatrices<R>::require_density(const rdm::DensityMatrix<R>& density) const {
+void EnergyDensityMatrices<R>::require_density(const rdm::DensityMatrix<R>& density) const {
     detail::fits(density.order() == 2 && density.orbitals() == orbitals_ &&
                  density.electrons() == electrons_);
 }
@@ -194,16 +190,16 @@ void Mp2DensityMatrices<R>::require_densities(const Mp2Densities<R>& densities) 
     for (const Matrix<R>& m : densities.theta)
         detail::fits(m.rows() == functions_ && m.columns() == orbitals_);
 }
-template <RealScalar R> ConstMatrixView<R> Mp2DensityMatrices<R>::frame(std::size_t spin) const {
+template <RealScalar R> ConstMatrixView<R> EnergyDensityMatrices<R>::frame(std::size_t spin) const {
     return reference_.method == scf::Method::rohf ? reference_.common.coefficients
                                                   : reference_.spins[set(spin)].coefficients;
 }
 
 template <RealScalar R>
-Mp2FrameDensities<R> Mp2DensityMatrices<R>::rotate_density(Matrices d) const {
+FrameDensities<R> EnergyDensityMatrices<R>::rotate_density(Matrices d) const {
     require_matrices(d);
     const Index n = orbitals_;
-    Mp2FrameDensities<R> out;
+    FrameDensities<R> out;
     for (std::size_t s = 0; s < d.size(); ++s) {
         Matrix<R> m = d[s].clone();
         if (reference_.spin_summed)
@@ -248,8 +244,9 @@ Mp2FrameAmplitudes<R> Mp2DensityMatrices<R>::rotate_amplitudes(Mp2Densities<R>& 
     return out;
 }
 
-template <RealScalar R> rdm::DensityMatrix<R> Mp2DensityMatrices<R>::density_one(Matrices d) const {
-    const Mp2FrameDensities<R> turned = rotate_density(d);
+template <RealScalar R>
+rdm::DensityMatrix<R> EnergyDensityMatrices<R>::density_one(Matrices d) const {
+    const FrameDensities<R> turned = rotate_density(d);
     rdm::DensityMatrix<R> out(1, orbitals_, electrons_);
     for (const Index k_alpha : {0, 1}) {
         const std::size_t spin = k_alpha == 0 ? 1 : 0;
@@ -264,7 +261,7 @@ template <RealScalar R> rdm::DensityMatrix<R> Mp2DensityMatrices<R>::density_one
 }
 
 template <RealScalar R>
-rdm::DensityMatrix<R> Mp2DensityMatrices<R>::density_two(const Mp2FrameDensities<R>& d,
+rdm::DensityMatrix<R> Mp2DensityMatrices<R>::density_two(const FrameDensities<R>& d,
                                                          const Mp2FrameAmplitudes<R>& t) const {
     require_frame(d);
     const detail::TwoParticleElements<R> element(reference_, d, t);
@@ -287,8 +284,27 @@ rdm::DensityMatrix<R> Mp2DensityMatrices<R>::density_two(const Mp2FrameDensities
 }
 
 template <RealScalar R>
-void Mp2DensityMatrices<R>::relax(rdm::DensityMatrix<R>& density, const Mp2FrameDensities<R>& from,
-                                  const Mp2FrameDensities<R>& to) const {
+void EnergyDensityMatrices<R>::add_separable(rdm::DensityMatrix<R>& density,
+                                             const FrameDensities<R>& d) const {
+    require_density(density);
+    require_frame(d);
+    const std::array<Index, 2> occupied{electrons_.alpha, electrons_.beta};
+    const auto element = [&](std::size_t spin, Index p, Index q) -> const R& {
+        return d.spins[set(spin)](p, q);
+    };
+    for (const Index k_alpha : {0, 1, 2}) {
+        const auto block = density.block(k_alpha);
+        const auto [sigma, tau] = detail::spins_of(k_alpha);
+        detail::stored_places(
+            orbitals_, k_alpha, [&](Index at, Index p, Index q, Index r, Index s) {
+                block(at) += detail::separable<R>(occupied, sigma, tau, p, q, r, s, element);
+            });
+    }
+}
+
+template <RealScalar R>
+void EnergyDensityMatrices<R>::relax(rdm::DensityMatrix<R>& density, const FrameDensities<R>& from,
+                                     const FrameDensities<R>& to) const {
     require_density(density);
     require_frame(from);
     require_frame(to);
@@ -313,9 +329,9 @@ void Mp2DensityMatrices<R>::relax(rdm::DensityMatrix<R>& density, const Mp2Frame
 // ---- scales of the checks -------------------------------------------------------------------
 
 template <RealScalar R>
-Mp2DensityMatrices<R>::Mp2DensityMatrices(const SpinReference<R>& reference,
-                                          const scf::ScfProblem<R>& problem,
-                                          const scf::Orthogonalization<R>& reduction)
+EnergyDensityMatrices<R>::EnergyDensityMatrices(const SpinReference<R>& reference,
+                                                const scf::ScfProblem<R>& problem,
+                                                const scf::Orthogonalization<R>& reduction)
     : reference_(reference), problem_(problem), reduction_(reduction) {
     static_cast<void>(detail::spin_counts(reference)); // the parts of the reference fit together
     const Index k = functions_ = reference.spins.front().coefficients.rows();
@@ -383,36 +399,39 @@ R Mp2DensityMatrices<R>::amplitude_scale(const Mp2AmplitudeSums<R>& sums) const 
 
 // ---- checks ---------------------------------------------------------------------------------
 
-template <RealScalar R> bool Mp2DensityCheck<R>::passed() const {
+template <RealScalar R> bool DensityCheck<R>::passed() const {
     return usable && math::is_finite(value) && math::is_finite(limit) && limit >= R(0) &&
            value <= limit;
 }
 
-template <RealScalar R> void require_checks(std::span<const Mp2DensityCheck<R>> checks) {
-    for (const Mp2DensityCheck<R>& c : checks) {
+template <RealScalar R>
+void require_checks(std::span<const DensityCheck<R>> checks, std::string_view method) {
+    for (const DensityCheck<R>& c : checks) {
         if (c.passed())
             continue;
-        std::string text = "density check " + std::string(c.check) + ", " + std::string(c.matrix);
+        std::string text = std::string(method) + " density check " + std::string(c.check) + ", " +
+                           std::string(c.matrix);
         for (const auto& [name, what] :
              {std::pair{"spin ", c.spin}, {"removed spin ", c.removed_spin}, {"", c.part}})
             if (!what.empty())
                 text += std::string(", ") + name + std::string(what);
         const bool numbers = c.usable && math::is_finite(c.value) && math::is_finite(c.limit);
-        detail::failure(text + (numbers ? ": value=" + format_decimal(c.value) +
-                                              " must be at most " + format_decimal(c.limit)
-                                        : ": an operand, the value or the limit is not finite"));
+        throw Error(ErrorKind::numerical_failure,
+                    text + (numbers ? ": value=" + format_decimal(c.value) + " must be at most " +
+                                          format_decimal(c.limit)
+                                    : ": an operand, the value or the limit is not finite"));
     }
 }
 
 namespace {
-constexpr std::string_view name_of(Mp2Matrices kind) {
-    return kind == Mp2Matrices::unrelaxed ? "unrelaxed" : "relaxed";
+constexpr std::string_view name_of(DensityKind kind) {
+    return kind == DensityKind::unrelaxed ? "unrelaxed" : "relaxed";
 }
 // Every record is made here, so that its value is a magnitude.
 template <RealScalar R>
-Mp2DensityCheck<R> record(std::string_view check, std::string_view matrix, const R& defect,
-                          const R& limit, bool usable) {
-    Mp2DensityCheck<R> out;
+DensityCheck<R> record(std::string_view check, std::string_view matrix, const R& defect,
+                       const R& limit, bool usable) {
+    DensityCheck<R> out;
     out.check = check;
     out.matrix = matrix;
     out.value = math::abs(defect);
@@ -445,7 +464,8 @@ template <RealScalar R> R frobenius(const Matrix<R>& a) {
 } // namespace
 
 template <RealScalar R>
-std::array<R, 2> Mp2DensityMatrices<R>::overlap_trace(std::size_t set, const Matrix<R>& d) const {
+std::array<R, 2> EnergyDensityMatrices<R>::overlap_trace(std::size_t set,
+                                                         const Matrix<R>& d) const {
     const Matrix<R>& c = reference_.spins[set].coefficients;
     const Matrix<R> over = over_functions<R>(c, d),
                     size = over_functions<R>(magnitudes<R>(c), magnitudes<R>(d));
@@ -463,7 +483,7 @@ std::array<R, 2> Mp2DensityMatrices<R>::overlap_trace(std::size_t set, const Mat
 }
 
 template <RealScalar R>
-std::array<R, 2> Mp2DensityMatrices<R>::fock_sum(const R& scale, Matrices d) const {
+std::array<R, 2> EnergyDensityMatrices<R>::fock_sum(const R& scale, Matrices d) const {
     // Over a column, the columns, the spins: no sum has more than K terms at a time.
     R sum(0), sizes(0), levels(0);
     for (std::size_t at = 0; at < d.size(); ++at) {
@@ -489,15 +509,15 @@ std::array<R, 2> Mp2DensityMatrices<R>::fock_sum(const R& scale, Matrices d) con
 }
 
 template <RealScalar R>
-typename Mp2DensityMatrices<R>::FockSum Mp2DensityMatrices<R>::fock_sum(Matrices d) const {
+typename EnergyDensityMatrices<R>::FockSum EnergyDensityMatrices<R>::fock_sum(Matrices d) const {
     require_matrices(d);
     const auto [value, limit] = fock_sum(R(0), d);
     return {value, limit};
 }
 
 template <RealScalar R>
-typename Mp2DensityMatrices<R>::Checks Mp2DensityMatrices<R>::check_trace(Mp2Matrices kind,
-                                                                          Matrices d) const {
+typename EnergyDensityMatrices<R>::Checks EnergyDensityMatrices<R>::check_trace(DensityKind kind,
+                                                                                Matrices d) const {
     require_matrices(d);
     Checks out;
     check_traces(out, kind, d);
@@ -505,11 +525,10 @@ typename Mp2DensityMatrices<R>::Checks Mp2DensityMatrices<R>::check_trace(Mp2Mat
 }
 
 template <RealScalar R>
-Mp2CheckLimits<R> Mp2DensityMatrices<R>::limits(const Mp2Densities<R>& densities,
-                                                Matrices d) const {
+CheckLimits<R> Mp2DensityMatrices<R>::limits(const Mp2Densities<R>& densities, Matrices d) const {
     require_densities(densities);
     require_matrices(d);
-    Mp2CheckLimits<R> out;
+    CheckLimits<R> out;
     for (std::size_t spin = 0; spin < 2; ++spin) {
         out.trace[spin] = overlap_trace(set(spin), d[set(spin)])[1];
         if (reference_.spin_summed)
@@ -520,11 +539,10 @@ Mp2CheckLimits<R> Mp2DensityMatrices<R>::limits(const Mp2Densities<R>& densities
 }
 
 template <RealScalar R>
-Mp2CheckLimits<R> limits_of_order_one(std::span<const Mp2DensityCheck<R>> checks,
-                                      Mp2Matrices kind) {
+CheckLimits<R> limits_of_order_one(std::span<const DensityCheck<R>> checks, DensityKind kind) {
     const auto only = [&](std::string_view check, std::string_view spin) -> const R* {
         const R* found = nullptr;
-        for (const Mp2DensityCheck<R>& c : checks) {
+        for (const DensityCheck<R>& c : checks) {
             if (c.check != check || c.matrix != name_of(kind) || c.spin != spin)
                 continue;
             detail::fits(found == nullptr);
@@ -537,7 +555,7 @@ Mp2CheckLimits<R> limits_of_order_one(std::span<const Mp2DensityCheck<R>> checks
     // One record for both spins of RHF, whose matrices of one spin are half of the sum, or two.
     detail::fits(energy != nullptr && (summed == nullptr) != (alpha == nullptr) &&
                  (alpha == nullptr) == (beta == nullptr));
-    Mp2CheckLimits<R> out;
+    CheckLimits<R> out;
     out.trace = summed ? std::array<R, 2>{R(*summed / R(2)), R(*summed / R(2))}
                        : std::array<R, 2>{*alpha, *beta};
     out.energy = *energy;
@@ -545,7 +563,7 @@ Mp2CheckLimits<R> limits_of_order_one(std::span<const Mp2DensityCheck<R>> checks
 }
 
 template <RealScalar R>
-void Mp2DensityMatrices<R>::check_traces(Checks& to, Mp2Matrices kind, Matrices d) const {
+void EnergyDensityMatrices<R>::check_traces(Checks& to, DensityKind kind, Matrices d) const {
     for (std::size_t at = 0; at < d.size(); ++at) {
         const auto [trace, limit] = overlap_trace(at, d[at]);
         to.push_back(record("trace", name_of(kind), trace, limit,
@@ -562,7 +580,7 @@ Mp2DensityMatrices<R>::check_one(const Mp2Densities<R>& densities,
                                  const Mp2CheckEnergies<R>& energies) const {
     require_densities(densities);
     const Mp2AmplitudeSums<R>& sums = densities.sums;
-    const std::string_view kind = name_of(Mp2Matrices::unrelaxed);
+    const std::string_view kind = name_of(DensityKind::unrelaxed);
     Checks out;
     for (std::size_t at = 0; at < reference_.spins.size(); ++at) {
         const SpinOrbitals<R>& s = reference_.spins[at];
@@ -586,7 +604,7 @@ Mp2DensityMatrices<R>::check_one(const Mp2Densities<R>& densities,
         if (reference_.method == scf::Method::rohf && !s.active.empty() && s.occupied < orbitals_)
             add("between", between, R(relative_error_ * *level_ratio_));
     }
-    check_traces(out, Mp2Matrices::unrelaxed, densities.correction);
+    check_traces(out, DensityKind::unrelaxed, densities.correction);
     // The diagonal of C^T Theta from the matrix that is handed over. `measured` has the same traces
     // from the time when it was formed, which would not show a later change.
     std::array<std::array<R, 2>, 2> theta{}; // occupied and virtual, by spin
@@ -619,9 +637,9 @@ Mp2DensityMatrices<R>::check_one(const Mp2Densities<R>& densities, Matrices rela
     require_densities(densities);
     require_matrices(relaxed);
     Checks out;
-    check_traces(out, Mp2Matrices::relaxed, relaxed);
+    check_traces(out, DensityKind::relaxed, relaxed);
     const auto [sum, limit] = fock_sum(amplitude_scale(densities.sums), relaxed);
-    out.push_back(record("energy_one", name_of(Mp2Matrices::relaxed),
+    out.push_back(record("energy_one", name_of(DensityKind::relaxed),
                          R(sum - (energies.singles - energies.doubles) - energies.correction),
                          limit, true));
     return out;
@@ -647,10 +665,10 @@ template <RealScalar R> Vector<R> decreasing_eigenvalues(Matrix<R> m) {
 }
 } // namespace
 
-template <RealScalar R> Mp2Occupations<R> Mp2DensityMatrices<R>::occupations(Matrices d) const {
+template <RealScalar R> Occupations<R> EnergyDensityMatrices<R>::occupations(Matrices d) const {
     require_matrices(d);
     const Index n = orbitals_;
-    Mp2Occupations<R> out;
+    Occupations<R> out;
     Matrix<R> sum(n, n);
     for (std::size_t at = 0; at < d.size(); ++at) {
         const SpinOrbitals<R>& s = reference_.spins[at];
@@ -671,9 +689,9 @@ template <RealScalar R> Mp2Occupations<R> Mp2DensityMatrices<R>::occupations(Mat
 }
 
 template <RealScalar R>
-typename Mp2DensityMatrices<R>::Checks
-Mp2DensityMatrices<R>::check_occupations(Mp2Matrices kind, Matrices d,
-                                         const Mp2Occupations<R>& found) const {
+typename EnergyDensityMatrices<R>::Checks
+EnergyDensityMatrices<R>::check_occupations(DensityKind kind, Matrices d,
+                                            const Occupations<R>& found) const {
     require_matrices(d);
     detail::fits(found.spins.size() == (reference_.spin_summed ? 0U : 2U));
     Checks out;
@@ -709,7 +727,7 @@ Mp2DensityMatrices<R>::check_occupations(Mp2Matrices kind, Matrices d,
 // ---- order two ------------------------------------------------------------------------------
 
 // Sums over the elements of one block, all places p, q, r, s.
-template <RealScalar R> struct Mp2DensityMatrices<R>::EnergyTerms {
+template <RealScalar R> struct EnergyDensityMatrices<R>::EnergyTerms {
     R energy{};    // of (pr|qs) Gamma
     R integrals{}; // of |(pr|qs) - (ps|qr)| |Gamma|, without the second integral for alpha beta
     R elements{};  // of |Gamma|
@@ -724,10 +742,10 @@ template <RealScalar R> struct Mp2DensityMatrices<R>::EnergyTerms {
 // second. The four quarters for one s at a time; of the arrays two exist at once. The sums run over
 // p, then r, then q, then s, so that none has more than K terms.
 template <RealScalar R>
-void Mp2DensityMatrices<R>::contract(std::array<EnergyTerms, 3>& to,
-                                     const rdm::DensityMatrix<R>& density,
-                                     const std::array<std::size_t, 2>& spins,
-                                     std::span<const Index> blocks) const {
+void EnergyDensityMatrices<R>::contract(std::array<EnergyTerms, 3>& to,
+                                        const rdm::DensityMatrix<R>& density,
+                                        const std::array<std::size_t, 2>& spins,
+                                        std::span<const Index> blocks) const {
     const Index k = functions_, n = orbitals_, square = k * k;
     const ConstMatrixView<R> integrals(problem_.eri.data(), square * k, k, square * k),
         first = frame(spins[0]), second = frame(spins[1]);
@@ -775,23 +793,26 @@ void Mp2DensityMatrices<R>::contract(std::array<EnergyTerms, 3>& to,
 }
 
 template <RealScalar R>
-Mp2OrderTwoValues<R>
-Mp2DensityMatrices<R>::check_two(Mp2Matrices kind, const rdm::DensityMatrix<R>& density,
-                                 const Mp2FrameDensities<R>& d, const Mp2CheckLimits<R>& limits,
-                                 const Mp2CheckEnergies<R>& energies) const {
+OrderTwoValues<R> EnergyDensityMatrices<R>::check_order_two(
+    DensityKind kind, const rdm::DensityMatrix<R>& density, const FrameDensities<R>& d,
+    const CheckLimits<R>& limits, const R& target,
+    const std::type_identity_t<FrameDensities<R>>* rest) const {
     require_density(density);
     require_frame(d);
+    if (rest != nullptr)
+        require_frame(*rest);
     const Index n = orbitals_, k = functions_;
     const std::array<Index, 2> count{electrons_.alpha, electrons_.beta};
-    Mp2OrderTwoValues<R> out;
+    OrderTwoValues<R> out;
     const auto finite = [&](std::size_t spin) { return detail::all_finite<R>(d.spins[set(spin)]); };
-    // MPG-EQ-015, left side by the module of the container, right side here.
+    // MPG-EQ-015 or CCG-EQ-070, left side by the module of the container, right side here.
     const std::array<rdm::PartialTrace<R>, 2> traced{
         rdm::partial_trace(density, rdm::RemovedSpin::alpha),
         rdm::partial_trace(density, rdm::RemovedSpin::beta)};
     for (std::size_t sigma = 0; sigma < d.spins.size(); ++sigma)
         for (std::size_t tau = 0; tau < 2; ++tau) {
             const Matrix<R>& m = d.spins[set(sigma)];
+            const Matrix<R>& left = rest != nullptr ? rest->spins[set(sigma)] : m;
             const Index first = sigma == 0 ? n * (n + 1) / 2 : 0; // the beta block comes first
             R worst(0), size(0);
             for (Index q = 0; q < n; ++q)
@@ -800,11 +821,13 @@ Mp2DensityMatrices<R>::check_two(Mp2Matrices kind, const rdm::DensityMatrix<R>& 
                                 filled_q = q < count[sigma] ? 1 : 0;
                     const R gamma = R(p == q ? filled_p : 0) + m(p, q),
                             electrons = math::from_integer<R>(count[tau]);
-                    const R right =
-                        (electrons - R(own)) * gamma + R(own * (1 - filled_p - filled_q)) * m(p, q);
+                    const R right = (electrons - R(own)) * gamma +
+                                    R(own * (1 - filled_p - filled_q)) * left(p, q);
                     detail::raise(worst,
                                   R(traced[tau].values(first + p + q * (q + 1) / 2) - right));
                     R sizes = electrons * math::abs(gamma) + math::abs(m(p, q));
+                    if (rest != nullptr)
+                        sizes += math::abs(left(p, q));
                     for (Index r = 0; r < n; ++r) {
                         const Index at = sigma == 0 ? 0 : n, removed = (tau == 0 ? 0 : n) + r;
                         const std::array<Index, 2> up{at + p, removed}, down{at + q, removed};
@@ -813,7 +836,8 @@ Mp2DensityMatrices<R>::check_two(Mp2Matrices kind, const rdm::DensityMatrix<R>& 
                     detail::raise(size, sizes);
                 }
             out.checks.push_back(record("partial_trace", name_of(kind), worst,
-                                        R(unit_ * size + limits.trace[tau]), finite(sigma)));
+                                        R(unit_ * size + limits.trace[tau]),
+                                        finite(sigma) && detail::all_finite<R>(left)));
             out.checks.back().spin = detail::spin_names[sigma];
             out.checks.back().removed_spin = detail::spin_names[tau];
         }
@@ -857,9 +881,8 @@ Mp2DensityMatrices<R>::check_two(Mp2Matrices kind, const rdm::DensityMatrix<R>& 
         one_size += sizes;
     }
     const R& repulsion = problem_.nuclear_repulsion;
-    const bool relaxed = kind == Mp2Matrices::relaxed;
     out.energy = repulsion + one + two;
-    out.target = relaxed ? R(energies.total + energies.correction) : energies.total;
+    out.target = target;
     out.whole_trace = R(2) * (rdm::block_trace(density, 0) + rdm::block_trace(density, 1) +
                               rdm::block_trace(density, 2));
     out.checks.push_back(
@@ -871,15 +894,28 @@ Mp2DensityMatrices<R>::check_two(Mp2Matrices kind, const rdm::DensityMatrix<R>& 
     return out;
 }
 
+template <RealScalar R>
+OrderTwoValues<R>
+Mp2DensityMatrices<R>::check_two(DensityKind kind, const rdm::DensityMatrix<R>& density,
+                                 const FrameDensities<R>& d, const CheckLimits<R>& limits,
+                                 const Mp2CheckEnergies<R>& energies) const {
+    return this->check_order_two(
+        kind, density, d, limits,
+        kind == DensityKind::relaxed ? R(energies.total + energies.correction) : energies.total,
+        nullptr);
+}
+
 #define MAHOQC_INSTANTIATE_DENSITY_MATRICES(Real)                                                  \
     template void detail::turn_index<Real>(AmplitudeBlock<Real>&, std::size_t,                     \
                                            linalg::ConstMatrixView<Real>);                         \
     template class detail::TwoParticleElements<Real>;                                              \
     template Mp2OrderTwoPlan plan_mp2_order_two<Real>(const SpinReference<Real>&);                 \
-    template struct Mp2DensityCheck<Real>;                                                         \
-    template void require_checks<Real>(std::span<const Mp2DensityCheck<Real>>);                    \
-    template Mp2CheckLimits<Real> limits_of_order_one<Real>(                                       \
-        std::span<const Mp2DensityCheck<Real>>, Mp2Matrices);                                      \
+    template struct DensityCheck<Real>;                                                            \
+    template Index packed_order_two_bytes<Real>(Index);                                            \
+    template void require_checks<Real>(std::span<const DensityCheck<Real>>, std::string_view);     \
+    template CheckLimits<Real> limits_of_order_one<Real>(std::span<const DensityCheck<Real>>,      \
+                                                         DensityKind);                             \
+    template class EnergyDensityMatrices<Real>;                                                    \
     template class Mp2DensityMatrices<Real>
 MAHOQC_INSTANTIATE_DENSITY_MATRICES(std::type_identity_t<Binary32>);
 MAHOQC_INSTANTIATE_DENSITY_MATRICES(std::type_identity_t<Binary64>);

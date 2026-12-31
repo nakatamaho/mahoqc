@@ -1,14 +1,16 @@
-// Included in the application namespace after the common SCF driver.
+// The section `cc` of the input with its two thresholds, for mahoqc-cc and mahoqc-cc-gradient
+// (docs/design/cc.md, "Executable contract"). Included after scf_driver.hpp in the application
+// namespace of the program, where `cc` names mahoqc::cc.
 #pragma once
 
-template <mahoqc::RealScalar Real> struct Request {
+template <mahoqc::RealScalar Real> struct CcRequest {
     bool triples{};
     cc::Formulation formulation{}; // never automatic
     Index frozen_core{};
     cc::SolverOptions<Real> solver;
 };
 
-std::string_view formulation_name(cc::Formulation formulation) {
+inline std::string_view formulation_name(cc::Formulation formulation) {
     return formulation == cc::Formulation::closed_shell ? "closed_shell" : "spin_orbital";
 }
 
@@ -16,10 +18,10 @@ std::string_view formulation_name(cc::Formulation formulation) {
 // the default of cc_residual, which complete_residual adds after the SCF.
 // Values first, then the combinations with the method and the numbers of electrons.
 template <mahoqc::RealScalar Real>
-Request<Real> controls(const io::Input<Real>& input, mahoqc::scf::Method method,
-                       io::OutputParts& parts, const mahoqc::system::ElectronCounts& counts) {
+CcRequest<Real> cc_controls(const io::Input<Real>& input, mahoqc::scf::Method method,
+                            io::OutputParts& parts, const mahoqc::system::ElectronCounts& counts) {
     constexpr Index mib = Index{1} << 20;
-    Request<Real> request;
+    CcRequest<Real> request;
     auto& solver = request.solver;
     const JsonValue* section = input.echo.find("cc");
     const JsonValue echo = section ? *section : JsonValue::object();

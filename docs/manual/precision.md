@@ -97,6 +97,9 @@ $\max(8e^{3/4},32\,e\,n)$ hartree with $n$ retained orbitals. In `binary32` the 
 on. It allows for the rounding that was observed, which follows no simple law in $n$, and the default lies close to
 what the arithmetic can reach, see [there](mahoqc-cc.md#limits-per-scalar-type). In the wider types the default is
 $8e^{3/4}$ for every $n$ that can be calculated in practice.
+In [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#thresholds) the residuals of amplitudes, multipliers and response enter the gradient in first order, so that there a larger threshold than
+the default is not used. In a nearly dependent basis `binary64` can rest above the default, and with `mpfr` 300 evaluations can be too few: [what to do](mahoqc-cc-gradient.md#not-converged).
+The forces of `binary32` are for tests and small systems.
 
 For [gausslets](mahoqc-gausslet-scf.md), precision sets the default threshold, $e^{3/8}$ hartree, the smallest threshold for a number of trial vectors, and the goals that the integrals can have. `binary32` runs; the typical rounding of the energy depends on the system and the basis, $1.7\cdot10^{-4}$ hartree for helium with [settings that it admits](mahoqc-gausslet-scf.md#precision-of-helium), which are coarser than the measured ones, and each run warns with its own estimate. Line data exist for `mpfr` with 256 bits only.
 The errors of basis and box do not depend on the type, and [times](mahoqc-gausslet-scf.md#times) grow by a factor near 100 from `binary64` to `binary128`.

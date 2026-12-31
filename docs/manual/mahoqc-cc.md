@@ -36,7 +36,7 @@ can be copied and run: [RHF](../../samples/M000009/cc-water-rhf/README.md), [fro
 <a id="input"></a>
 ## Input
 
-Use the [SCF input](mahoqc-scf.md#input) with the optional object `cc`. No other executable accepts it.
+Use the [SCF input](mahoqc-scf.md#input) with the optional object `cc`. [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#input) accepts it too.
 
 | Key | Type and default | Values |
 | --- | --- | --- |
@@ -217,7 +217,7 @@ In the study of [Lee and Taylor (1989)](../references/bibliography.md#lee-taylor
 
 **Symmetry.** The orbitals and labels come from the symmetric SCF, with its [final group](symmetry.md) after any automatic descent. It saves no work in the amplitude calculation; it is a check, `results.cc.symmetry`. A solution that breaks the symmetry needs a [smaller group](symmetry.md#subgroup-selection), down to C1; `symmetry.enabled` false also works.
 
-**Limits of the program.** Energies only: no density matrices, gradients, properties or excited states. All electron-repulsion integrals over the basis functions are kept in memory, about $8n^4$ bytes for $n$ functions in binary64. Real scalar types only.
+**Limits of the program.** Energies only; [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md) gives gradients and density matrices. No excited states. All electron-repulsion integrals over the basis functions are kept in memory, about $8n^4$ bytes for $n$ functions in binary64. Real scalar types only.
 
 <a id="memory"></a>
 **Memory.** `cc.memory_mib` limits the arrays of the amplitude calculation, not the integrals above, the SCF data or the libraries. There is one plan for each size; the limit accepts or refuses it and never changes a number. CCSD and the triples run one after the other, and each alone must fit. In binary64, in MiB, without frozen core,

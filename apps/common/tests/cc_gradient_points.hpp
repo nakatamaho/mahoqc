@@ -80,22 +80,48 @@ template <RealScalar R> struct CcEnergies {
     R triples, scf_residual, residual; // E(T); the residuals that were reached
 };
 template <RealScalar R>
-CcEnergies<R> cc_energies(const Point<R>& p, const CcGradientOptions<R>& options) {
+CcEnergies<R> cc_energies(const scf::ScfProblem<R>& problem, const scf::ScfOptions<R>& scf_options,
+                          const scf::ScfResult<R>& result, const CcGradientOptions<R>& options) {
     const cc::WorkingGroup<R> none;
-    CcEnergies<R> x{cc::make_gradient_reference<R>(p.problem, p.options, p.result,
+    CcEnergies<R> x{cc::make_gradient_reference<R>(problem, scf_options, result,
                                                    options.formulation, options.frozen_core, none),
                     {},
                     {},
-                    p.result.history.back().max_residual,
+                    result.history.back().max_residual,
                     {}};
-    const auto reference = cc::make_reference<R>(p.problem, p.options, p.result,
-                                                 options.formulation, options.frozen_core, none);
-    const cc::AoBackend<R> backend(reference.one_body.view(), p.problem.eri);
+    const auto reference = cc::make_reference<R>(problem, scf_options, result, options.formulation,
+                                                 options.frozen_core, none);
+    const cc::AoBackend<R> backend(reference.one_body.view(), problem.eri);
     const auto all = cc::solve_with_triples<R>(reference, none, backend, options.amplitudes);
     x.total = {all.ccsd.total_energy, all.triples.total_energy};
     x.triples = all.triples.correction;
     x.residual = all.ccsd.history.empty() ? R(0) : all.ccsd.history.back().residual;
     return x;
+}
+
+template <RealScalar R>
+CcEnergies<R> cc_energies(const Point<R>& p, const CcGradientOptions<R>& options) {
+    return cc_energies<R>(p.problem, p.options, p.result, options);
+}
+
+// An estimate of the first-order error of E_raw at a point with these residuals, with the
+// multipliers of the center `run`: ||lambda|| ||Omega|| and 2 ||z|| ||f_ai|| by the inequality of
+// Schwarz. The norm of the commutator of the SCF, n times its largest element at most, stands for
+// that of f_ai or, for ROHF, of its condition: no turn of the orbitals changes a norm. The blocks z
+// of both spins count a rotation that ROHF shares twice.
+template <RealScalar R> R first_order_error(const CcGradientRun<R>& run, const CcEnergies<R>& x) {
+    const auto square = [](const R& y) -> R { return y * y; };
+    R z(0);
+    for (std::size_t set = 0; set < run.correction.size(); ++set) {
+        const Index o = run.reference.full.spins[set].occupied;
+        for (Index i = 0; i < o; ++i)
+            for (Index a = o; a < run.correction[set].rows(); ++a)
+                z += square(R(run.response.relaxed[set](a, i) - run.correction[set](a, i)));
+    }
+    const R size = math::from_integer<R>(run.reference.full.spins.front().coefficients.columns());
+    return x.residual * math::sqrt(R(square(run.multipliers.singles_norm) +
+                                     square(run.multipliers.doubles_norm))) +
+           R(2) * math::sqrt(z) * size * x.scf_residual;
 }
 
 // The largest shares of the limits of the checks over the runs of a test, for the calibration.
@@ -170,28 +196,8 @@ template <RealScalar R> struct CcCenter {
         return run.multiplier_history.empty() ? "none"
                                               : text(run.multiplier_history.back().residual);
     }
-    static R square(const R& x) { return x * x; }
     static R largest_of(const std::array<R, 3>& v) {
         return math::max(R(math::abs(v[0])), math::max(R(math::abs(v[1])), R(math::abs(v[2]))));
-    }
-
-    // An estimate of the first-order error of E_raw at a point with these residuals, with the
-    // multipliers of the center: ||lambda|| ||Omega|| and 2 ||z|| ||f_ai|| by the inequality of
-    // Schwarz. The norm of the commutator of the SCF, n times its largest element at most, stands
-    // for that of f_ai or, for ROHF, of its condition: no turn of the orbitals changes a norm. The
-    // blocks z of both spins count a rotation that ROHF shares twice.
-    R error_of(const CcGradientRun<R>& run, const CcEnergies<R>& x) const {
-        const R s = run.multipliers.singles_norm, d = run.multipliers.doubles_norm;
-        R z(0);
-        for (std::size_t set = 0; set < run.correction.size(); ++set) {
-            const Index o = run.reference.full.spins[set].occupied;
-            for (Index i = 0; i < o; ++i)
-                for (Index a = o; a < run.correction[set].rows(); ++a)
-                    z += square(R(run.response.relaxed[set](a, i) - run.correction[set](a, i)));
-        }
-        const R size = math::from_integer<R>(point.reduction.retained.columns());
-        return x.residual * math::sqrt(R(s * s + d * d)) +
-               R(2) * math::sqrt(z) * size * x.scf_residual;
     }
 
     // One component of every model against fourth-order differences of E_raw, one displaced run for
@@ -218,9 +224,9 @@ template <RealScalar R> struct CcCenter {
             for (std::size_t m = 0; m < models.size(); ++m) {
                 energy[m](step) = x.total[models[m] == cc::GradientModel::ccsd ? 0 : 1];
                 noise[m] =
-                    math::max(noise[m], R(error_of(runs[m], x) + R(64) * math::from_integer<R>(k) *
-                                                                     scalar_traits<R>::epsilon() *
-                                                                     math::abs(x.total[0])));
+                    math::max(noise[m], R(first_order_error(runs[m], x) +
+                                          R(64) * math::from_integer<R>(k) *
+                                              scalar_traits<R>::epsilon() * math::abs(x.total[0])));
             }
         }
         const Index d = static_cast<Index>(direction), a = static_cast<Index>(atom);

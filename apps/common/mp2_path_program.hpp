@@ -97,8 +97,7 @@ first_mp2_evaluation(const ScfContext<R>& context, const app::Mp2PathOptions<R>&
         warnings.insert(warnings.begin(), rohf_mp2_warnings.begin(), rohf_mp2_warnings.end());
     } else {
         const auto of_gradient = std::ssize(store->run(1)->gradient.warnings);
-        warnings.insert(warnings.begin() + of_gradient,
-                        stability_warning(method == mahoqc::scf::Method::uhf));
+        warnings.insert(warnings.begin() + of_gradient, stability_warning(method));
     }
     auto first = reference_state(context, point.energy, point.energy_scale,
                                  std::move(point.gradient), point.symmetry_defect, warnings);

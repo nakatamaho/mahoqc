@@ -111,7 +111,7 @@ GradientPlan plan_gradient(const GradientReference<Real>& reference, GradientMod
                           order == 2 ? WeightStorage::full : WeightStorage::averaged,
                           model == GradientModel::ccsd_t};
     const Index packed =
-        order == 2 ? posthf::plan_mp2_order_two<Real>(reference.full).density_bytes : Index{0};
+        order == 2 ? posthf::packed_order_two_bytes<Real>(orbitals.columns()) : Index{0};
     try {
         return bytes(request, shells, works(alpha) || works(beta), order, orbitals.columns(),
                      packed, detail::element_bytes<Real>());

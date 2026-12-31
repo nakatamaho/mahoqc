@@ -1,30 +1,42 @@
-// The record `results.cc` of docs/design/cc.md, "Executable contract". Orbital numbers
-// count from zero.
+// The record `results.cc` of docs/design/cc.md, "Executable contract", for mahoqc-cc and
+// mahoqc-cc-gradient. Orbital numbers count from zero. Included after reference_checks.hpp and
+// cc_input.hpp in the application namespace of the program.
 #pragma once
 
-template <mahoqc::RealScalar Real> struct Calculation {
-    cc::Solution<Real> ccsd;
+// What a program hands over. The history belongs to the calculation.
+template <mahoqc::RealScalar Real> struct CcRecord {
+    const cc::ScfReference<Real>& reference;
+    const cc::CorrelationEnergy<Real>& correlation; // of CCSD
+    Real ccsd_total;
+    const std::vector<cc::SolverIteration<Real>>& history;
+    cc::AmplitudeSummary<Real> amplitudes;
+    std::optional<Real> t1_diagnostic;
     std::optional<cc::ForbiddenAmplitudes<Real>> forbidden; // with symmetry
-    std::optional<cc::TriplesCorrection<Real>> triples;     // for ccsd(t)
+    struct Triples {
+        Real correction, connected, singles, fock, total;
+        Index planned_bytes;
+    };
+    std::optional<Triples> triples; // for ccsd(t)
+    Index planned_bytes;            // of CCSD
 };
 
 constexpr Index largest_listed = 5;
 
-const char* spin_name(cc::Spin spin) { return spin_names[spin == cc::Spin::alpha ? 0 : 1]; }
+inline const char* spin_name(cc::Spin spin) { return spin_names[spin == cc::Spin::alpha ? 0 : 1]; }
 
 template <mahoqc::RealScalar Real> JsonValue hartree(const std::optional<Real>& value) {
     return value ? hartree(*value) : JsonValue();
 }
-JsonValue pair_of(Index first, Index second) {
+inline JsonValue pair_of(Index first, Index second) {
     auto list = JsonValue::array();
     list.append(JsonValue::integer(first));
     list.append(JsonValue::integer(second));
     return list;
 }
 
-template <mahoqc::RealScalar Real> JsonValue solver_record(const cc::Solution<Real>& ccsd) {
+template <mahoqc::RealScalar Real>
+JsonValue solver_record(const std::vector<cc::SolverIteration<Real>>& rows) {
     auto record = JsonValue::object();
-    const auto& rows = ccsd.history;
     record.add("iterations", JsonValue::integer(std::ssize(rows)));
     record.add("residual", rows.empty() ? JsonValue() : hartree(rows.back().residual));
     record.add("energy_change", rows.empty() ? JsonValue() : hartree(rows.back().energy_change));
@@ -41,10 +53,8 @@ template <mahoqc::RealScalar Real> JsonValue solver_record(const cc::Solution<Re
 }
 
 template <mahoqc::RealScalar Real>
-JsonValue amplitudes_record(const cc::Amplitudes<Real>& amplitudes,
-                            const cc::ScfReference<Real>& reference, mahoqc::scf::Method method) {
-    const auto summary = cc::summarize<Real>(amplitudes, reference, largest_listed);
-    const auto diagnostic = cc::t1_diagnostic<Real>(amplitudes, method);
+JsonValue amplitudes_record(const cc::AmplitudeSummary<Real>& summary,
+                            const std::optional<Real>& diagnostic) {
     auto record = JsonValue::object();
     record.add("singles_norm", io::scalar_value(summary.singles_norm));
     record.add("doubles_norm", io::scalar_value(summary.doubles_norm));
@@ -110,22 +120,28 @@ ReferenceRecord<Real> reference_record(const cc::ScfReference<Real>& reference,
     return record;
 }
 
-// Also adds the thresholds and the warning of this program.
+// For UHF and ROHF.
+constexpr const char* cc_spin_warning =
+    "spin_squared is that of the reference determinant; the coupled-"
+    "cluster wave function is in general not a spin eigenfunction";
+
+// Also adds the thresholds that follow those of the solver. `occupied` are the numbers of electrons
+// of each spin.
 template <mahoqc::RealScalar Real>
-JsonValue encode(const Request<Real>& request, const cc::ScfReference<Real>& reference,
-                 const Calculation<Real>& run, const mahoqc::scf::ScfResult<Real>& scf,
-                 mahoqc::scf::Method method, io::OutputParts& parts) {
-    const auto& [ccsd, forbidden, triples] = run;
+JsonValue encode_cc(const CcRequest<Real>& request, const CcRecord<Real>& run,
+                    const std::array<Index, 2>& occupied, JsonValue& thresholds) {
+    const auto& [reference, correlation, ccsd_total, history, amplitudes, diagnostic, forbidden,
+                 triples, planned_bytes] = run;
     auto record = JsonValue::object();
     record.add("model", JsonValue::string(triples ? "ccsd(t)" : "ccsd"));
     record.add("formulation", JsonValue::string(formulation_name(request.formulation)));
     record.add("reference_energy", hartree(reference.space.reference_energy));
     auto& energies = record.add("ccsd", JsonValue::object());
-    energies.add("correlation", hartree(Real(ccsd.energy.total())));
-    energies.add("total", hartree(ccsd.total_energy));
-    energies.add("singles", hartree(ccsd.energy.singles));
-    energies.add("same_spin", hartree(ccsd.energy.same_spin));
-    energies.add("opposite_spin", hartree(ccsd.energy.opposite_spin));
+    energies.add("correlation", hartree(Real(correlation.total())));
+    energies.add("total", hartree(ccsd_total));
+    energies.add("singles", hartree(correlation.singles));
+    energies.add("same_spin", hartree(correlation.same_spin));
+    energies.add("opposite_spin", hartree(correlation.opposite_spin));
     auto& corrected = record.add("triples", JsonValue());
     if (triples) {
         corrected = JsonValue::object();
@@ -133,14 +149,14 @@ JsonValue encode(const Request<Real>& request, const cc::ScfReference<Real>& ref
         corrected.add("connected", hartree(triples->connected));
         corrected.add("singles", hartree(triples->singles));
         corrected.add("fock", hartree(triples->fock));
-        corrected.add("total", hartree(triples->total_energy));
+        corrected.add("total", hartree(triples->total));
     }
-    record.add("solver", solver_record(ccsd));
-    record.add("amplitudes", amplitudes_record(ccsd.amplitudes, reference, method));
+    record.add("solver", solver_record(history));
+    record.add("amplitudes", amplitudes_record(amplitudes, diagnostic));
     for (std::size_t s = 0; s < 2; ++s) {
         record.add(spin_names[s], spin_record(reference, s));
     }
-    add_reference_checks(record, reference_record(reference, {scf.n_alpha, scf.n_beta}));
+    add_reference_checks(record, reference_record(reference, occupied));
     auto& symmetry = record.add("symmetry", JsonValue());
     if (forbidden) {
         symmetry = JsonValue::object();
@@ -149,16 +165,11 @@ JsonValue encode(const Request<Real>& request, const cc::ScfReference<Real>& ref
     }
     auto& memory = record.add("memory", JsonValue::object());
     auto& planned = memory.add("planned_bytes", JsonValue::object());
-    planned.add("ccsd", JsonValue::integer(ccsd.planned_bytes));
+    planned.add("ccsd", JsonValue::integer(planned_bytes));
     planned.add("triples", triples ? JsonValue::integer(triples->planned_bytes) : JsonValue());
     memory.add("limit_bytes", JsonValue::integer(request.solver.memory_limit));
 
-    parts.thresholds.add("cc_metric", io::scalar_value(reference.checks.metric_limit));
-    parts.thresholds.add("cc_forbidden",
-                         forbidden ? io::scalar_value(forbidden->limit) : JsonValue());
-    if (method != mahoqc::scf::Method::rhf) {
-        parts.warnings.push_back("spin_squared is that of the reference determinant; the coupled-"
-                                 "cluster wave function is in general not a spin eigenfunction");
-    }
+    thresholds.add("cc_metric", io::scalar_value(reference.checks.metric_limit));
+    thresholds.add("cc_forbidden", forbidden ? io::scalar_value(forbidden->limit) : JsonValue());
     return record;
 }

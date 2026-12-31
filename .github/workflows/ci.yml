@@ -55,8 +55,9 @@ concurrency:
 # (cc-gradient-oracle-fixture, symbolic-cc-multipliers, symbolic-cc-triples-gradient,
 # symbolic-cc-gradient-derivative, -matrices and -energy), and the tests of its parts B
 # (cc-gradient-backend, cc-multipliers, cc-densities, cc-gradient-memory), C
-# (cc-triples-gradient) and D (response-block, cc-gradient-pairs, cc-gradient-cases, and with
-# binary128 the energy differences cc-gradient-h4).
+# (cc-triples-gradient), D (response-block, cc-gradient-pairs, cc-gradient-cases, and with
+# binary128 the energy differences cc-gradient-h4) and E (cc-density-matrices,
+# cc-density-derivatives, cc-gradient-executable).
 # SymPy is installed for the symbolic verification, which is skipped,
 # and so fails the job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
@@ -98,6 +99,7 @@ jobs:
       - name: Test
         run: >
           tools/ci/run-ctest.sh
+          --require cc-gradient-executable-m9-lih
           --require repository-policy
           --require regression-files
           --require samples-files
@@ -111,6 +113,9 @@ jobs:
           --require io-check-input-mp2-zero-response
           --require io-check-input-mp2-zero-orbital-gradient
           --require io-check-input-mp2-for-mp2
+          --require io-check-input-cc-gradient-valid
+          --require io-check-input-cc-gradient-for-cc
+          --require io-check-input-cc-gradient-correlation
           --require symbolic-system
           --require mahoqc-system-executable
           --require mahoqc-integrals-executable
@@ -175,6 +180,8 @@ jobs:
             --require sample:mp2-grad-nh2-density
             --require sample:mp2-opt-water
             --require sample:mp2-freq-water
+            --require sample:cc-grad-water
+            --require sample:cc-grad-nh2-density
             --require regression:mp2-rohf-nh2-all:binary64
             --require regression:mp2-rohf-nh2-core:binary64
             --require regression:mp2-rohf-o2-core:binary64
@@ -377,6 +384,29 @@ jobs:
             --require cc-gradient-pairs-binary32
             --require cc-gradient-pairs-binary64
             --require cc-gradient-cases
+            --require cc-density-matrices-binary32
+            --require cc-density-matrices-binary64
+            --require cc-density-derivatives-contract
+            --require cc-gradient-executable-keys
+            --require cc-gradient-executable-limits
+            --require cc-gradient-executable-output-rhf
+            --require cc-gradient-executable-output-uhf
+            --require cc-gradient-executable-output-rohf
+            --require cc-gradient-executable-special
+            --require cc-gradient-executable-types
+            --require cc-gradient-executable-files
+            --require cc-gradient-executable-names
+            --require cc-gradient-executable-publication
+            --require cc-gradient-executable-replay
+            --require cc-gradient-executable-hostile
+            --require cc-gradient-executable-errors
+            --require cc-gradient-executable-response
+            --require cc-gradient-executable-memory
+            --require cc-gradient-executable-m9-h2
+            --require cc-gradient-executable-m9-li
+            --require cc-gradient-executable-m9-n-rohf
+            --require cc-gradient-executable-m9-nh2-all
+            --require cc-gradient-executable-m9-nh2-core
             --require cc-executable-schema
             --require cc-executable-hostile
             --require cc-executable-order
@@ -734,6 +764,13 @@ jobs:
             own-tests: >-
               --require mp2-gradient-executable-covariance-6-31g-uhf
               --require mp2-gradient-executable-covariance-6-31g-rohf
+              --require cc-gradient-executable-m9-ch2
+              --require cc-gradient-executable-m9-lih
+              --require cc-gradient-executable-m9-n2
+              --require cc-gradient-executable-m9-o2
+              --require cc-gradient-executable-m9-acetylene
+              --require cc-gradient-executable-m9-water-r
+              --require cc-gradient-executable-m9-water-2r
               --require mp2-optimize-executable-runs-rhf-0
               --require mp2-optimize-executable-runs-rhf-1
               --require mp2-optimize-executable-runs-uhf-0
@@ -814,6 +851,9 @@ jobs:
           --require io-check-input-mp2-zero-response
           --require io-check-input-mp2-zero-orbital-gradient
           --require io-check-input-mp2-for-mp2
+          --require io-check-input-cc-gradient-valid
+          --require io-check-input-cc-gradient-for-cc
+          --require io-check-input-cc-gradient-correlation
           --require symbolic-system
           --require mahoqc-system-executable
           --require mahoqc-integrals-executable
@@ -1003,6 +1043,29 @@ jobs:
           --require cc-gradient-returned-rhf
           --require cc-gradient-returned-uhf
           --require cc-gradient-returned-rohf
+          --require cc-density-matrices-binary128
+          --require cc-density-matrices-mpfr-uhf-close-levels
+          --require cc-density-matrices-mpfr-rohf-core
+          --require cc-density-matrices-mpfr-uhf-no-beta
+          --require cc-density-matrices-mpfr-rhf-core
+          --require cc-density-derivatives-rhf
+          --require cc-density-derivatives-uhf
+          --require cc-density-derivatives-rohf
+          --require cc-gradient-executable-files-binary128
+          --require cc-gradient-executable-replay-binary128
+          --require cc-gradient-executable-types-binary128-rhf
+          --require cc-gradient-executable-types-binary128-uhf
+          --require cc-gradient-executable-types-binary128-rohf
+          --require cc-gradient-executable-files-mpfr
+          --require cc-gradient-executable-replay-mpfr-rhf
+          --require cc-gradient-executable-replay-mpfr-uhf
+          --require cc-gradient-executable-replay-mpfr-rohf
+          --require cc-gradient-executable-types-limits-mpfr-rhf
+          --require cc-gradient-executable-types-limits-mpfr-uhf
+          --require cc-gradient-executable-types-limits-mpfr-rohf
+          --require cc-gradient-executable-types-mpfr-rhf
+          --require cc-gradient-executable-types-mpfr-uhf
+          --require cc-gradient-executable-types-mpfr-rohf
           --require rohf-response-nh2-binary128
           --require rohf-response-ch2-binary128
           --require rohf-response-o2-binary128

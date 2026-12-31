@@ -12,7 +12,7 @@ lower the group further; so does [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md)
 commuting sign subgroup for blocking and reports labels of the final
 SCF group where they can be assigned. [`mahoqc-cc`](mahoqc-cc.md#details) takes orbitals and labels of the
 final SCF group and checks that the amplitudes it forbids vanish; a frozen
-core must consist of whole levels. See the
+core must consist of whole levels. [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md) does the same with the multipliers and checks the gradient against the group. See the
 [O2 example](../../samples/M000007/ci-fci-o2-singlet/README.md) for how
 whole-level occupations preserve the linear group.
 [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#symmetry-behaviour)

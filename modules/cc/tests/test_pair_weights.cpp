@@ -244,8 +244,8 @@ template <RealScalar R> struct Solved {
         : space(m.space()), t(solve<R>(space, m.backend, loose(SolverOptions<R>{})).amplitudes),
           lambda(t.counts(alpha)) {
         if (model == GradientModel::ccsd_t) {
-            triples.emplace(
-                triples_derivative<R>(space, m.backend, t, storage, no_limit, 0, R(64)));
+            triples.emplace(triples_derivative<R>(space, m.backend, t, storage, no_limit, 0,
+                                                  R(pass_limit_factor)));
         }
         lambda = std::move(solve_multipliers<R>(space, m.backend, t,
                                                 triples ? &triples->source : nullptr,

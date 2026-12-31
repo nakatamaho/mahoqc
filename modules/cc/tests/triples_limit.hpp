@@ -148,7 +148,7 @@ template <RealScalar R> class LimitModel {
         const linalg::Matrix<R> h(n_, n_);
         const AoBackend<R> backend(h.view(), {w.data(), static_cast<std::size_t>(w.size())});
         return triples_derivative<R>(space, backend, t, WeightStorage::averaged,
-                                     std::numeric_limits<Index>::max(), 0, R(64));
+                                     std::numeric_limits<Index>::max(), 0, R(pass_limit_factor));
     }
 
     // The four limits by the formula of the design.
@@ -207,7 +207,7 @@ template <RealScalar R> class LimitModel {
             }
         }
         for (Far& x : sums) {
-            x = x * Far(64 * Real64(n_)) * far(scalar_traits<R>::epsilon());
+            x = x * Far(pass_limit_factor * Real64(n_)) * far(scalar_traits<R>::epsilon());
         }
         return sums;
     }
@@ -363,9 +363,10 @@ template <RealScalar R> void limits() {
         // a small ratio beside a large bound; the bound of one numerator by an integral that is
         // in none; the scale itself, but not its product with n and e.
         const int quarter = static_cast<int>(top) / 4,
-                  scale = static_cast<int>(
-                      (model->expected({})[0] / (Far(64 * 6) * far(scalar_traits<R>::epsilon())))
-                          .exponent());
+                  scale =
+                      static_cast<int>((model->expected({})[0] / (Far(pass_limit_factor * 6) *
+                                                                  far(scalar_traits<R>::epsilon())))
+                                           .exponent());
         for (const Scales& by :
              {Scales{.integrals = far_up, .levels = far_up, .singles = -20, .doubles = -9},
               Scales{.levels = far_up, .close = true},

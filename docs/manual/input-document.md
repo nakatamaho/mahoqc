@@ -80,7 +80,8 @@ read as `./--version`. For a line that cannot be written see [failed output](out
 | `ci` | object | only for CI | Required `method` and [CI controls](mahoqc-ci.md#input); rejected by other calculations |
 | `mp2` | object | no | `frozen_core` (default 0) and `memory_mib` (default 512); accepted by [`mahoqc-mp2`](mahoqc-mp2.md#input) and [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#input), and with `method.correlation` `"mp2"` by [`mahoqc-optimize`](mahoqc-optimize.md#input) and [`mahoqc-frequencies`](mahoqc-frequencies.md#input) |
 | `mp2_gradient` | object | no | `max_iterations` (default 200) and `density`; accepted by [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#input), as is `numerics.thresholds.mp2_response`, and with `method.correlation` `"mp2"`, without `density`, by `mahoqc-optimize` and `mahoqc-frequencies` |
-| `cc` | object | no | `model`, `formulation`, `frozen_core`, `max_iterations`, `diis_size` and `memory_mib`, all with defaults; only [`mahoqc-cc`](mahoqc-cc.md#input) accepts it, as it does `numerics.thresholds.cc_residual` and `cc_energy_change` |
+| `cc` | object | no | `model`, `formulation`, `frozen_core`, `max_iterations`, `diis_size` and `memory_mib`, all with defaults; accepted by [`mahoqc-cc`](mahoqc-cc.md#input) and [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#input), as are `numerics.thresholds.cc_residual` and `cc_energy_change` |
+| `cc_gradient` | object | no | `max_iterations` (default 200) and `density`; accepted only by [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#input), as are `numerics.thresholds.cc_multipliers` and `cc_response` |
 | `gausslet` | object | only for `mahoqc-gausslet-scf` | Basis, integrals, start and export of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md#input), which alone accepts it, as it does `numerics.thresholds.gausslet_residual`. Its lengths are in bohr |
 | `gausslet_mp2` | object | only for `mahoqc-gausslet-mp2` | Reference, functions, step and active space of [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md#input), which alone accepts it |
 | `gausslet_cc` | object | only for `mahoqc-gausslet-cc` | Active space, model, random vectors and solver of [`mahoqc-gausslet-cc`](mahoqc-gausslet-cc.md#input), which alone accepts it |
@@ -103,6 +104,7 @@ or refuses:
 | [`mahoqc-mp2`](mahoqc-mp2.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default), same final group for SCF and MP2 |
 | [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default), as for `mahoqc-mp2` |
 | [`mahoqc-cc`](mahoqc-cc.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default); the final group checks the amplitudes |
+| [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default), as for `mahoqc-cc`; the group also checks the multipliers and the gradient |
 | [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md) | **required**, RHF | **refused** | **refused** |
 | [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md) | **refused** | **refused** | **refused** |
 | [`mahoqc-gausslet-cc`](mahoqc-gausslet-cc.md) | **refused** | **refused** | **refused** |

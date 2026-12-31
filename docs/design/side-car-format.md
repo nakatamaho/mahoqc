@@ -78,11 +78,11 @@ the alpha indices before the beta ones. The definition of the element is
 symmetry or electron count are stored as zeros. With no tuple at all `shape` is
 `[0]` and the file is empty. A reader checks `L` against `packing`.
 
-`mahoqc-mp2-gradient` (M10, part D) writes the same layout, with the same index formula, for the
-[energy-derivative matrices](mp2-gradients.md#mp2-gradient-files) of the second-order energy. They are real symmetric but not the
+`mahoqc-mp2-gradient` (M10, part D) and `mahoqc-cc-gradient` (M11, part E) write the same layout, with the same index formula, for the
+[energy-derivative matrices](mp2-gradients.md#mp2-gradient-files) of the second-order energy and of [CCSD and CCSD(T)](cc-gradients.md#program). They are real symmetric but not the
 matrices of a state. A block with more indices of a spin than electrons of that spin can then be nonzero, so that a reader must not
 skip it, and for UHF orbital `p` stands for another function in each spin. The description of the file does
-not name the orbitals; `results.mp2_gradient.density.frame` does.
+not name the orbitals; `results.mp2_gradient.density.frame` or `results.cc_gradient.density.frame` does.
 
 ## Binary files
 
@@ -167,7 +167,7 @@ under the final name, from an earlier run, is replaced. This guarantee is
 per file, not per output document. A later failure does not roll back any
 completed rename; the resulting set may mix files from different runs. A module may
 delay the renames until its checks have passed, as for the
-[M8 density files](rdm.md#publication) and those of `mahoqc-mp2-gradient`, `mahoqc-gausslet-scf` and `mahoqc-gausslet-mp2`; once they start, the same rule applies. Clarified in implementation (M8 part E):
+[M8 density files](rdm.md#publication) and those of `mahoqc-mp2-gradient`, `mahoqc-cc-gradient`, `mahoqc-gausslet-scf` and `mahoqc-gausslet-mp2`; once they start, the same rule applies. Clarified in implementation (M8 part E):
 such a file is closed and its checksum is known before the delay, and its name counts as used until the
 file is published or discarded.
 
@@ -208,7 +208,7 @@ starting coefficient bytes unchanged under the normal side-car naming rules.
 
 In [M8](rdm.md#side-cars), always write density matrices of CI roots as
 side-cars, independent of the inline limit, and keep natural occupations inline.
-The same holds for the [density files](mp2-gradients.md#mp2-gradient-files) of `mahoqc-mp2-gradient` and for the
+The same holds for the [density files](mp2-gradients.md#mp2-gradient-files) of `mahoqc-mp2-gradient`, those of [`mahoqc-cc-gradient`](cc-gradients.md#program) and for the
 [arrays](gausslet-executable.md#format) of `mahoqc-gausslet-scf`. Its error records are in the preparation type of the integrals, binary64 for binary32;
 their description states it. The files of `mahoqc-gausslet-mp2` for the [active space](gausslet-mp2.md#implementation-c) are always side-cars too; its packed
 two-electron integrals are an array of one dimension, whose order the document states.

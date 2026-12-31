@@ -941,6 +941,7 @@ and `cc_energy_change` in addition, both of which must be positive. `GAUSSLET_CA
 `GAUSSLET_MP2_CAPABLE` selects `--gausslet-mp2`: the `gausslet_mp2` object and no threshold (G5). A sample with this section
 has one more file, `reference-input.json`, the input of `mahoqc-gausslet-scf` that makes its reference, with an inline geometry; the test
 `sample:<sample>:reference` reads it with `--gausslet`. `GAUSSLET_CC_CAPABLE` selects `--gausslet-cc`: the `gausslet_cc` object and no threshold (G6). Such a sample has this file and `space-input.json`, the input of `mahoqc-gausslet-mp2` for its active space, read by `sample:<sample>:space` with `--gausslet-mp2`. In every other sample these files are a problem.
+Since M11, part E, `CC_GRADIENT_CAPABLE` selects `--cc-gradient` (`cc`, `cc_gradient` and the four `cc_` thresholds of `mahoqc-cc-gradient`; `method.correlation` is refused).
 Since M10, part F, `MP2_GRADIENT_CAPABLE` selects `--mp2-gradient` (`mp2`, `mp2_gradient`; `method.correlation` is refused),
 `MP2_OPTIMIZE_CAPABLE` `--mp2-optimize` and `MP2_FREQUENCIES_CAPABLE` `--mp2-frequencies`: the same sections
 with `optimization` or `frequencies`, and `method.correlation` must be `"mp2"`. Each admits exactly the thresholds of its program, all positive.

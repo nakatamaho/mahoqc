@@ -100,12 +100,17 @@ template <RealScalar Real> struct TriplesDerivative {
     Index planned_bytes = 0, peak_bytes = 0;
 };
 
+// The factor of the limit below in every program, by decision of the owner of 2026-12-30: the
+// largest share of the limit that correct runs needed is then 2.0e-3
+// (docs/verification/cc-gradients.md, "Calibration of the checks").
+inline constexpr int pass_limit_factor = 1;
+
 // The contributions of the triples for amplitudes that need not solve anything, by one pass
 // over triples of holes and one over triples of particles.
 //
 // `memory_limit` bounds the bytes of this phase, t included, and `held_bytes`, what others
 // hold meanwhile. The two energies may differ by `limit_factor` times the scale of
-// docs/design/cc-gradients.md; every program gives 64.
+// docs/design/cc-gradients.md; every program gives `pass_limit_factor`.
 //
 // Errors, in this order: options out of range, shapes that do not fit, internal_error; a
 // denominator that is not below -3g, numerical_failure, with the text of
