@@ -1,6 +1,6 @@
 # Verification plan of G6: coupled cluster with gausslets
 
-2026-12-30, accepted by the owner on 2026-12-30; reviewed once by AI and [corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review). [Part A](#part-a-record) is implemented, [reviewed and corrected](#part-a-review). [Part B](#part-b-record) is implemented, [reviewed and corrected](#part-b-review). [Part C](#part-c-record) has its settings, programs and small cases, [reviewed and corrected](#part-c-review), and its long runs with their [results](#part-c-results); G6 is not [closed](#exit-criteria). [Formulation](../formulation/gausslet/gausslet-cc.md), [derivations](../derivations/gausslet/gausslet-cc.md), [design](../design/gausslet-cc.md), [notes with the pilot](../notes/gausslet/g6-gausslet-cc-notes.md). Pilot numbers are planning numbers and no evidence.
+2026-12-30, accepted by the owner on 2026-12-30; reviewed once by AI and [corrected](../notes/gausslet/g6-gausslet-cc-notes.md#review). [Part A](#part-a-record) is implemented, [reviewed and corrected](#part-a-review). [Part B](#part-b-record) is implemented, [reviewed and corrected](#part-b-review). [Part C](#part-c-record) has its settings, programs and small cases, [reviewed and corrected](#part-c-review), and its long runs with their [results](#part-c-results); G6 is [closed](#exit-criteria). [Formulation](../formulation/gausslet/gausslet-cc.md), [derivations](../derivations/gausslet/gausslet-cc.md), [design](../design/gausslet-cc.md), [notes with the pilot](../notes/gausslet/g6-gausslet-cc-notes.md). Pilot numbers are planning numbers and no evidence.
 
 *Not shown again:* operators, export and Hartree–Fock ([G2](gausslet-product.md) to [G4](gausslet-executable.md)); second-order energy, random signs, step and reference values $E^{(2)}_{\rm ref}$ ([G5](gausslet-mp2.md)); the equations and the solver of CCSD(T) ([M9](cc.md)).
 
@@ -548,7 +548,7 @@ Samples: `gausslet-he-cc`, `gausslet-lih-cc`, both in coarse bases.
 So the large miss of seed 1 comes together with an unusually small printed deviation. Seven runs of one system neither calibrate $\sigma_f$ nor test the second-order energy, which they share. *If every $\sigma_{\rm cc}$ at 0.28 were twice as large*, all judged rows would still be met: check 2 at most 0.0299 of 0.03, the virtual share at most 0.173 of 0.2, basis and box of He and H2 at most 0.149 of 0.4. The *estimated* row of Be, which is not judged, would be 0.4016, above 0.4.
 
 <a id="departures"></a>
-**Departures from the plan and the decisions**, for the owner to accept with the closure:
+**Departures from the plan and the decisions**, accepted by the owner on 2026-12-31:
 
 1. *`ci` was not used* as the planned check of CCSD for two electrons. In its place: the lowest eigenvalue on all pairs of sites in own programs ([part C](#part-c-record)), the dense program in spin orbitals, and the reviewer's diagonalization of the 900 products of orbitals of the helium example in the [manual](../manual/mahoqc-gausslet-cc.md), from its files: the same correlation energy within $1.1\times10^{-13}$ hartree.
 2. *Refusals without a test of the program*, because the step of `mahoqc-gausslet-mp2` finds an empty level below an occupied one before, so that there is no valid document to begin with: singles without a minimum, tested in the module (`special`); a length or a ratio that is not positive, not tested by a registered test, seen only by faults injected in the [review of part A](#part-a-review). The refusal of a lowering lost in its scatter, which comes before that of the ratio, is tested in module and program.
@@ -558,7 +558,7 @@ So the large miss of seed 1 comes together with an unusually small printed devia
 <a id="exit-criteria"></a>
 ## Exit criteria
 
-State of 2026-12-31. G6 is **not closed**.
+State of 2026-12-31. G6 is **closed**; the owner accepted it on 2026-12-31.
 
 | Criterion of the [ROADMAP](../../ROADMAP.md#exit-criteria) | For G6 | State |
 | --- | --- | --- |
@@ -567,13 +567,13 @@ State of 2026-12-31. G6 is **not closed**.
 | 3 | [design](../design/gausslet-cc.md) | met |
 | 4 | module and program in every scalar type on small sets | met, records of [A](#part-a-record) and [B](#part-b-record) |
 | 5 | records of A to C here; every share judged as met, failed, unresolved or, for the basis of Be and LiH, estimated | met: [45 rows met, 2 estimated](#part-c-results), none failed or unresolved, so no decision on a narrower claim is needed |
-| 6 | cases of `regressions/G000006/` and of every earlier milestone | its own cases passed in [part B](#part-b-review); **open:** all together, in the CI |
+| 6 | cases of `regressions/G000006/` and of every earlier milestone | met: its own cases passed in [part B](#part-b-review), all cases together in the CI |
 | 7 | [derivation map](../provenance/derivation-map.md) | met |
-| 8 | page of the program, whole manual read against the code | page complete with the measured errors; the whole manual read and its examples run in the [exit review](#exit-review); **open:** the state of G6 on the pages, at the closure |
-| *Also* | CI for each part | that of part A found an [error](#part-a-review), corrected in part B; **open:** parts B and C |
-| | long checks at the closure | **open** |
-| | exit review | [done](#exit-review), corrected; its [departures](#departures) wait for the owner |
-| | acceptance by the owner | **open** |
+| 8 | page of the program, whole manual read against the code | met: page complete with the measured errors; the whole manual read and its examples run in the [exit review](#exit-review) |
+| *Also* | CI for each part | met: that of part A found an [error](#part-a-review), corrected in part B; with parts B and C, commit `9a0386c`, `checks` 1232 of 1232, `full` 1558 of 1558 and `full-release` 1793 of 1793 |
+| | long checks at the closure | met: same commit, `long` 196 of 196 and `long-mpfr` 115 of 115, started by hand; locally the 55 long tests of the modules and programs of G5 and G6 in binary128 and MPFR, on the merge with M11 part E |
+| | exit review | [done](#exit-review), corrected; its [departures](#departures) accepted by the owner |
+| | acceptance by the owner | parts A to C and G6 as a whole on 2026-12-31 |
 
 <a id="published"></a>
 *Statement for criterion 1.* Until 2026-12-31 no published value was supplied: no limit of the CCSD correlation energy for Be or LiH, and no exact energy for He or H2 ([papers wished for](../notes/gausslet/g6-gausslet-cc-notes.md#papers)). None was consulted or compared. The references are those of the two own programs; the sources that G6 does use are in the [bibliography](../references/bibliography.md).

@@ -172,7 +172,7 @@ and [G0 gates](docs/verification/gausslet.md#parts).
 | G3 | Gausslet RHF | Identity metric, Coulomb and exchange from two-index interaction; compare He, H2, LiH and Be with Gaussian HF and published limits; neutral H as a one-electron and occupied-spin J−K control, not paired RHF (owner decision 2026-12-21) | Done |
 | G4 | Executable and interchange | Manual and export of one-body and interaction matrices, nuclear repulsion and orbitals for later coupled cluster after M9 | Done |
 | G5 | Gausslet MP2 | Closed-shell second-order energy with the two-index interaction in the whole basis, without a list of all virtual orbitals; active space of natural orbitals for G6; error by shares for He, H2, Be and LiH | Done |
-| G6 | Gausslet coupled cluster | Closed-shell CCSD of an active space by the module `cc`, with the part outside from the CCSD residual in the whole gausslet basis; compared with exact energies for He and H2, basis error only estimated for Be and LiH; triples in the active space only | In progress |
+| G6 | Gausslet coupled cluster | Closed-shell CCSD of an active space by the module `cc`, with the part outside from the CCSD residual in the whole gausslet basis; compared with exact energies for He and H2, basis error only estimated for Be and LiH; triples in the active space only | Done |
 | – | Optional later item, former G5, without a number | Hybrid gausslet/Gaussian or nested basis | Not started |
 
 G0 is library-only. By the
@@ -206,6 +206,7 @@ an optional later item and gets a number when it starts. G5 started the same day
 The owner accepted G5 on 2026-12-30 ([exit criteria](docs/verification/gausslet-mp2.md#exit-criteria)).
 G6 started the same day with its [documents](docs/notes/gausslet/g6-gausslet-cc-notes.md) and
 [plan of parts](docs/verification/gausslet-cc.md#parts), which the owner accepted.
+The owner accepted G6 on 2026-12-31 ([exit criteria](docs/verification/gausslet-cc.md#exit-criteria)).
 
 <a id="exit-criteria"></a>
 ## Exit criteria for every milestone

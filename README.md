@@ -37,8 +37,8 @@ Every executable prints its version with `--version`. The order of work is defin
 milestone started and finished.
 
 The `gausslet` branch carries the separate [Gausslet line](ROADMAP.md#gausslet-line), starting
-with G0, the uniform one-dimensional basis library. G0 to G5 are complete:
-[`mahoqc-gausslet-scf`](docs/manual/mahoqc-gausslet-scf.md) solves closed-shell Hartree–Fock in such a basis. [`mahoqc-gausslet-mp2`](docs/manual/mahoqc-gausslet-mp2.md) computes second-order energies in it, with [errors measured](docs/manual/mahoqc-gausslet-mp2.md#measured-errors) for He, H2, Be and LiH only. [`mahoqc-gausslet-cc`](docs/manual/mahoqc-gausslet-cc.md) (G6, in progress) adds closed-shell coupled cluster, a one-step estimate for the whole basis from CCSD of an active space, with [errors measured or estimated](docs/manual/mahoqc-gausslet-cc.md#measured-errors) for the same four only; for Be and LiH the distance from the limit of a complete basis is only estimated.
+with G0, the uniform one-dimensional basis library. G0 to G6 are complete:
+[`mahoqc-gausslet-scf`](docs/manual/mahoqc-gausslet-scf.md) solves closed-shell Hartree–Fock in such a basis. [`mahoqc-gausslet-mp2`](docs/manual/mahoqc-gausslet-mp2.md) computes second-order energies in it, with [errors measured](docs/manual/mahoqc-gausslet-mp2.md#measured-errors) for He, H2, Be and LiH only. [`mahoqc-gausslet-cc`](docs/manual/mahoqc-gausslet-cc.md) adds closed-shell coupled cluster, a one-step estimate for the whole basis from CCSD of an active space, with [errors measured or estimated](docs/manual/mahoqc-gausslet-cc.md#measured-errors) for the same four only; for Be and LiH the distance from the limit of a complete basis is only estimated.
 
 ## Design in brief
 
