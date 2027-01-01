@@ -5,10 +5,13 @@ Layout (samples/README.md and docs/design/regression-harness.md, "Samples"):
   <root>/README.md
   <root>/M<6-digit milestone>/README.md (optional)
   <root>/M<6-digit milestone>/<sample>/input.json, README.md, and the XYZ
-      file the input refers to, if any
+      file the input refers to, if any; and reference-input.json for a sample
+      of mahoqc-gausslet-mp2, the input of mahoqc-gausslet-scf for its reference;
+      a sample of mahoqc-gausslet-cc has this and space-input.json, the input of
+      mahoqc-gausslet-mp2 for its active space
 
 A sample belongs to the milestone whose directory holds it; milestone M0 is
-the directory M000000. A sample is self-contained: its geometry is inline or
+the directory M000000, milestone G4 of the gausslet line G000004. A sample is self-contained: its geometry is inline or
 an XYZ file in the sample directory, so that the directory can be copied on
 its own. A sample carries no reference values. A sample name is lower case
 words of letters and digits joined by hyphens, and is unique across all
@@ -33,6 +36,11 @@ from .documents import (MILESTONE_DIRECTORY, check_xyz, is_ignored, load, output
                         symlink_problem)
 
 SAMPLE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+
+REFERENCE_INPUT = "reference-input.json"
+
+# The further inputs of a sample by the section of its input, in the order of their runs.
+FURTHER_INPUTS = {"gausslet_mp2": (REFERENCE_INPUT,), "gausslet_cc": (REFERENCE_INPUT, "space-input.json")}
 
 # The files of a case that hold or describe reference values; none of them
 # belongs in a sample.
@@ -67,7 +75,7 @@ def sample_directories(root: Path) -> tuple[list[Path], list[str]]:
             continue
         if MILESTONE_DIRECTORY.fullmatch(name) is None or not path.is_dir():
             problems.append(f"{path}: unexpected entry in the samples directory; only README.md and milestone "
-                            f"directories M<6-digit milestone> such as M000000 belong there")
+                            f"directories M<6-digit milestone> such as M000000, or G in place of M, belong there")
             continue
         for entry in sorted(path.iterdir()):
             if is_ignored(entry.name):
@@ -107,6 +115,7 @@ def check_sample(directory: Path) -> list[str]:
     elif not readme.read_bytes().strip():
         problems.append(f"{readme}: the README.md of a sample is empty")
     geometry_file = None
+    inputs = ["input.json"]
     if input_path.is_symlink():
         problems.append(symlink_problem(input_path, "samples"))
     elif not input_path.is_file():
@@ -119,15 +128,20 @@ def check_sample(directory: Path) -> list[str]:
                 problems.append(f'{input_path}: historical SCF requires explicit symmetry off')
             geometry_file, input_problems = _check_input(document, directory, str(input_path))
             problems += input_problems
+            for section, names in FURTHER_INPUTS.items():
+                if section in document:
+                    inputs += names
+                    for name in names:
+                        problems += _check_further_input(directory, name, section.replace("_", "-"))
     for path in sorted(directory.iterdir()):
         name = path.name
         if is_ignored(name):
             continue
         if path.is_symlink():
-            if name not in ("input.json", "README.md") and name != geometry_file:
+            if name not in (*inputs, "README.md") and name != geometry_file:
                 problems.append(symlink_problem(path, "samples"))
             continue
-        if name in ("input.json", "README.md") or (geometry_file is not None and name == geometry_file):
+        if name in (*inputs, "README.md") or (geometry_file is not None and name == geometry_file):
             continue
         if REFERENCE_FILES.fullmatch(name):
             problems.append(f"{path}: a sample carries no reference values; reference results belong to a "
@@ -136,6 +150,17 @@ def check_sample(directory: Path) -> list[str]:
             problems.append(f"{path}: unexpected file in a sample directory; it holds input.json, README.md, "
                             f"and the XYZ file the input refers to")
     return problems
+
+
+def _check_further_input(directory: Path, name: str, program: str) -> list[str]:
+    """The input of a program that runs before that of the sample; its geometry is inline."""
+    path = directory / name
+    if path.is_symlink():
+        return [symlink_problem(path, "samples")]
+    if not path.is_file():
+        return [f"{directory}: a sample of mahoqc-{program} has a {name}"]
+    document, problems = load(path, "mahoqc-input")
+    return problems or _check_input(document, directory, str(path))[1]
 
 
 def _check_input(document: object, directory: Path, where: str) -> tuple[str | None, list[str]]:

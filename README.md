@@ -36,6 +36,10 @@ Every executable prints its version with `--version`. The order of work is defin
 [`ROADMAP.md`](ROADMAP.md), and [`HISTORY.md`](HISTORY.md) records when each
 milestone started and finished.
 
+The `gausslet` branch carries the separate [Gausslet line](ROADMAP.md#gausslet-line), starting
+with G0, the uniform one-dimensional basis library. G0 to G6 are complete:
+[`mahoqc-gausslet-scf`](docs/manual/mahoqc-gausslet-scf.md) solves closed-shell Hartree–Fock in such a basis. [`mahoqc-gausslet-mp2`](docs/manual/mahoqc-gausslet-mp2.md) computes second-order energies in it, with [errors measured](docs/manual/mahoqc-gausslet-mp2.md#measured-errors) for He, H2, Be and LiH only. [`mahoqc-gausslet-cc`](docs/manual/mahoqc-gausslet-cc.md) adds closed-shell coupled cluster, a one-step estimate for the whole basis from CCSD of an active space, with [errors measured or estimated](docs/manual/mahoqc-gausslet-cc.md#measured-errors) for the same four only; for Be and LiH the distance from the limit of a complete basis is only estimated.
+
 ## Design in brief
 
 - The scalar type is a template parameter, from binary32 to multiple precision.
@@ -112,8 +116,12 @@ and Ubuntu); they do not skip if it is missing. Select an interpreter with
 both packages at configure time, for example
 `-DPython3_EXECUTABLE=/usr/bin/python3`, as CI does. The test-value generators
 under `tools/reference/` need mpmath, and the large binary32 series of
-`system-test-values.py --large-header` also numpy; they are run by hand, and
-their output is checked in.
+`system-test-values.py --large-header` and the measurements of second-order
+energies and of coupled cluster with gausslets (`measure-gausslet-mp2.py`,
+`measure-gausslet-cc.py`) also numpy; they are run by hand, and
+their output is checked in. Two registered tests of G5 and two of G6 use numpy
+(`python3-numpy`) as well; without it three of them are reported as skipped and one
+compares with a recorded value.
 
 This builds the `binary32` and `binary64` scalar types. A milestone is verified
 in the full configuration, which also builds `binary128` and `mpfr`

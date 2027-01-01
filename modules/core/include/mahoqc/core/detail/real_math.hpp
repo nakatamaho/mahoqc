@@ -8,7 +8,13 @@
 // Accuracy: for binary32, binary64, and binary128 the elementary functions are
 // those of the C library and are not correctly rounded. For mpfr they are
 // correctly rounded. abs, sqrt, fma, floor, and ceil are exact or correctly
-// rounded for every type.
+// rounded for every type. asinh is defined for every real argument and is odd:
+// it keeps the sign of a zero and of an infinity, a NaN gives a NaN, and a
+// finite argument, however large or small, gives a finite result with the
+// accuracy stated above and no further guarantee. expm1 and log1p have the same
+// accuracy, also near zero; they keep the sign of a zero, and a NaN gives a NaN.
+// expm1 is -1 at minus infinity and overflows to infinity. log1p is minus
+// infinity at -1 and a NaN below -1.
 
 #include "mahoqc/core/error.hpp"
 #include "mahoqc/core/numerical_context.hpp"
@@ -52,7 +58,10 @@ MAHOQC_DETAIL_TERNARY(fma, Binary32, std::fma)
 MAHOQC_DETAIL_UNARY(floor, Binary32, std::floor)
 MAHOQC_DETAIL_UNARY(ceil, Binary32, std::ceil)
 MAHOQC_DETAIL_UNARY(exp, Binary32, std::exp)
+MAHOQC_DETAIL_UNARY(expm1, Binary32, std::expm1)
 MAHOQC_DETAIL_UNARY(log, Binary32, std::log)
+MAHOQC_DETAIL_UNARY(log1p, Binary32, std::log1p)
+MAHOQC_DETAIL_UNARY(asinh, Binary32, std::asinh)
 MAHOQC_DETAIL_UNARY(sin, Binary32, std::sin)
 MAHOQC_DETAIL_UNARY(cos, Binary32, std::cos)
 MAHOQC_DETAIL_BINARY(atan2, Binary32, std::atan2)
@@ -67,7 +76,10 @@ MAHOQC_DETAIL_TERNARY(fma, Binary64, std::fma)
 MAHOQC_DETAIL_UNARY(floor, Binary64, std::floor)
 MAHOQC_DETAIL_UNARY(ceil, Binary64, std::ceil)
 MAHOQC_DETAIL_UNARY(exp, Binary64, std::exp)
+MAHOQC_DETAIL_UNARY(expm1, Binary64, std::expm1)
 MAHOQC_DETAIL_UNARY(log, Binary64, std::log)
+MAHOQC_DETAIL_UNARY(log1p, Binary64, std::log1p)
+MAHOQC_DETAIL_UNARY(asinh, Binary64, std::asinh)
 MAHOQC_DETAIL_UNARY(sin, Binary64, std::sin)
 MAHOQC_DETAIL_UNARY(cos, Binary64, std::cos)
 MAHOQC_DETAIL_BINARY(atan2, Binary64, std::atan2)
@@ -83,7 +95,10 @@ MAHOQC_DETAIL_TERNARY(fma, Binary128, ::fmaf128)
 MAHOQC_DETAIL_UNARY(floor, Binary128, ::floorf128)
 MAHOQC_DETAIL_UNARY(ceil, Binary128, ::ceilf128)
 MAHOQC_DETAIL_UNARY(exp, Binary128, ::expf128)
+MAHOQC_DETAIL_UNARY(expm1, Binary128, ::expm1f128)
 MAHOQC_DETAIL_UNARY(log, Binary128, ::logf128)
+MAHOQC_DETAIL_UNARY(log1p, Binary128, ::log1pf128)
+MAHOQC_DETAIL_UNARY(asinh, Binary128, ::asinhf128)
 MAHOQC_DETAIL_UNARY(sin, Binary128, ::sinf128)
 MAHOQC_DETAIL_UNARY(cos, Binary128, ::cosf128)
 MAHOQC_DETAIL_BINARY(atan2, Binary128, ::atan2f128)
@@ -101,7 +116,10 @@ MAHOQC_DETAIL_TERNARY(fma, MultiPrecision, mpfrxx::fma)
 MAHOQC_DETAIL_UNARY(floor, MultiPrecision, mpfrxx::floor)
 MAHOQC_DETAIL_UNARY(ceil, MultiPrecision, mpfrxx::ceil)
 MAHOQC_DETAIL_UNARY(exp, MultiPrecision, mpfrxx::exp)
+MAHOQC_DETAIL_UNARY(expm1, MultiPrecision, mpfrxx::expm1)
 MAHOQC_DETAIL_UNARY(log, MultiPrecision, mpfrxx::log)
+MAHOQC_DETAIL_UNARY(log1p, MultiPrecision, mpfrxx::log1p)
+MAHOQC_DETAIL_UNARY(asinh, MultiPrecision, mpfrxx::asinh)
 MAHOQC_DETAIL_UNARY(sin, MultiPrecision, mpfrxx::sin)
 MAHOQC_DETAIL_UNARY(cos, MultiPrecision, mpfrxx::cos)
 MAHOQC_DETAIL_BINARY(atan2, MultiPrecision, mpfrxx::atan2)

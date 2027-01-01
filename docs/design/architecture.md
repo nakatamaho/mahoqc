@@ -19,6 +19,7 @@ threads, and error reporting are specified in
 | 0 | `linalg` | Dense matrix and tensor containers, BLAS/LAPACK dispatch |
 | 0 | `io` | JSON input and output, binary side-car files, schema versions |
 | 1 | `system` | Elements, geometry, charge and multiplicity, nuclear repulsion, rigid-motion (translation and rotation) vectors (M5, owner decision of 2026-12-13) and their orthonormalization (M5, judge decision of 2026-12-13) |
+| 1 | [`gausslet`](gausslet-integrals.md) | One-dimensional gausslets: line, coordinate map, mapped basis, its integrals and the Gaussian sum for the Coulomb kernel (G0, G1) |
 | 1 | `basis` | Slater-type and Gaussian-type basis functions |
 | 2 | `integrals` | One- and two-electron integrals |
 | 2 | [`symmetry`](symmetry.md) | Molecular point groups, geometry projection, representations and adapted AOs |
@@ -26,7 +27,9 @@ threads, and error reporting are specified in
 | 2 | [`optimization`](gradients.md#modules) | Method-independent Cartesian trust-region BFGS geometry optimization behind its own energy-and-gradient provider interface (M5, owner decision of 2026-12-13) |
 | 2 | [`frequencies`](gradients.md#modules) | Method-independent finite-difference Hessian of gradients, mass weighting, projection and harmonic analysis behind its own gradient provider interface, which also returns the energy (M5, owner decision of 2026-12-13; energy required by judge decision of 2026-12-13) |
 | 2 | [`rdm`](rdm.md) | Packed reduced density matrices of orders 1 to 4, contraction, expectation values and N-representability conditions, independent of the method that produces them (M8 part A, reviewed and judged on 2026-12-23) |
+| 2 | [`gausslet_product`](gausslet-product.md) | Product basis of mapped gausslets, factored one-body operator and two-index interaction (G2, owner decision of 2026-12-26; part A, plan and one-body operator, and part B, interaction, implemented; part C, the error of the diagonal rule, is test code; part D, content of the export and rebuild, implemented) |
 | 3 | [`scf_gradient`](gradients.md) | Hartree–Fock nuclear gradients and the Hartree–Fock adapters to the provider interfaces of `optimization` and `frequencies` (M5); the [contraction of correlation weights](mp2-gradients.md#contraction) with the derivative integrals (M10, part C); an [evaluator with a method](mp2-gradients.md#path-evaluator) for paths (part E) |
+| 3 | [`gausslet_scf`](gausslet-rhf.md) | Closed-shell Hartree–Fock in the product basis of gausslets by factored actions (G3, owner decision of 2026-12-28; part A, Fock action and energy of a determinant, and part B, the solver, implemented) |
 | 3 | `nddo` | NDDO semi-empirical Hamiltonians |
 | 3 | `dispersion` | Dispersion and related empirical corrections |
 | 3 | `xtb` | Extended tight-binding Hamiltonians |
@@ -35,10 +38,21 @@ threads, and error reporting are specified in
 | 4 | [`ci`](ci.md) | Determinant configuration interaction: strings, determinant spaces, spin, Hamiltonian action and roots (M7, owner decision on the review of 2026-12-19) |
 | 4 | [`cc`](cc.md) | CCSD and CCSD(T) for RHF, UHF and ROHF references behind a contraction interface (M9; parts A to E, the module, part F, `mahoqc-cc`, and part G, regressions, samples and comparisons, implemented, reviewed and judged; closed on 2026-12-26) |
 | 4 | [`response_gradient`](mp2-gradients.md#response) | Orbital response, relaxed and energy-weighted density of a correlation energy, independent of the method, for RHF, UHF and ROHF (M10, parts B and B2, implemented); the weights that [`scf_gradient`](mp2-gradients.md#contraction) contracts |
+| 4 | [`gausslet_mp2`](gausslet-mp2.md) | Closed-shell second-order energy in the product basis of gausslets (G5, owner decision of 2026-12-30; part A, virtual space, energy in it and cuts to natural orbitals, part B, step in the whole basis and arrays of the active space, and part C, the program, implemented) |
+| 4 | [`gausslet_cc`](gausslet-cc.md) | Closed-shell coupled cluster in the product basis of gausslets (G6, owner decision of 2026-12-30; part A, CCSD of an active space by `cc`, its residual in the whole basis, the ratio to the second-order step and the singles outside, and part B, the program, implemented) |
 | 4 | `periodic` | Periodic boundary conditions |
 | 4 | `relativistic` | Relativistic Hamiltonians |
 
 A module is created when its milestone starts, not before.
+
+`mahoqc-gausslet-scf` is the executable of `gausslet_scf`. It also exports the
+result of `gausslet_product`, which has none of its own; writer and reader of
+that format are in `apps/common` ([`gausslet-executable.md`](gausslet-executable.md#files)).
+`mahoqc-gausslet-mp2` is the executable of `gausslet_mp2`. It takes the output
+document and the export of the first program as its input ([`gausslet-mp2.md`](gausslet-mp2.md#reference)).
+`mahoqc-gausslet-cc` is the executable of `gausslet_cc`. It takes the output
+document of the second program with its active space, and through it that of the
+first one ([`gausslet-cc.md`](gausslet-cc.md#program)).
 
 The executable `mahoqc-optimize` drives `optimization` and
 `mahoqc-frequencies` drives `frequencies`, each with an adapter of a method
@@ -67,7 +81,7 @@ Gram–Schmidt) use plain arrays and keep this so (judge decision of
 `core`, `linalg`, and `system`, and not on each other (owner decision of
 2026-12-13); in layer 3, `scf_gradient` depends on `core`, `linalg`,
 `system`, `basis`, `integrals`, `symmetry`, `scf`, `optimization`, and
-`frequencies`, for whose provider interfaces it supplies adapters ([`gradients.md`](gradients.md#modules)); in layer 4, `ci` depends on `core`, `linalg`, `scf`, `symmetry` and `posthf` ([`ci.md`](ci.md)), of which M7 part A links only `core` and `linalg`. In M8 `rdm` in layer 2 depends only on `core` and `linalg` (part A), and `ci` depends on `rdm` (part B), never the reverse ([`rdm.md`](rdm.md#modules-and-dependencies)). In M9 `cc` in layer 4 may depend on `core`, `linalg`, `scf`, `symmetry` and `posthf`, of which part A links only `core` and `linalg` and part B also `scf` and `posthf`, and not on `ci` ([`cc.md`](cc.md#modules)); since M11 part E it also depends on `rdm`, for the container of its [density matrices](cc-gradients.md#order-two). In M10 `response_gradient` in layer 4 depends on `core`, `linalg`, `scf` and `symmetry` alone and on no module of a correlation method ([`mp2-gradients.md`](mp2-gradients.md#response-interfaces)); a test reads its includes and links. The rule is enforced by the CMake target graph: a module links only
+`frequencies`, for whose provider interfaces it supplies adapters ([`gradients.md`](gradients.md#modules)); in layer 4, `ci` depends on `core`, `linalg`, `scf`, `symmetry` and `posthf` ([`ci.md`](ci.md)), of which M7 part A links only `core` and `linalg`. In M8 `rdm` in layer 2 depends only on `core` and `linalg` (part A), and `ci` depends on `rdm` (part B), never the reverse ([`rdm.md`](rdm.md#modules-and-dependencies)). In M9 `cc` in layer 4 may depend on `core`, `linalg`, `scf`, `symmetry` and `posthf`, of which part A links only `core` and `linalg` and part B also `scf` and `posthf`, and not on `ci` ([`cc.md`](cc.md#modules)); since M11 part E it also depends on `rdm`, for the container of its [density matrices](cc-gradients.md#order-two). `gausslet` in layer 1 depends on `core` and `linalg`; `gausslet_product` in layer 2 on `core`, `linalg`, `system` and `gausslet` ([`gausslet-product.md`](gausslet-product.md#module-and-layering)); `gausslet_scf` in layer 3 on `core`, `linalg`, `system`, `gausslet`, `gausslet_product` and `scf` ([`gausslet-rhf.md`](gausslet-rhf.md#module)); `gausslet_mp2` in layer 4 on `core`, `linalg`, `system`, `basis`, `gausslet`, `gausslet_product` and `gausslet_scf`, not on `integrals`, `posthf` or `cc` ([`gausslet-mp2.md`](gausslet-mp2.md#module)); `gausslet_cc` in layer 4 on `core`, `linalg`, `cc`, `gausslet`, `gausslet_product`, `gausslet_scf` and `gausslet_mp2` ([`gausslet-cc.md`](gausslet-cc.md#module)). In M10 `response_gradient` in layer 4 depends on `core`, `linalg`, `scf` and `symmetry` alone and on no module of a correlation method ([`mp2-gradients.md`](mp2-gradients.md#response-interfaces)); a test reads its includes and links. The rule is enforced by the CMake target graph: a module links only
 the targets it is allowed to use, and its public headers include only those
 modules' public headers.
 

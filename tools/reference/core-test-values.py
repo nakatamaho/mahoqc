@@ -36,8 +36,25 @@ def decimal_of_fraction(value: Fraction) -> str:
     return f"{digits[0]}.{digits[1:]}e{exponent}"
 
 
+# Arguments of the inverse hyperbolic sine as (n, k), meaning n * 2**k. They are exact in every real
+# type. The small ones lose digits in a formula through the logarithm of a sum near one; the square
+# of the largest overflows in binary32.
+ASINH_ARGUMENTS = [(1, -100), (3, -60), (5, -30), (7, -14), (9, -7), (1, -1), (7, -2), (5, -1),
+                   (11, 3), (13, 20), (3, 60), (5, 100)]
+
+# Arguments of exp(x) - 1 and log(1 + x) in the same form, at both signs. The small ones lose digits
+# in the plain difference. exp(80) is finite in binary32 and exp(-80) still counts in binary128; the
+# last arguments of log(1 + x) are close to -1 and large.
+EXPM1_ARGUMENTS = [(1, -100), (-1, -100), (3, -60), (-3, -60), (5, -30), (-5, -30), (9, -7), (-9, -7),
+                   (1, -1), (-1, -1), (7, -2), (-7, -2), (5, 1), (-5, 1), (5, 4), (-5, 4)]
+LOG1P_ARGUMENTS = [(1, -100), (-1, -100), (3, -60), (-3, -60), (5, -30), (-5, -30), (9, -7), (-9, -7),
+                   (1, -1), (-1, -1), (7, -2), (-3, -2), (-127, -7), (-1048575, -20), (11, 3),
+                   (13, 20), (3, 60), (5, 100)]
+
+
 def reference_values() -> dict[str, list[str]]:
-    """Name -> values. Function values are at the arguments 1/2, 7/4, 5/2."""
+    """Name -> values. Function values are at the arguments 1/2, 7/4, 5/2, those of the inverse
+    hyperbolic sine, of exp(x) - 1 and of log(1 + x) at their own lists."""
     mpmath.mp.prec = 400
     arguments = [mpmath.mpf(1) / 2, mpmath.mpf(7) / 4, mpmath.mpf(5) / 2]
     functions = {
@@ -54,6 +71,18 @@ def reference_values() -> dict[str, list[str]]:
         name: [mpmath.nstr(function(argument), DIGITS, strip_zeros=False) for argument in arguments]
         for name, function in functions.items()
     }
+    values["asinh"] = [
+        mpmath.nstr(mpmath.asinh(mpmath.ldexp(n, k)), DIGITS, strip_zeros=False)
+        for n, k in ASINH_ARGUMENTS
+    ]
+    values["expm1"] = [
+        mpmath.nstr(mpmath.expm1(mpmath.ldexp(n, k)), DIGITS, strip_zeros=False)
+        for n, k in EXPM1_ARGUMENTS
+    ]
+    values["log1p"] = [
+        mpmath.nstr(mpmath.log1p(mpmath.ldexp(n, k)), DIGITS, strip_zeros=False)
+        for n, k in LOG1P_ARGUMENTS
+    ]
     values["pi"] = [mpmath.nstr(mpmath.pi, DIGITS, strip_zeros=False)]
 
     bohr_radius = Fraction("5.29177210544e-11")
@@ -99,7 +128,17 @@ namespace mahoqc::test::reference {
 // denominator.
 inline constexpr std::array<std::array<int, 2>, 3> arguments{{{1, 2}, {7, 4}, {5, 2}}};
 
-"""
+""" + "".join(
+    f"// The arguments of {name} as n and k, meaning n * 2^k.\n"
+    f"inline constexpr std::array<std::array<int, 2>, {len(arguments)}> {name}_arguments{{{{\n"
+    + "".join(f"    {{{n}, {k}}},\n" for n, k in arguments)
+    + "}};\n\n"
+    for name, arguments in (
+        ("asinh", ASINH_ARGUMENTS),
+        ("expm1", EXPM1_ARGUMENTS),
+        ("log1p", LOG1P_ARGUMENTS),
+    )
+)
 
 
 def main() -> None:

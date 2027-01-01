@@ -24,6 +24,129 @@ The following entries record only identifiers checked against publisher or
 authoritative bibliographic records. Misprints found in the sources are in
 [`misprints.md`](misprints.md).
 
+<a id="white-2017"></a>
+### White — Hybrid grid/basis set discretizations of the Schrödinger equation
+
+Steven R. White, *The Journal of Chemical Physics* **147**, 244102 (2017).
+DOI [10.1063/1.5007066](https://doi.org/10.1063/1.5007066), checked against
+p. 244102-1. G0: Gaussian translates, wavelet labels, orthogonalization
+and the motivation for integral diagonal approximations, Secs. III–VI,
+Eqs. (3)–(25). G2: the diagonal rule, Eqs. (23), (24).
+
+<a id="evenbly-white-2018"></a>
+### Evenbly and White — Representation and design of wavelets using unitary circuits
+
+Glen Evenbly and Steven R. White, *Physical Review A* **97**, 052314 (2018).
+DOI [10.1103/PhysRevA.97.052314](https://doi.org/10.1103/PhysRevA.97.052314),
+checked against p. 052314-1. G0: ternary reflection symmetry and moment
+conditions, Sec. IV A, Eqs. (1), (38)–(48) and Fig. 5.
+
+<a id="white-stoudenmire-2019"></a>
+### White and Stoudenmire — Multisliced gausslet basis sets for electronic structure
+
+Steven R. White and E. Miles Stoudenmire, *Physical Review B* **99**,
+081110(R) (2019). DOI [10.1103/PhysRevB.99.081110](https://doi.org/10.1103/PhysRevB.99.081110),
+checked against the published first page. Gausslet line notes: mapped sites
+and three-dimensional products.
+
+<a id="qiu-white-2021"></a>
+### Qiu and White — Hybrid gausslet/Gaussian basis sets
+
+Yiheng Qiu and Steven R. White, *The Journal of Chemical Physics* **155**,
+184107 (2021). DOI [10.1063/5.0068887](https://doi.org/10.1063/5.0068887), checked against
+Crossref and the title sheet. Drafted from arXiv:2103.02734v1; the published version
+was read for G1 on 2026-12-26, and the numbers are its own. G1:
+logarithmic map, p. 184107-3, Eq. (3) and the text after it.
+
+<a id="white-lindsey-2023"></a>
+### White and Lindsey — Nested gausslet basis sets
+
+Steven R. White and Michael J. Lindsey, *The Journal of Chemical Physics* **159**,
+234112 (2023). DOI [10.1063/5.0180092](https://doi.org/10.1063/5.0180092), checked against
+Crossref and the title sheet. Drafted from arXiv:2309.10704v1; the published version
+was read for G1 on 2026-12-26, and the numbers are its own. G1: map,
+Eq. (A1) and the text after it; Gaussian sum, Eqs. (B1)–(B3); Sec. V, an evaluation of
+integrals that is not used; pp. 234112-7 to 10, sizes of nested bases, comparison only.
+
+<a id="white-2026"></a>
+### White — Reference-density Hartree screening for gausslet Hamiltonians
+
+Steven R. White, *The Journal of Chemical Physics* **165**, 234101 (2026).
+DOI [10.1063/5.0360287](https://doi.org/10.1063/5.0360287), checked against
+Crossref and the title sheet. Drafted from arXiv:2609.01459v1; the published version
+was read for G1 on 2026-12-26, and the numbers are its own. G1:
+error of the diagonal rule, pp. 234101-2 to 3 and Table IV; screening by a reference
+density, Eqs. (1)–(3), a later option. G2: self-interaction and
+diagonal interaction, Eqs. (4)–(6), and the errors of Table I.
+
+<a id="yanai-2004"></a>
+### Yanai, Fann, Gan, Harrison, and Beylkin — Multiresolution quantum chemistry in multiwavelet bases: Hartree–Fock exchange
+
+Takeshi Yanai, George I. Fann, Zhenting Gan, Robert J. Harrison, and Gregory Beylkin, *The Journal of Chemical Physics*
+**121** (14), 6680–6688 (2004). DOI [10.1063/1.1790931](https://doi.org/10.1063/1.1790931), checked against
+Crossref and the title page on 2027-01-01. Published Hartree–Fock energies of small molecules and benzene, for comparison
+only; the description of the program was not used. Misprints: [entries](misprints.md#yanai2004).
+
+<a id="cinal-2020"></a>
+### Cinal — Highly accurate numerical solution of Hartree–Fock equation with pseudospectral method for closed-shell atoms
+
+M. Cinal, *Journal of Mathematical Chemistry* **58**, 1571–1600 (2020).
+DOI [10.1007/s10910-020-01144-z](https://doi.org/10.1007/s10910-020-01144-z), checked against
+Crossref and the title page, which prints it. G3: Table 3, energies of He and Be, comparison only.
+
+<a id="ivanov-1998"></a>
+### Ivanov — Hartree–Fock calculation of the 1s²2s² state of the Be atom in external magnetic fields from γ = 0 up to γ = 1000
+
+M. V. Ivanov, *Physics Letters A* **239**, 72–80 (1998).
+DOI [10.1016/S0375-9601(97)00937-7](https://doi.org/10.1016/S0375-9601(97)00937-7), checked against
+Crossref; authors, title and journal against the title page. G3: Table 1, p. 74, and p. 79, energies of Be, comparison only.
+
+<a id="mitin-2000"></a>
+### Mitin — Exact solution of the Hartree–Fock equation for the H2 molecule in the linear-combination-of-atomic-orbitals approximation
+
+Alexander V. Mitin, *Physical Review A* **62**, 010501 (2000).
+DOI [10.1103/PhysRevA.62.010501](https://doi.org/10.1103/PhysRevA.62.010501), checked against
+Crossref; author, title and journal against the title page. G3: pp. 010501-3 and 010501-4, energies of H2, comparison only.
+
+<a id="laaksonen-1983"></a>
+### Laaksonen, Pyykkö, and Sundholm — Two-dimensional fully numerical solutions of molecular Hartree–Fock equations: LiH and BH
+
+L. Laaksonen, P. Pyykkö, and D. Sundholm, *Chemical Physics Letters* **96**, 1–3 (1983).
+DOI [10.1016/0009-2614(83)80104-3](https://doi.org/10.1016/0009-2614(83)80104-3), checked against
+Crossref; authors, title and journal against the title page. G3: Table 2, p. 2, energy of LiH, comparison only.
+
+<a id="laaksonen-1986"></a>
+### Laaksonen, Pyykkö, and Sundholm — Fully numerical Hartree–Fock methods for molecules
+
+L. Laaksonen, P. Pyykkö, and D. Sundholm, *Computer Physics Reports* **4**, 313–344 (1986).
+DOI [10.1016/0167-7977(86)90021-3](https://doi.org/10.1016/0167-7977(86)90021-3), checked against
+Crossref; authors, title and journal against the title page. G3: Tables 7 and 8, pp. 335 and 336, energies of H2 and LiH, comparison only.
+
+<a id="beylkin-monzon-2005"></a>
+### Beylkin and Monzón — On approximation of functions by exponential sums
+
+Gregory Beylkin and Lucas Monzón, *Applied and Computational Harmonic Analysis*
+**19**, 17–48 (2005). DOI [10.1016/j.acha.2005.01.003](https://doi.org/10.1016/j.acha.2005.01.003), checked against
+the first page.
+G1: comparison with near-optimal sums, Theorem 9.
+
+<a id="braess-hackbusch-2005"></a>
+### Braess and Hackbusch — Approximation of 1/x by exponential sums in [1,∞)
+
+Dietrich Braess and Wolfgang Hackbusch, *IMA Journal of Numerical Analysis*
+**25**, 685–697 (2005). DOI [10.1093/imanum/dri015](https://doi.org/10.1093/imanum/dri015), checked against
+the first page.
+G1: comparison with best sums, Eq. (1.1).
+
+<a id="beylkin-monzon-2010"></a>
+### Beylkin and Monzón — Approximation by exponential sums revisited
+
+Gregory Beylkin and Lucas Monzón, *Applied and Computational Harmonic Analysis*
+**28**, 131–149 (2010). DOI [10.1016/j.acha.2009.08.011](https://doi.org/10.1016/j.acha.2009.08.011),
+checked against p. 131. Gausslet line notes: radial Gaussian sums and
+integrated error near the singularity, Sec. 4; G1: equal-step sums, Theorems 3,
+5 and 6, Lemma 4; terms with small exponents, Sec. 3.
+
 <a id="helgaker-jorgensen-olsen-mest"></a>
 ### Helgaker, Jørgensen, and Olsen — Molecular Electronic-Structure Theory
 

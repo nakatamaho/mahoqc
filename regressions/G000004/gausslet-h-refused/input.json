@@ -1,0 +1,28 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {"file": "../../molecules/h.xyz"},
+    "charge": 0,
+    "multiplicity": 2
+  },
+  "method": {
+    "name": "rhf"
+  },
+  "gausslet": {
+    "line": "w652-1",
+    "strength": 0.6,
+    "core_factor": 1,
+    "spacing": 10,
+    "box": {"margin": 4},
+    "on_sites": "both",
+    "integral_bits": 20,
+    "coulomb_sum": {"tolerance": 0.001, "range": 40, "last_node": 200},
+    "start": [{"atom": 0, "exponent": 1}]
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  }
+}

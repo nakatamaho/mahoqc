@@ -1,0 +1,20 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-gausslet-mp2",
+  "reference_case": "gausslet-he-sites",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "invalid_input",
+      "location": "system.geometry",
+      "message_contains": [
+        "are not those of the reference"
+      ],
+      "justification": "The program compares the molecule of its own input with that of the reference before any application of an operator (docs/design/gausslet-mp2.md, Reading the reference)."
+    }
+  }
+}

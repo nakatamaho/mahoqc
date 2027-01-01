@@ -39,6 +39,15 @@ equation numbers. The prefix meanings are centrally defined here.
 | `MNR` | Linear solver for symmetric systems by minimum residuals; general numerical mathematics, like `DAV` (M10) |
 | `CC` | Coupled cluster: CCSD energy and residuals, dressing, spin blocks, closed shell, triples correction, reference orbitals for them (M9) |
 | `CCG` | Derivatives of the CCSD and CCSD(T) energies: multipliers, densities, contributions of the triples, hand-over to the response, density matrices (M11) |
+| `TWV` | Ternary wavelet circuits, filters and discrete moments (G0) |
+| `GLT` | Uniform one-dimensional gausslets, orthogonalization, refinement and continuous moments, with the error bounds of their measurements (G0) |
+| `GCM` | Gausslet coordinate map, mapped basis, finite domain and their defects (G1) |
+| `GIN` | One-dimensional integrals over mapped gausslets, their quadrature, and the integral diagonal approximation (G1) |
+| `CGS` | Gaussian sum for the Coulomb kernel and its error bounds (G1) |
+| `GPB` | Product basis of mapped gausslets in three dimensions: one-body matrix, factored interaction, propagation of errors, measured error of the diagonal rule, two-center reference (G2) |
+| `GRH` | Closed-shell Hartree–Fock in the product basis of gausslets: energy, Fock action, trial space, error estimates, shares, and reference energies in separated coordinates (G3) |
+| `GMP` | Second-order Møller–Plesset energy in the product basis of gausslets: pair functional, virtual space, remainder of the whole space, traces from random signs, shares, reference energies (G5) |
+| `GCL` | Closed-shell coupled cluster in the product basis of gausslets: residual on the sites, energy outside of an active space, ratio from random signs, shares, reference energies of two electrons (G6) |
 
 `MP2` is introduced for M6 (2026-12-17, proposed); see the
 [M6 notes](../notes/mp2/m6-mp2-notes.md). The second-order energy of an ROHF

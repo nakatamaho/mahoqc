@@ -1,0 +1,6 @@
+{
+  "schema": { "name": "mahoqc-molecule-provenance", "version": 1 },
+  "kind": "constructed",
+  "description": "Two hydrogen atoms on the z axis, the first at the origin, 1.4 bohr apart: 1.4 times 0.529177210544 angstrom (CODATA 2022), rounded to 13 decimal places",
+  "reference": null
+}

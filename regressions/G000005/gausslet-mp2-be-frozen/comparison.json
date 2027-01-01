@@ -1,0 +1,113 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-gausslet-mp2",
+  "reference_case": "gausslet-be-small",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.space",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "3.2e-9"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the reference case, four times its typical rounding and the norm of its residual, of which the second-order energy is of first order; with the fixed seed the random vectors are the same (docs/verification/gausslet-mp2.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.energy.step",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "3.2e-9"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the reference case, four times its typical rounding and the norm of its residual, of which the second-order energy is of first order; with the fixed seed the random vectors are the same (docs/verification/gausslet-mp2.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.energy.correlation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "3.2e-9"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the reference case, four times its typical rounding and the norm of its residual, of which the second-order energy is of first order; with the fixed seed the random vectors are the same (docs/verification/gausslet-mp2.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "3.2e-9"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the reference case, four times its typical rounding and the norm of its residual, of which the second-order energy is of first order; with the fixed seed the random vectors are the same (docs/verification/gausslet-mp2.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.opposite_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "3.2e-9"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the reference case, four times its typical rounding and the norm of its residual, of which the second-order energy is of first order; with the fixed seed the random vectors are the same (docs/verification/gausslet-mp2.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.pairs[0].singlet.space",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "3.2e-9"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the reference case, four times its typical rounding and the norm of its residual, of which the second-order energy is of first order; with the fixed seed the random vectors are the same (docs/verification/gausslet-mp2.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.step.standard_deviation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "3.2e-9"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the reference case, four times its typical rounding and the norm of its residual, of which the second-order energy is of first order; with the fixed seed the random vectors are the same (docs/verification/gausslet-mp2.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.step.left.lowering",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "3.2e-9"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the reference case, four times its typical rounding and the norm of its residual, of which the second-order energy is of first order; with the fixed seed the random vectors are the same (docs/verification/gausslet-mp2.md, Regressions, samples, manual)"
+    },
+    {
+      "path": "results.space.independent",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "A number of functions must not change"
+    },
+    {
+      "path": "results.space.kept",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "A number of functions must not change"
+    }
+  ]
+}

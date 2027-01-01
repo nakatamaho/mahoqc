@@ -118,16 +118,21 @@ add_subdirectory(modules/linalg)
 add_subdirectory(modules/io)
 add_subdirectory(modules/system)
 add_subdirectory(modules/basis)
+add_subdirectory(modules/gausslet)
+add_subdirectory(modules/gausslet_product)
 add_subdirectory(modules/integrals)
 add_subdirectory(modules/scf)
+add_subdirectory(modules/gausslet_scf)
 add_subdirectory(modules/symmetry)
 add_subdirectory(modules/optimization)
 add_subdirectory(modules/frequencies)
 add_subdirectory(modules/scf_gradient)
 add_subdirectory(modules/rdm)
 add_subdirectory(modules/posthf)
+add_subdirectory(modules/gausslet_mp2)
 add_subdirectory(modules/ci)
 add_subdirectory(modules/cc)
+add_subdirectory(modules/gausslet_cc)
 add_subdirectory(modules/response_gradient)
 
 # The basis-set data directory: a mirror of the source directory in the build
@@ -169,7 +174,10 @@ mahoqc_add_sample_tests(SYMMETRY_CAPABLE
     MP2_OPTIMIZE_CAPABLE mp2-opt-water
     MP2_FREQUENCIES_CAPABLE mp2-freq-water
     CC_OPTIMIZE_CAPABLE cc-opt-water
-    CC_FREQUENCIES_CAPABLE cc-freq-water)
+    CC_FREQUENCIES_CAPABLE cc-freq-water
+    GAUSSLET_CAPABLE gausslet-he gausslet-lih gausslet-he-small
+    GAUSSLET_MP2_CAPABLE gausslet-he-mp2 gausslet-lih-mp2
+    GAUSSLET_CC_CAPABLE gausslet-he-cc gausslet-lih-cc)
 
 # The check of the install directories in script mode, without configuring
 # the project (cmake/MahoqcInstallDirs.cmake; docs/verification/basis.md,
@@ -209,6 +217,1393 @@ set_tests_properties(install-dirs-default install-dirs-deeper-bindir PROPERTIES 
 # checks and the regression harness are registered when an interpreter exists.
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
+    set(gausslet_checker ${CMAKE_SOURCE_DIR}/tools/symbolic/isolate_gausslet.py
+        ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json)
+    add_test(NAME gausslet-isolators COMMAND Python3::Interpreter ${gausslet_checker})
+    if(MAHOQC_ENABLE_MPFR)
+        set(gausslet_replay ${gausslet_checker} --probe $<TARGET_FILE:test_gausslet_discovery>)
+        add_test(NAME gausslet-replay COMMAND Python3::Interpreter ${gausslet_replay})
+        if(MAHOQC_ENABLE_LONG_TESTS)
+            add_test(NAME gausslet-v1-reproduction-long COMMAND Python3::Interpreter ${gausslet_replay} --long)
+            set_tests_properties(gausslet-v1-reproduction-long PROPERTIES LABELS long)
+        endif()
+    endif()
+    set(gausslet_precisions 24 53)
+    if(MAHOQC_ENABLE_BINARY128)
+        list(APPEND gausslet_precisions 113)
+    endif()
+    if(MAHOQC_ENABLE_MPFR)
+        list(APPEND gausslet_precisions 256)
+    endif()
+    set(gausslet_bank ${CMAKE_SOURCE_DIR}/tools/symbolic/refine_gausslet.py
+        ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json
+        $<TARGET_FILE:test_gausslet_bank> --precisions ${gausslet_precisions})
+    foreach(bank W220 W212 W432)
+        add_test(NAME gausslet-bank-${bank} COMMAND Python3::Interpreter ${gausslet_bank} --bank ${bank})
+    endforeach()
+    if(MAHOQC_ENABLE_LONG_TESTS)
+        add_test(NAME gausslet-bank-long COMMAND Python3::Interpreter ${gausslet_bank} --long)
+        set_tests_properties(gausslet-bank-long PROPERTIES LABELS long)
+    endif()
+    # The stored line data of G4: record and form, and the same numbers from a new preparation.
+    add_test(NAME gausslet-line-data COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/tools/check-gausslet-line.py)
+    set_tests_properties(gausslet-line-data PROPERTIES LABELS "G4;gausslet")
+    set(gausslet_verifier ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_gausslet.py
+        $<TARGET_FILE:test_gausslet> --precisions ${gausslet_precisions})
+    add_test(NAME gausslet-circuit COMMAND Python3::Interpreter ${gausslet_verifier})
+    if(MAHOQC_ENABLE_LONG_TESTS)
+        add_test(NAME gausslet-circuit-long COMMAND Python3::Interpreter ${gausslet_verifier} --long)
+        set_tests_properties(gausslet-circuit-long PROPERTIES LABELS long)
+    endif()
+    # Tests that far exceed the default time with sanitizers: there they are
+    # long tests (owner decision 2026-12-23), otherwise default tests.
+    function(add_gausslet_heavy_test name)
+        if(MAHOQC_ENABLE_SANITIZERS AND NOT MAHOQC_ENABLE_LONG_TESTS)
+            return()
+        endif()
+        add_test(NAME ${name} COMMAND Python3::Interpreter ${ARGN})
+        if(MAHOQC_ENABLE_SANITIZERS)
+            set_tests_properties(${name} PROPERTIES LABELS long)
+        endif()
+    endfunction()
+    foreach(bits ${gausslet_precisions})
+        add_test(NAME gausslet-map-${bits}
+                 COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/map_gausslet.py
+                         $<TARGET_FILE:test_gausslet_map> --precisions ${bits})
+        set(arguments ${CMAKE_SOURCE_DIR}/tools/symbolic/integrate_gausslet.py
+            $<TARGET_FILE:test_gausslet_coulomb_sum> --precisions ${bits})
+        if(bits EQUAL 256)
+            add_gausslet_heavy_test(gausslet-coulomb-sum-${bits} ${arguments})
+        else()
+            add_test(NAME gausslet-coulomb-sum-${bits} COMMAND Python3::Interpreter ${arguments})
+        endif()
+    endforeach()
+    # One-body integrals. The line data come from the public path of G0; binary32
+    # is prepared in binary64 and shares them. `kind` is default, heavy or long.
+    set(gausslet_integrals ${CMAKE_SOURCE_DIR}/tools/symbolic/integrate_gausslet.py)
+    function(add_gausslet_integral_test kind bits name)
+        if(NOT MAHOQC_ENABLE_LONG_TESTS AND
+           (kind STREQUAL long OR (kind STREQUAL heavy AND MAHOQC_ENABLE_SANITIZERS)))
+            return()
+        endif()
+        set(data ${bits})
+        if(bits EQUAL 24)
+            set(data 53)
+        endif()
+        set(name gausslet-one-body-${bits}-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter ${gausslet_integrals}
+                 $<TARGET_FILE:test_gausslet_one_body> --precisions ${bits}
+                 --line ${CMAKE_BINARY_DIR}/gausslet-line-${data}.txt ${ARGN})
+        set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED gausslet_line_${data})
+        if(kind STREQUAL long)
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 3600)
+        elseif(kind STREQUAL heavy AND MAHOQC_ENABLE_SANITIZERS)
+            set_tests_properties(${name} PROPERTIES LABELS long)
+        endif()
+    endfunction()
+    foreach(bits ${gausslet_precisions})
+        if(NOT bits EQUAL 24)
+            set(arguments --precisions ${bits} --prepare ${CMAKE_BINARY_DIR}/gausslet-line-${bits}.txt
+                --isolators ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json)
+            if(MAHOQC_ENABLE_MPFR)
+                list(APPEND arguments --line-probe $<TARGET_FILE:test_gausslet_line>)
+            endif()
+            add_test(NAME gausslet-one-body-line-${bits}
+                     COMMAND Python3::Interpreter ${gausslet_integrals} ${arguments})
+            set_tests_properties(gausslet-one-body-line-${bits} PROPERTIES
+                                 FIXTURES_SETUP gausslet_line_${bits})
+            if(MAHOQC_ENABLE_MPFR) # the reference preparation of the other builds has other cuts
+                add_test(NAME gausslet-line-again-${bits} COMMAND Python3::Interpreter
+                         ${CMAKE_SOURCE_DIR}/tools/convert-gausslet-line.py compare
+                         --precision ${bits} --text ${CMAKE_BINARY_DIR}/gausslet-line-${bits}.txt)
+                set_tests_properties(gausslet-line-again-${bits} PROPERTIES
+                                     LABELS "G4;gausslet" FIXTURES_REQUIRED gausslet_line_${bits})
+            endif()
+        endif()
+        # binary64 covers the method; the other types cover their arithmetic only.
+        if(bits EQUAL 53)
+            foreach(group small energy invariants tails)
+                add_gausslet_integral_test(default 53 ${group} --groups ${group})
+            endforeach()
+            add_gausslet_integral_test(default 53 contracts
+                                       --groups records charges lost malformed decisions)
+            add_gausslet_integral_test(default 53 errors --groups misses amplitudes)
+            foreach(group refusals analytic)
+                add_gausslet_integral_test(heavy 53 ${group} --groups ${group})
+            endforeach()
+            foreach(group one pair shifted three uniform steep others repeat second terms)
+                add_gausslet_integral_test(long 53 ${group} --groups ${group})
+            endforeach()
+        elseif(bits EQUAL 24)
+            foreach(group small energy)
+                add_gausslet_integral_test(default 24 ${group} --groups ${group})
+            endforeach()
+            add_gausslet_integral_test(default 24 contracts --groups records decisions)
+            add_gausslet_integral_test(default 24 errors --groups misses amplitudes ranges)
+        else()
+            set(kind heavy)
+            if(bits EQUAL 256)
+                set(kind long)
+            endif()
+            add_gausslet_integral_test(default ${bits} decisions --groups decisions)
+            foreach(group tiny records amplitudes)
+                add_gausslet_integral_test(${kind} ${bits} ${group} --groups ${group})
+            endforeach()
+            foreach(group small energy)
+                add_gausslet_integral_test(long ${bits} ${group} --groups ${group})
+            endforeach()
+            if(bits EQUAL 113)
+                add_gausslet_integral_test(heavy 113 ranges --groups ranges)
+            endif()
+        endif()
+    endforeach()
+    if(NOT MAHOQC_ENABLE_SANITIZERS) # the same code on more maps, too slow there
+        foreach(sweep oscillator soft delta)
+            add_gausslet_integral_test(long 53 sweep-${sweep} --sweep ${sweep})
+        endforeach()
+    endif()
+    # Pair factors. Their panels are stored, with the command that made them in
+    # the checker. The terms of the sum always come from binary64.
+    add_test(NAME gausslet-pair-line-53 COMMAND Python3::Interpreter ${gausslet_integrals}
+             --precisions 53 --prepare ${CMAKE_BINARY_DIR}/gausslet-line-53-two.txt
+             --banks W652 W432 --isolators ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json)
+    set_tests_properties(gausslet-pair-line-53 PROPERTIES FIXTURES_SETUP gausslet_line_two)
+    function(add_gausslet_pair_test kind bits name)
+        if(NOT MAHOQC_ENABLE_LONG_TESTS AND
+           (kind STREQUAL long OR (kind STREQUAL heavy AND MAHOQC_ENABLE_SANITIZERS)))
+            return()
+        endif()
+        set(data ${bits})
+        if(bits EQUAL 24)
+            set(data 53)
+        endif()
+        set(line ${CMAKE_BINARY_DIR}/gausslet-line-${data}.txt)
+        set(fixtures gausslet_line_${data} gausslet_line_53)
+        if(name STREQUAL two-stages)
+            set(line ${CMAKE_BINARY_DIR}/gausslet-line-53-two.txt)
+            set(fixtures gausslet_line_two gausslet_line_53)
+        endif()
+        set(name gausslet-pair-${bits}-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/pair_gausslet.py
+                 $<TARGET_FILE:test_gausslet_pair> --precisions ${bits} --line ${line}
+                 --binary64 ${CMAKE_BINARY_DIR}/gausslet-line-53.txt
+                 --stored ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/pair_panels.json ${ARGN})
+        set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED "${fixtures}")
+        if(kind STREQUAL long)
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 7200)
+        elseif(kind STREQUAL heavy AND MAHOQC_ENABLE_SANITIZERS)
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 7200)
+        endif()
+    endfunction()
+    add_gausslet_pair_test(default 53 formulas --groups formulas)
+    foreach(group exchange displacements series tails halo records)
+        add_gausslet_pair_test(heavy 53 ${group} --groups ${group})
+    endforeach()
+    add_gausslet_pair_test(heavy 53 two-stages --groups exchange)
+    add_gausslet_pair_test(heavy 53 outer-steps --groups outer_steps)
+    add_gausslet_pair_test(heavy 53 ordinary-steps --groups ordinary_steps)
+    add_gausslet_pair_test(heavy 53 values --groups panels outer_region symmetric)
+    foreach(group invariants lost refusals)
+        add_gausslet_pair_test(heavy 53 ${group} --groups ${group})
+    endforeach()
+    add_gausslet_pair_test(heavy 24 values --groups panels)
+    add_gausslet_pair_test(heavy 24 refusals --groups refusals)
+    if(MAHOQC_ENABLE_BINARY128)
+        add_gausslet_pair_test(heavy 113 formulas --groups formulas)
+    endif()
+    if(MAHOQC_ENABLE_MPFR)
+        add_gausslet_pair_test(long 256 formulas --groups formulas)
+    endif()
+    foreach(bits ${gausslet_precisions})
+        if(bits GREATER 53)
+            foreach(index 0 63 93)
+                add_gausslet_pair_test(long ${bits} term-${index} --groups panels --indices ${index})
+            endforeach()
+            add_gausslet_pair_test(long ${bits} term-62 --groups retried)
+        endif()
+    endforeach()
+    if(NOT MAHOQC_ENABLE_SANITIZERS) # all terms of the sum
+        foreach(system he9 he21 be43 lih76)
+            add_gausslet_pair_test(long 53 ${system} --system ${system})
+        endforeach()
+    endif()
+    # Closure of G1: three banks on the rows of the promotion table that belong to
+    # it, in binary64. The planned failure of W872 is an expected outcome.
+    set(gausslet_compare ${CMAKE_SOURCE_DIR}/tools/symbolic/compare_gausslet.py)
+    foreach(bank W432 W652 W872)
+        set(line ${CMAKE_BINARY_DIR}/gausslet-line-53.txt)
+        set(fixture gausslet_line_53)
+        if(NOT bank STREQUAL W652) # the line of the integral tests
+            set(line ${CMAKE_BINARY_DIR}/gausslet-line-53-${bank}.txt)
+            set(fixture gausslet_line_${bank})
+            set(arguments --precisions 53 --prepare ${line} --banks ${bank}
+                --isolators ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json)
+            if(MAHOQC_ENABLE_MPFR)
+                list(APPEND arguments --line-probe $<TARGET_FILE:test_gausslet_line>)
+            endif()
+            add_test(NAME gausslet-closure-line-${bank}
+                     COMMAND Python3::Interpreter ${gausslet_integrals} ${arguments})
+            set_tests_properties(gausslet-closure-line-${bank} PROPERTIES FIXTURES_SETUP ${fixture})
+        endif()
+        set(arguments ${gausslet_compare} --bank ${bank} --line ${line})
+        add_test(NAME gausslet-closure-locality-${bank} COMMAND Python3::Interpreter ${arguments}
+                 --locality --isolators ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json)
+        set_tests_properties(gausslet-closure-locality-${bank} PROPERTIES
+                             FIXTURES_REQUIRED ${fixture})
+        if(MAHOQC_ENABLE_LONG_TESTS)
+            add_test(NAME gausslet-closure-weights-${bank} COMMAND Python3::Interpreter ${arguments}
+                     --probe $<TARGET_FILE:test_gausslet_one_body>
+                     --weights he be h2-along h2-across lih-along lih-across)
+            set_tests_properties(gausslet-closure-weights-${bank} PROPERTIES
+                                 FIXTURES_REQUIRED ${fixture} LABELS long TIMEOUT 3600)
+        endif()
+        if(bank STREQUAL W652) # the sum does not depend on the bank
+            add_test(NAME gausslet-closure-terms COMMAND Python3::Interpreter ${arguments}
+                     --probe $<TARGET_FILE:test_gausslet_one_body> --terms)
+            set_tests_properties(gausslet-closure-terms PROPERTIES FIXTURES_REQUIRED ${fixture})
+        endif()
+    endforeach()
+    add_test(NAME symbolic-mapped-gausslet
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_mapped_gausslet.py)
+    set_tests_properties(symbolic-mapped-gausslet PROPERTIES LABELS symbolic SKIP_RETURN_CODE 77)
+    # Product basis and one-body operator (G2). The panels of the three axes run in
+    # one process each. `heavy` is long with sanitizers, `slow` in every Debug build.
+    add_test(NAME symbolic-product-gausslet
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_product_gausslet.py)
+    set_tests_properties(symbolic-product-gausslet PROPERTIES LABELS symbolic SKIP_RETURN_CODE 77)
+    add_test(NAME gausslet-product-two-centers
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/solve_two_centers.py)
+    get_target_property(gausslet_product_links mahoqc_gausslet_product INTERFACE_LINK_LIBRARIES)
+    add_test(NAME gausslet-product-boundaries COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/modules/gausslet_product/tests/check_module_boundaries.py
+             ${CMAKE_SOURCE_DIR} ${gausslet_product_links})
+    function(add_gausslet_product_test kind bits name processes)
+        set(minutes FALSE)
+        if(kind STREQUAL long OR (kind STREQUAL slow AND CMAKE_BUILD_TYPE STREQUAL Debug) OR
+           (NOT kind STREQUAL default AND MAHOQC_ENABLE_SANITIZERS))
+            set(minutes TRUE)
+        endif()
+        if(minutes AND NOT MAHOQC_ENABLE_LONG_TESTS)
+            return()
+        endif()
+        set(data ${bits})
+        if(bits EQUAL 24)
+            set(data 53)
+        endif()
+        set(checker product_gausslet.py)
+        set(arguments --groups ${ARGN})
+        if(name MATCHES "^interaction-")
+            set(checker interact_gausslet.py)
+            list(APPEND arguments --stored ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/pair_panels.json)
+        endif()
+        set(probe test_gausslet_product)
+        if(name MATCHES "^export-")
+            set(checker export_gausslet.py)
+            set(probe test_gausslet_export)
+        endif()
+        set(name gausslet-product-${bits}-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/${checker}
+                 $<TARGET_FILE:${probe}> --precision ${bits}
+                 --line ${CMAKE_BINARY_DIR}/gausslet-line-${data}.txt ${arguments})
+        set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED gausslet_line_${data}
+                             PROCESSORS ${processes})
+        if(minutes)
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+        if(MAHOQC_ENABLE_SANITIZERS) # complete stacks of every MPFR number take most of the time
+            set_tests_properties(${name} PROPERTIES ENVIRONMENT ASAN_OPTIONS=malloc_context_size=1)
+        endif()
+    endfunction()
+    foreach(bits 24 53)
+        add_gausslet_product_test(default ${bits} elements 3 elements)
+        add_gausslet_product_test(default ${bits} actions 1 atom actions underflow)
+        # Several preparations each.
+        add_gausslet_product_test(heavy ${bits} groups 1 groups injected lost)
+        foreach(group linear invariances translations)
+            add_gausslet_product_test(heavy ${bits} ${group} 1 ${group})
+        endforeach()
+        add_gausslet_product_test(default ${bits} centers 1 centers)
+        add_gausslet_product_test(default ${bits} refusals 1 refusals cores)
+    endforeach()
+    add_gausslet_product_test(default 24 hydrogen 1 hydrogen)
+    foreach(group merged three)
+        add_gausslet_product_test(heavy 53 ${group} 3 ${group})
+    endforeach()
+    foreach(group full near distant)
+        add_gausslet_product_test(long 53 ${group} 3 ${group})
+    endforeach()
+    foreach(system 1 2 4)
+        add_gausslet_product_test(heavy 53 energy-${system} 1 energy_${system})
+    endforeach()
+    foreach(system h2 h2_2 lih)
+        string(REPLACE "_" "-" name energy-${system})
+        add_gausslet_product_test(slow 53 ${name} 1 energy_${system})
+    endforeach()
+    add_gausslet_product_test(heavy 53 energy-axes 3 energy_axes)
+    foreach(bits ${gausslet_precisions})
+        if(bits GREATER 53)
+            set(kind default)
+            if(bits EQUAL 256)
+                set(kind heavy)
+            endif()
+            add_gausslet_product_test(${kind} ${bits} centers 1 centers)
+            if(bits EQUAL 256) # three bases, and exact numbers with exponents of 2^30
+                set(kind long)
+            endif()
+            add_gausslet_product_test(${kind} ${bits} injected 1 injected)
+            # With sanitizers MPFR would need more than an hour for the elements and the
+            # action, and more than 20 minutes for the numbers at the end of its range;
+            # there one atom and the declared errors cover it.
+            if(NOT (bits EQUAL 256 AND MAHOQC_ENABLE_SANITIZERS))
+                add_gausslet_product_test(${kind} ${bits} lost 1 lost)
+                add_gausslet_product_test(long ${bits} elements 3 elements)
+                add_gausslet_product_test(long ${bits} actions 1 actions)
+            endif()
+            add_gausslet_product_test(long ${bits} refusals 1 refusals)
+            add_gausslet_product_test(${kind} ${bits} cores 1 cores)
+        endif()
+    endforeach()
+    # The interaction (part B). The sums of six and three terms are given by the tests.
+    foreach(bits 24 53)
+        foreach(group elements actions objects constant ratios refusals)
+            add_gausslet_product_test(heavy ${bits} interaction-${group} 1 ${group})
+        endforeach()
+        add_gausslet_product_test(default ${bits} interaction-declared 1 weights products declared lost
+                                  dense order)
+        add_gausslet_product_test(default ${bits} interaction-underflow 1 underflow)
+    endforeach()
+    add_gausslet_product_test(heavy 24 interaction-close 1 close)
+    add_gausslet_product_test(long 53 interaction-real 3 real)
+    if(NOT MAHOQC_ENABLE_SANITIZERS) # all 95 terms
+        foreach(group near wide)
+            add_gausslet_product_test(long 53 interaction-${group} 3 ${group})
+        endforeach()
+        foreach(system helium hydrogen beryllium lithium)
+            add_gausslet_product_test(long 53 interaction-${system} 1 ${system}_density)
+        endforeach()
+    endif()
+    foreach(bits ${gausslet_precisions})
+        if(bits GREATER 53)
+            add_gausslet_product_test(long ${bits} interaction-declared 1 weights declared)
+            # With sanitizers MPFR would need more than an hour for three terms. There it
+            # runs on declared factors only, without the numbers at the end of its range.
+            if(NOT (bits EQUAL 256 AND MAHOQC_ENABLE_SANITIZERS))
+                foreach(group elements actions objects products ratios refusals lost dense order)
+                    add_gausslet_product_test(long ${bits} interaction-${group} 1 ${group})
+                endforeach()
+            endif()
+        endif()
+    endforeach()
+    if(MAHOQC_ENABLE_BINARY128)
+        add_gausslet_product_test(heavy 113 atom 1 atom)
+        add_gausslet_product_test(long 113 interaction-underflow 1 underflow)
+    endif()
+    if(MAHOQC_ENABLE_MPFR)
+        add_gausslet_product_test(long 256 atom 1 atom)
+    endif()
+    # The export and the rebuild in a process that has the data only (part D).
+    foreach(bits ${gausslet_precisions})
+        set(kind default)
+        set(rebuild default)
+        set(more heavy) # damaged data sets
+        set(real slow)  # integrals
+        if(bits GREATER 53)
+            set(more long)
+            set(real long)
+        endif()
+        if(bits EQUAL 256)
+            set(kind heavy)
+            set(rebuild long)
+        endif()
+        # Four functions: the round trip that runs in every build, with MPFR not under sanitizers.
+        add_gausslet_product_test(${kind} ${bits} export-short 1 short)
+        add_gausslet_product_test(${rebuild} ${bits} export-rebuild 1 rebuild)
+        add_gausslet_product_test(${kind} ${bits} export-objects 1 objects)
+        add_gausslet_product_test(${kind} ${bits} export-requests 1 exports)
+        if(NOT (bits EQUAL 256 AND MAHOQC_ENABLE_SANITIZERS)) # as in part B
+            add_gausslet_product_test(${more} ${bits} export-refusals 3 refusals)
+            add_gausslet_product_test(${real} ${bits} export-real 1 real)
+            if(bits EQUAL 53) # half a minute on a loaded host
+                set(real long)
+            endif()
+            add_gausslet_product_test(${real} ${bits} export-extremes 3 extremes)
+        endif()
+    endforeach()
+    # Rows of the promotion table (part D) for the candidate, and for W432 as information.
+    # Six energies for each system, so they are long and run without sanitizers.
+    set(gausslet_promote ${CMAKE_SOURCE_DIR}/tools/symbolic/promote_gausslet.py)
+    add_test(NAME gausslet-product-promotion-rules
+             COMMAND Python3::Interpreter ${gausslet_promote} --run rules)
+    foreach(bank W652 W432)
+        set(line ${CMAKE_BINARY_DIR}/gausslet-line-53.txt)
+        set(fixture gausslet_line_53)
+        if(NOT bank STREQUAL W652)
+            set(line ${CMAKE_BINARY_DIR}/gausslet-line-53-${bank}.txt)
+            set(fixture gausslet_line_${bank})
+        endif()
+        string(TOLOWER ${bank} label)
+        foreach(run functions 1 4 h2)
+            if(run STREQUAL functions AND NOT bank STREQUAL W652) # does not depend on the bank
+                continue()
+            endif()
+            if(NOT run STREQUAL functions AND
+               (MAHOQC_ENABLE_SANITIZERS OR NOT MAHOQC_ENABLE_LONG_TESTS))
+                continue()
+            endif()
+            set(name gausslet-product-promotion-${label}-${run})
+            if(run STREQUAL functions)
+                set(name gausslet-product-promotion-functions)
+            endif()
+            add_test(NAME ${name} COMMAND Python3::Interpreter ${gausslet_promote}
+                     --probe $<TARGET_FILE:test_gausslet_product> --line ${line} --bank ${bank}
+                     --run ${run})
+            set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED ${fixture})
+            if(NOT run STREQUAL functions)
+                set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+            endif()
+        endforeach()
+    endforeach()
+    # The error of the diagonal rule by complete integrals (part C). The default test runs in
+    # every build. The measurements need binary128 and the speed of a Release build; each is one
+    # process with one thread, or panels in several processes. The records of the tests belong to
+    # one run: `begin` starts it and runs again with every selection that needs a record.
+    function(add_gausslet_complete_test name group processes)
+        set(wide 53)
+        if(MAHOQC_ENABLE_BINARY128)
+            set(wide 113)
+        endif()
+        set(name gausslet-complete-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/complete_gausslet.py
+                 $<TARGET_FILE:test_gausslet_complete>
+                 --line ${CMAKE_BINARY_DIR}/gausslet-line-53.txt
+                 --stored ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/pair_panels.json
+                 --records ${CMAKE_BINARY_DIR}/gausslet-complete --workers ${processes}
+                 --wide ${wide} --groups ${group})
+        set(fixtures gausslet_line_53 ${ARGN})
+        if(NOT group STREQUAL begin)
+            list(APPEND fixtures gausslet_complete_run)
+        endif()
+        set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED "${fixtures}"
+                             PROCESSORS ${processes} ENVIRONMENT OPENBLAS_NUM_THREADS=1)
+        if(NOT group MATCHES "^(begin|small|rules|rule)$")
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+    endfunction()
+    add_gausslet_complete_test(begin begin 1)
+    set_tests_properties(gausslet-complete-begin PROPERTIES FIXTURES_SETUP gausslet_complete_run)
+    add_gausslet_complete_test(small small 1)
+    add_gausslet_complete_test(rules rules 1)
+    if(MAHOQC_ENABLE_LONG_TESTS OR NOT MAHOQC_ENABLE_SANITIZERS) # with pair factors of production
+        add_gausslet_complete_test(rule rule 1)
+        if(MAHOQC_ENABLE_SANITIZERS)
+            set_tests_properties(gausslet-complete-rule PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+    endif()
+    if(MAHOQC_ENABLE_LONG_TESTS AND MAHOQC_ENABLE_BINARY128 AND NOT MAHOQC_ENABLE_SANITIZERS AND
+       CMAKE_BUILD_TYPE STREQUAL Release)
+        add_gausslet_complete_test(two two 1)
+        # Small sets: S has one map, G three different ones.
+        foreach(set S G)
+            string(TOLOWER ${set} label)
+            add_gausslet_complete_test(contraction-${label} contraction:${set} 1)
+            add_gausslet_complete_test(cuts-${label} cuts:${set} 1)
+            set(axes 0)
+            if(set STREQUAL G)
+                set(axes 0 1 2)
+            endif()
+            foreach(axis ${axes})
+                set(name panels-${label}-${axis})
+                add_gausslet_complete_test(${name} panels:${set}:${axis} 4)
+                set_tests_properties(gausslet-complete-${name} PROPERTIES
+                                     FIXTURES_SETUP gausslet_panels_${set} COST 900)
+            endforeach()
+            add_gausslet_complete_test(pairs-${label} pairs:${set} 1 gausslet_panels_${set})
+        endforeach()
+        # What every total needs besides its own integrals, nodes and samples.
+        set_tests_properties(
+            gausslet-complete-small gausslet-complete-rules gausslet-complete-rule
+            gausslet-complete-contraction-s gausslet-complete-contraction-g gausslet-complete-cuts-s gausslet-complete-cuts-g
+            gausslet-complete-pairs-s gausslet-complete-pairs-g
+            PROPERTIES FIXTURES_SETUP gausslet_complete_checks)
+        foreach(system He H2 Be LiH)
+            string(TOLOWER ${system} label)
+            set(axes 0)
+            if(system MATCHES H2|LiH)
+                set(axes 0 2)
+            endif()
+            set(integrals sum)
+            if(system MATCHES Be|LiH)
+                set(integrals sum 0,0 0,1 1,1)
+            endif()
+            foreach(strength 0.28 0.35)
+                string(REPLACE "0." "0" size ${strength})
+                set(fixture gausslet_share_${label}_${size})
+                add_gausslet_complete_test(nodes-${label}-${size} nodes:${system}:${strength} 1)
+                # Those of G3 need nodes and samples, but not the integrals.
+                set(rules gausslet_complete_rules_${label}_${size})
+                set_tests_properties(gausslet-complete-nodes-${label}-${size} PROPERTIES
+                                     FIXTURES_SETUP "${fixture};${rules}")
+                foreach(axis ${axes})
+                    set(name sample-${label}-${size}-${axis})
+                    add_gausslet_complete_test(${name} sample:${system}:${strength}:${axis} 4)
+                    set_tests_properties(gausslet-complete-${name} PROPERTIES
+                                         FIXTURES_SETUP "${fixture};${rules}" COST 500)
+                endforeach()
+                # Each integral by the two rules, with the sum of absolute terms and the samples
+                # of the density as a third piece. The test of the total joins them.
+                foreach(integral ${integrals})
+                    string(REPLACE "," "" suffix ${integral})
+                    foreach(piece steps panels sizes)
+                        set(name share-${label}-${size}-${suffix}-${piece})
+                        add_gausslet_complete_test(
+                            ${name} share:${system}:${strength}:${integral}:${piece} 1)
+                        set_tests_properties(gausslet-complete-${name} PROPERTIES
+                                             FIXTURES_SETUP ${fixture} COST 1000)
+                    endforeach()
+                endforeach()
+                add_gausslet_complete_test(total-${label}-${size} total:${system}:${strength} 1
+                                           ${fixture} gausslet_complete_checks)
+            endforeach()
+        endforeach()
+    endif()
+    # Closed-shell determinant in the product basis (G3, part A) and the solver (part B, names
+    # that begin with `solver`). `heavy` is long with sanitizers, `slow` in every Debug build.
+    add_test(NAME symbolic-gausslet-rhf
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_gausslet_rhf.py)
+    set_tests_properties(symbolic-gausslet-rhf PROPERTIES LABELS symbolic SKIP_RETURN_CODE 77)
+    get_target_property(gausslet_scf_links mahoqc_gausslet_scf INTERFACE_LINK_LIBRARIES)
+    get_target_property(charges_links test_gausslet_reference_charges LINK_LIBRARIES)
+    get_target_property(projection_links test_gausslet_reference_projection LINK_LIBRARIES)
+    add_test(NAME gausslet-rhf-boundaries COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/modules/gausslet_scf/tests/check_module_boundaries.py
+             ${CMAKE_SOURCE_DIR} ${gausslet_scf_links} --program ${charges_links}
+             --program ${projection_links})
+    function(add_gausslet_rhf_test kind bits name)
+        set(minutes FALSE)
+        if(kind STREQUAL long OR (kind STREQUAL slow AND CMAKE_BUILD_TYPE STREQUAL Debug) OR
+           (kind STREQUAL heavy AND MAHOQC_ENABLE_SANITIZERS))
+            set(minutes TRUE)
+        endif()
+        if(minutes AND NOT MAHOQC_ENABLE_LONG_TESTS)
+            return()
+        endif()
+        set(data ${bits})
+        if(bits EQUAL 24)
+            set(data 53)
+        endif()
+        set(checker determinant_gausslet.py)
+        set(others --product $<TARGET_FILE:test_gausslet_product>
+            --complete $<TARGET_FILE:test_gausslet_complete> --records ${CMAKE_BINARY_DIR})
+        if(name MATCHES "^solver")
+            set(checker solve_gausslet.py)
+            set(others)
+        endif()
+        set(name gausslet-rhf-${bits}-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/${checker}
+                 $<TARGET_FILE:test_gausslet_scf> --precision ${bits}
+                 --line ${CMAKE_BINARY_DIR}/gausslet-line-${data}.txt ${others} --groups ${ARGN})
+        set_tests_properties(${name} PROPERTIES FIXTURES_REQUIRED gausslet_line_${data})
+        if(minutes)
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+        if(MAHOQC_ENABLE_SANITIZERS) # as for the product basis
+            set_tests_properties(${name} PROPERTIES ENVIRONMENT ASAN_OPTIONS=malloc_context_size=1)
+        endif()
+    endfunction()
+    foreach(bits ${gausslet_precisions})
+        set(declared default) # D4, declared factors
+        set(prepared heavy)   # D1 and D2, factors of production
+        if(bits EQUAL 53)
+            set(prepared slow)
+        elseif(bits GREATER 53)
+            set(declared long)
+            set(prepared long)
+        endif()
+        foreach(group values derivative fields spin)
+            add_gausslet_rhf_test(${declared} ${bits} ${group}-d4 ${group}:D4)
+        endforeach()
+        add_gausslet_rhf_test(${declared} ${bits} tiny tiny)
+        add_gausslet_rhf_test(${declared} ${bits} rounding edge scales counts hidden)
+        add_gausslet_rhf_test(${declared} ${bits} sums norms below defects products)
+        add_gausslet_rhf_test(${declared} ${bits} nuclei near nuclei)
+        add_gausslet_rhf_test(${declared} ${bits} refusals refusals early)
+        # With sanitizers MPFR runs on declared factors only, as in part B of the product basis.
+        if(NOT (bits EQUAL 256 AND MAHOQC_ENABLE_SANITIZERS))
+            add_gausslet_rhf_test(${declared} ${bits} unprepared unprepared)
+            add_gausslet_rhf_test(${prepared} ${bits} values-d1 values:D1)
+            foreach(group values derivative fields)
+                add_gausslet_rhf_test(${prepared} ${bits} ${group}-d2 ${group}:D2)
+            endforeach()
+            if(bits LESS 113) # the wide types repeat neither the elements of V nor D1 elsewhere
+                foreach(test derivative:D1 fields:D1 spin:D1 spin:D2)
+                    string(REPLACE ":" "-" name ${test})
+                    string(TOLOWER ${name} name)
+                    add_gausslet_rhf_test(${prepared} ${bits} ${name} ${test})
+                endforeach()
+            endif()
+        endif()
+    endforeach()
+    # Neutral hydrogen in full size. With sanitizers the preparation takes most of the time and
+    # is divided: each process forms the factors of every fourth term, `control` joins them.
+    foreach(strength 0.35 0.28)
+        string(REPLACE "0." "0" size ${strength})
+        if(MAHOQC_ENABLE_SANITIZERS AND MAHOQC_ENABLE_LONG_TESTS)
+            foreach(piece 0 1 2 3)
+                add_gausslet_rhf_test(long 53 piece-${size}-${piece} piece:${strength}:${piece}:4)
+                set_tests_properties(gausslet-rhf-53-piece-${size}-${piece} PROPERTIES
+                                     FIXTURES_SETUP gausslet_rhf_pieces_${size} COST 1000)
+            endforeach()
+            add_gausslet_rhf_test(long 53 control-${size} control:${strength}:4)
+            set_tests_properties(gausslet-rhf-53-control-${size} PROPERTIES FIXTURES_REQUIRED
+                                 "gausslet_line_53;gausslet_rhf_pieces_${size}")
+        elseif(NOT MAHOQC_ENABLE_SANITIZERS)
+            add_gausslet_rhf_test(long 53 control-${size} control:${strength})
+            if(MAHOQC_ENABLE_BINARY128 AND CMAKE_BUILD_TYPE STREQUAL Release)
+                add_gausslet_rhf_test(long 53 complete-${size} complete:${strength})
+            endif()
+        endif()
+    endforeach()
+    # Second-order energy with gausslets (G5, parts A and B): exact algebra, dependencies, and the space
+    # with its energy and the step in the whole basis against the dense programs, each set with an export
+    # of its own from mahoqc-gausslet-scf. The tests of the step have names with "step-".
+    add_test(NAME symbolic-gausslet-mp2
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_gausslet_mp2.py)
+    set_tests_properties(symbolic-gausslet-mp2 PROPERTIES LABELS "G5;gausslet;symbolic" SKIP_RETURN_CODE 77)
+    get_target_property(gausslet_mp2_links mahoqc_gausslet_mp2 INTERFACE_LINK_LIBRARIES)
+    add_test(NAME gausslet-mp2-boundaries COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/modules/gausslet_mp2/tests/check_module_boundaries.py
+             ${CMAKE_SOURCE_DIR} ${gausslet_mp2_links})
+    set_tests_properties(gausslet-mp2-boundaries PROPERTIES LABELS "G5;gausslet")
+    # Part D: the judgement on made-up numbers, and both reference programs for Be, which need NumPy.
+    add_test(NAME gausslet-mp2-measure-rules COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/tools/reference/measure-gausslet-mp2.py rules)
+    add_test(NAME gausslet-mp2-reference-programs COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/tools/reference/measure-gausslet-mp2.py small)
+    set_tests_properties(gausslet-mp2-measure-rules gausslet-mp2-reference-programs PROPERTIES
+                         LABELS "G5;gausslet" SKIP_RETURN_CODE 77)
+    # default, heavy (long with sanitizers) or long
+    function(add_gausslet_mp2_test kind bits name)
+        set(is_long FALSE)
+        if(kind STREQUAL long OR (kind STREQUAL heavy AND MAHOQC_ENABLE_SANITIZERS))
+            set(is_long TRUE)
+        endif()
+        if(is_long AND NOT MAHOQC_ENABLE_LONG_TESTS)
+            return()
+        endif()
+        set(checker mp2_gausslet.py)
+        if(name MATCHES "^step-")
+            set(checker mp2_gausslet_step.py)
+        endif()
+        set(name gausslet-mp2-${bits}-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/${checker} ${ARGN} --bits ${bits}
+                 --program $<TARGET_FILE:mahoqc-gausslet-scf> --probe $<TARGET_FILE:test_gausslet_mp2>
+                 --mp2 $<TARGET_FILE:mahoqc-mp2>)
+        set(labels G5 gausslet)
+        if(is_long)
+            list(APPEND labels long)
+            set_tests_properties(${name} PROPERTIES TIMEOUT 3600)
+        endif()
+        set_tests_properties(${name} PROPERTIES LABELS "${labels}")
+        if(MAHOQC_ENABLE_SANITIZERS) # as for the product basis
+            set_tests_properties(${name} PROPERTIES ENVIRONMENT ASAN_OPTIONS=malloc_context_size=1)
+        endif()
+    endfunction()
+    foreach(bits ${gausslet_precisions})
+        set(first heavy) # the set with the shortest time
+        set(more heavy)
+        if(bits GREATER 53)
+            set(more long)
+        endif()
+        if(bits EQUAL 256)
+            set(first long)
+        endif()
+        add_gausslet_mp2_test(${first} ${bits} set-s3 set S3)
+        foreach(set S8 S8n S1 S2 S4)
+            string(TOLOWER ${set} name)
+            add_gausslet_mp2_test(${more} ${bits} set-${name} set ${set})
+        endforeach()
+        foreach(set S3 S8n)
+            string(TOLOWER ${set} name)
+            add_gausslet_mp2_test(${more} ${bits} whole-${name} whole ${set})
+        endforeach()
+        add_gausslet_mp2_test(${more} ${bits} limits limits)
+        # S3w has a negative occupied level, or with a constant in F a positive one.
+        add_gausslet_mp2_test(${more} ${bits} step-s3w step S3w)
+        add_gausslet_mp2_test(${more} ${bits} step-s3w-shifted step S3w 2)
+        add_gausslet_mp2_test(${more} ${bits} step-s8n step S8n)
+        add_gausslet_mp2_test(${more} ${bits} step-frozen frozen S8n)
+        add_gausslet_mp2_test(${more} ${bits} step-refusals refusals)
+    endforeach()
+    add_gausslet_mp2_test(long 53 step-s3 step S3)
+    add_gausslet_mp2_test(heavy 53 step-far far)
+    add_gausslet_mp2_test(heavy 53 step-scatter scatter)
+    # He at the strength 0.35 with the functions of a Gaussian basis, against mahoqc-mp2.
+    add_gausslet_mp2_test(long 53 same same)
+    # The same He with one step against the energy of the whole basis.
+    add_gausslet_mp2_test(long 53 step-blocks blocks)
+    # Coupled cluster with gausslets (G6, part A): derivations, dependencies, and the module against the
+    # dense program. The probe has its own exports from mahoqc-gausslet-scf.
+    add_test(NAME symbolic-gausslet-cc
+             COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_gausslet_cc.py)
+    set_tests_properties(symbolic-gausslet-cc PROPERTIES LABELS "G6;gausslet;symbolic" SKIP_RETURN_CODE 77)
+    get_target_property(gausslet_cc_links mahoqc_gausslet_cc INTERFACE_LINK_LIBRARIES)
+    add_test(NAME gausslet-cc-boundaries COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/modules/gausslet_cc/tests/check_module_boundaries.py
+             ${CMAKE_SOURCE_DIR} ${gausslet_cc_links})
+    set_tests_properties(gausslet-cc-boundaries PROPERTIES LABELS "G6;gausslet")
+    # Part C: the judgement on made-up numbers; the reference programs, which need NumPy, in small sets.
+    add_test(NAME gausslet-cc-measure-rules COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/tools/reference/measure-gausslet-cc.py rules)
+    add_test(NAME gausslet-cc-two-electrons COMMAND Python3::Interpreter
+             ${CMAKE_SOURCE_DIR}/tools/reference/two-electron-reference.py small)
+    set(gausslet_cc_reference_tests gausslet-cc-measure-rules gausslet-cc-two-electrons)
+    if(NOT MAHOQC_ENABLE_SANITIZERS) # the programs under test have sanitizer tests of their own
+        add_test(NAME gausslet-cc-whole-basis COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/cc_gausslet_blocks.py test --programs
+                 $<TARGET_FILE_DIR:mahoqc-gausslet-cc>)
+        list(APPEND gausslet_cc_reference_tests gausslet-cc-whole-basis)
+    endif()
+    set_tests_properties(${gausslet_cc_reference_tests} PROPERTIES
+                         LABELS "G6;gausslet" SKIP_RETURN_CODE 77)
+    # default, heavy (long with sanitizers) or long
+    function(add_gausslet_cc_test kind bits name)
+        set(is_long FALSE)
+        if(kind STREQUAL long OR (kind STREQUAL heavy AND MAHOQC_ENABLE_SANITIZERS))
+            set(is_long TRUE)
+        endif()
+        if(is_long AND NOT MAHOQC_ENABLE_LONG_TESTS)
+            return()
+        endif()
+        set(name gausslet-cc-${bits}-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/cc_gausslet.py ${ARGN} --bits ${bits}
+                 --program $<TARGET_FILE:mahoqc-gausslet-scf> --probe $<TARGET_FILE:test_gausslet_cc>)
+        set(labels G6 gausslet)
+        if(is_long)
+            list(APPEND labels long)
+            set_tests_properties(${name} PROPERTIES TIMEOUT 3600)
+        endif()
+        set_tests_properties(${name} PROPERTIES LABELS "${labels}")
+        if(MAHOQC_ENABLE_SANITIZERS) # as for the product basis
+            set_tests_properties(${name} PROPERTIES ENVIRONMENT ASAN_OPTIONS=malloc_context_size=1)
+        endif()
+    endfunction()
+    foreach(bits ${gausslet_precisions})
+        set(kind heavy)
+        if(bits GREATER 53)
+            set(kind long)
+        endif()
+        add_gausslet_cc_test(${kind} ${bits} energy-s3 energy S3)
+        add_gausslet_cc_test(${kind} ${bits} energy-s8n energy S8n)
+        foreach(set S1 S2 S4) # exports and potentials of thousands of functions
+            string(TOLOWER ${set} name)
+            if(bits LESS 256) # there they take more than five minutes
+                add_gausslet_cc_test(long ${bits} energy-${name} energy ${set})
+            endif()
+        endforeach()
+        add_gausslet_cc_test(${kind} ${bits} residual-s3w residual S3w)
+        add_gausslet_cc_test(${kind} ${bits} residual-s8n residual S8n)
+        add_gausslet_cc_test(${kind} ${bits} amplitudes-s8n amplitudes S8n)
+        add_gausslet_cc_test(${kind} ${bits} special special)
+    endforeach()
+    add_gausslet_cc_test(heavy 53 scatter scatter)
+    add_gausslet_cc_test(long 53 far far)
+    # He at the strength 0.5 against recorded values of the whole basis: check 1 of the plan.
+    add_gausslet_cc_test(long 53 he he)
+    # The solver on small sets: D4 has declared factors, D1 and D2 those of production.
+    add_gausslet_rhf_test(default 53 solver-stages stages)
+    foreach(bits ${gausslet_precisions})
+        set(declared default)
+        set(prepared heavy)
+        if(bits EQUAL 53)
+            set(prepared slow)
+        elseif(bits GREATER 53)
+            set(declared long)
+            set(prepared long)
+        endif()
+        add_gausslet_rhf_test(${declared} ${bits} solver-dense-d4 dense:D4)
+        add_gausslet_rhf_test(${declared} ${bits} solver-inside-d4 inside:D4)
+        add_gausslet_rhf_test(${declared} ${bits} solver-outcomes outcomes)
+        add_gausslet_rhf_test(${declared} ${bits} solver-starts starts scaled free)
+        add_gausslet_rhf_test(${declared} ${bits} solver-limits rises overflow withheld)
+        if(NOT MAHOQC_ENABLE_SANITIZERS) # which do not count the bytes in use
+            add_gausslet_rhf_test(${declared} ${bits} solver-memory memory)
+        endif()
+        add_gausslet_rhf_test(${declared} ${bits} solver-refusals refusals)
+        set(kind default)
+        if(bits EQUAL 256) # with sanitizers the queries take nearly 15 seconds
+            set(kind heavy)
+        endif()
+        add_gausslet_rhf_test(${kind} ${bits} solver-workspace workspace)
+        if(bits LESS 113)
+            # What depends on rounding, once more with a request for other kernels. OpenBLAS built
+            # for several processors can follow it. Other back ends ignore it, and an unknown name
+            # gives the usual kernels: a pass alone does not show that a second one was tested.
+            add_gausslet_rhf_test(default ${bits} solver-kernel outcomes)
+            add_gausslet_rhf_test(default ${bits} solver-kernel-scale scaled rises)
+            add_gausslet_rhf_test(default ${bits} solver-kernel-d4 dense:D4)
+            foreach(name solver-kernel solver-kernel-scale solver-kernel-d4)
+                set_property(TEST gausslet-rhf-${bits}-${name} APPEND PROPERTY
+                             ENVIRONMENT OPENBLAS_CORETYPE=Nehalem)
+            endforeach()
+        endif()
+        if(bits GREATER 53) # orthonormality is out of reach only with plain sums in the back end
+            add_gausslet_rhf_test(long ${bits} solver-tilted tilted)
+        endif()
+        if(NOT (bits EQUAL 256 AND MAHOQC_ENABLE_SANITIZERS)) # as for the determinant
+            foreach(set 1 2)
+                set(kind ${prepared})
+                if(bits EQUAL 24 AND set EQUAL 2) # 15 seconds in a Debug build
+                    set(kind slow)
+                endif()
+                add_gausslet_rhf_test(${kind} ${bits} solver-dense-d${set} dense:D${set})
+                add_gausslet_rhf_test(${prepared} ${bits} solver-functions-d${set}
+                                      start_functions:D${set})
+            endforeach()
+            add_gausslet_rhf_test(${prepared} ${bits} solver-inside-d2 inside:D2)
+        endif()
+        if(bits LESS 113)
+            foreach(set 1 2 4)
+                add_gausslet_rhf_test(long ${bits} solver-sixty-d${set} dense:D${set}:60)
+            endforeach()
+        endif()
+    endforeach()
+    foreach(set 1 2 4)
+        add_gausslet_rhf_test(long 53 solver-minima-d${set} minima:D${set})
+    endforeach()
+    add_gausslet_rhf_test(slow 53 solver-second second) # as in the full systems
+    add_gausslet_rhf_test(default 53 solver-saddles saddles)
+    # The four systems in full size, binary64: each start in one process, then the choice between
+    # the solutions, then other positions, orders and starts. Their records belong to the probe and
+    # its data; `solver-begin` removes those of others. The names of part E begin with `share`. With sanitizers only the solver runs in full
+    # size, with a short sum.
+    function(add_gausslet_energy_test name group)
+        set(name gausslet-rhf-${name})
+        set(fine)
+        if(MAHOQC_ENABLE_BINARY128)
+            set(fine --fine-line ${CMAKE_BINARY_DIR}/gausslet-line-113.txt)
+        endif()
+        set(program energies_gausslet.py)
+        set(records ${fine} --records ${CMAKE_BINARY_DIR}/gausslet-energies)
+        if(group MATCHES "^(rules|small)$") # in a folder of their own
+            set(program energies_rules_gausslet.py)
+            set(records)
+        endif()
+        add_test(NAME ${name} COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/${program}
+                 $<TARGET_FILE:test_gausslet_scf> --line ${CMAKE_BINARY_DIR}/gausslet-line-53.txt
+                 ${records} --group ${group})
+        set_tests_properties(${name} PROPERTIES ENVIRONMENT OPENBLAS_NUM_THREADS=1
+                             FIXTURES_REQUIRED gausslet_line_53)
+        if(MAHOQC_ENABLE_BINARY128) # its content is a part of the run
+            set_property(TEST ${name} APPEND PROPERTY FIXTURES_REQUIRED gausslet_line_113)
+        endif()
+        if(MAHOQC_ENABLE_SANITIZERS) # as for the product basis
+            set_property(TEST ${name} APPEND PROPERTY ENVIRONMENT ASAN_OPTIONS=malloc_context_size=1)
+        endif()
+        if(NOT group MATCHES "^(rules|small)$" OR
+           (group STREQUAL small AND CMAKE_BUILD_TYPE STREQUAL Debug))
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+        if(NOT group MATCHES "^(begin|rules|small)$")
+            set_property(TEST ${name} APPEND PROPERTY FIXTURES_REQUIRED gausslet_energies_run)
+        endif()
+        foreach(property ${ARGN}) # NAME=VALUE
+            string(REPLACE "=" ";" property ${property})
+            set_property(TEST ${name} APPEND PROPERTY ${property})
+        endforeach()
+    endfunction()
+    add_gausslet_energy_test(share-conditions rules)
+    if(MAHOQC_ENABLE_LONG_TESTS OR NOT CMAKE_BUILD_TYPE STREQUAL Debug)
+        add_gausslet_energy_test(share-small small)
+    endif()
+    set(gausslet_measured FALSE) # the measurements of parts D and E, as in part C of G2
+    if(MAHOQC_ENABLE_LONG_TESTS AND MAHOQC_ENABLE_BINARY128 AND NOT MAHOQC_ENABLE_SANITIZERS AND
+       CMAKE_BUILD_TYPE STREQUAL Release)
+        set(gausslet_measured TRUE)
+    endif()
+    if(MAHOQC_ENABLE_SANITIZERS)
+        add_gausslet_rhf_test(long 53 solver-larger larger)
+    elseif(MAHOQC_ENABLE_LONG_TESTS)
+        add_gausslet_energy_test(53-solver-begin begin FIXTURES_SETUP=gausslet_energies_run)
+        foreach(system He H2 Be LiH)
+            string(TOLOWER ${system} label)
+            set(starts S1 S2)
+            if(system STREQUAL Be) # five draws, all of them run
+                list(APPEND starts S3.5 S3.6 S3.7 S3.8 S3.9)
+            elseif(system STREQUAL LiH)
+                list(APPEND starts S3)
+            endif()
+            list(JOIN starts "," all)
+            foreach(strength 0.28 0.35)
+                string(REPLACE "0." "0" size ${strength})
+                set(energy gausslet_rhf_${label}_${size})
+                foreach(start ${starts})
+                    string(TOLOWER ${start} number)
+                    string(REPLACE "." "-" number ${number})
+                    add_gausslet_energy_test(53-solver-${label}-${size}-${number}
+                                             start:${system}:${strength}:${start} COST=1000
+                                             FIXTURES_SETUP=${energy})
+                endforeach()
+                add_gausslet_energy_test(53-solver-${label}-${size}-choice
+                                         choice:${system}:${strength}:${all} COST=900
+                                         FIXTURES_REQUIRED=${energy}
+                                         FIXTURES_SETUP=${energy}_choice)
+                if(NOT gausslet_measured)
+                    continue()
+                endif()
+                # The further energies of part E (S1 and S2), with the curvature of the point.
+                set(energies finer margin spacing)
+                if(strength STREQUAL 0.28)
+                    list(APPEND energies tolerance range node halo window transfer joint)
+                endif()
+                foreach(other ${energies})
+                    set(solutions ${energy}_${other})
+                    set(needed)
+                    if(other STREQUAL joint) # the arrays, compared with those of the point
+                        set(needed FIXTURES_REQUIRED=${energy} FIXTURES_REQUIRED=${energy}_pieces)
+                    endif()
+                    foreach(start S1 S2)
+                        string(TOLOWER ${start} number)
+                        add_gausslet_energy_test(share-start-${label}-${size}-${other}-${number}
+                                                 start:${system}:${strength}:${start}:${other}
+                                                 COST=1000 FIXTURES_SETUP=${solutions} ${needed})
+                    endforeach()
+                    add_gausslet_energy_test(share-choice-${label}-${size}-${other}
+                                             choice:${system}:${strength}:S1,S2:${other} COST=900
+                                             FIXTURES_REQUIRED=${solutions}
+                                             FIXTURES_REQUIRED=${energy}
+                                             FIXTURES_REQUIRED=${energy}_choice ${needed}
+                                             FIXTURES_SETUP=gausslet_energies)
+                endforeach()
+                set_property(TEST gausslet-rhf-53-solver-${label}-${size}-choice APPEND PROPERTY
+                             FIXTURES_SETUP gausslet_energies)
+            endforeach()
+            if(NOT gausslet_measured)
+                continue()
+            endif()
+            # The finer preparation in binary128: so many processes, each with every so many-th term
+            # of the sum, by the time of one term (two axes for the molecules).
+            set(pieces 8)
+            if(system STREQUAL H2)
+                set(pieces 20)
+            elseif(system STREQUAL LiH)
+                set(pieces 24)
+            endif()
+            math(EXPR last "${pieces} - 1")
+            foreach(piece RANGE ${last})
+                add_gausslet_energy_test(share-piece-${label}-${piece}
+                                         piece:${system}:0.28:${piece} COST=3000
+                                         FIXTURES_SETUP=gausslet_rhf_${label}_028_pieces)
+            endforeach()
+            add_gausslet_energy_test(share-screen-${label} screen:${system})
+        endforeach()
+        foreach(case x y order translation rotation reflection)
+            set(system lih)
+            if(case STREQUAL reflection)
+                set(system h2)
+            endif()
+            add_gausslet_energy_test(53-solver-${case} variant:${case}
+                                     FIXTURES_REQUIRED=gausslet_rhf_${system}_035
+                                     FIXTURES_REQUIRED=gausslet_rhf_${system}_035_choice)
+        endforeach()
+        add_gausslet_energy_test(53-solver-repeat repeat PROCESSORS=4
+                                 FIXTURES_REQUIRED=gausslet_rhf_h2_035
+                                 FIXTURES_REQUIRED=gausslet_rhf_h2_035_choice)
+    endif()
+    # The error of the diagonal rule and the relaxation for the orbitals of part B (part D), with
+    # the programs of part C of G2. The measurements need binary128 and a Release build, as there.
+    # They take the evidence for the rules from the records of G2. The starts of part B and the
+    # choice are made again here by its program, so that they have records of the same run.
+    # `begin` removes the records of other probes.
+    function(add_gausslet_diagonal_test name group)
+        set(wide 53)
+        if(MAHOQC_ENABLE_BINARY128)
+            set(wide 113)
+        endif()
+        set(name gausslet-rhf-diagonal-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/relax_gausslet.py
+                 $<TARGET_FILE:test_gausslet_complete> --open $<TARGET_FILE:test_gausslet_open>
+                 --scf $<TARGET_FILE:test_gausslet_scf>
+                 --line ${CMAKE_BINARY_DIR}/gausslet-line-53.txt
+                 --stored ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/pair_panels.json
+                 --records ${CMAKE_BINARY_DIR}/gausslet-diagonal
+                 --previous ${CMAKE_BINARY_DIR}/gausslet-complete --wide ${wide} --group ${group})
+        set(fixtures gausslet_line_53)
+        if(NOT group STREQUAL begin)
+            list(APPEND fixtures gausslet_diagonal_run)
+        endif()
+        set_tests_properties(${name} PROPERTIES ENVIRONMENT OPENBLAS_NUM_THREADS=1
+                             FIXTURES_REQUIRED "${fixtures}")
+        if(MAHOQC_ENABLE_SANITIZERS) # as for the product basis
+            set_property(TEST ${name} APPEND PROPERTY ENVIRONMENT ASAN_OPTIONS=malloc_context_size=1)
+        endif()
+        if(NOT group MATCHES "^(begin|rules|small:[DG])$")
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+        foreach(property ${ARGN}) # NAME=VALUE
+            string(REPLACE "=" ";" property ${property})
+            set_property(TEST ${name} APPEND PROPERTY ${property})
+        endforeach()
+    endfunction()
+    add_gausslet_diagonal_test(begin begin FIXTURES_SETUP=gausslet_diagonal_run)
+    add_gausslet_diagonal_test(rules rules FIXTURES_SETUP=gausslet_diagonal_checks)
+    add_gausslet_diagonal_test(small-d small:D FIXTURES_SETUP=gausslet_diagonal_checks)
+    add_gausslet_diagonal_test(small-g small:G FIXTURES_SETUP=gausslet_diagonal_checks)
+    if(MAHOQC_ENABLE_LONG_TESTS AND MAHOQC_ENABLE_BINARY128 AND NOT MAHOQC_ENABLE_SANITIZERS AND
+       CMAKE_BUILD_TYPE STREQUAL Release)
+        # The set of 18 functions against the panels of G2, and the minimum for 1 and 2 orbitals.
+        foreach(group elements minimum:1 minimum:2)
+            string(REPLACE ":" "-" name ${group})
+            add_gausslet_diagonal_test(${name} ${group} COST=400
+                                       FIXTURES_SETUP=gausslet_diagonal_checks
+                                       FIXTURES_REQUIRED=gausslet_complete_checks)
+        endforeach()
+        foreach(system He H2 Be LiH)
+            string(TOLOWER ${system} label)
+            set(integrals sum)
+            set(products 00)
+            set(starts S1 S2)
+            if(system MATCHES Be|LiH)
+                set(integrals sum 00 01 11)
+                set(products 00 01 11)
+            endif()
+            if(system STREQUAL Be)
+                list(APPEND starts S3.5 S3.6 S3.7 S3.8 S3.9)
+            elseif(system STREQUAL LiH)
+                list(APPEND starts S3)
+            endif()
+            foreach(strength 0.28 0.35)
+                string(REPLACE "0." "0" size ${strength})
+                set(orbitals gausslet_diagonal_orbitals_${label}_${size})
+                set(records gausslet_diagonal_${label}_${size})
+                set(solutions gausslet_diagonal_starts_${label}_${size})
+                foreach(start ${starts})
+                    string(TOLOWER ${start} number)
+                    string(REPLACE "." "-" number ${number})
+                    add_gausslet_diagonal_test(start-${label}-${size}-${number}
+                                               start:${system}:${strength}:${start} COST=2000
+                                               FIXTURES_SETUP=${solutions})
+                endforeach()
+                add_gausslet_diagonal_test(choice-${label}-${size} choice:${system}:${strength}
+                                           COST=2000 FIXTURES_REQUIRED=${solutions}
+                                           FIXTURES_SETUP=${orbitals}_choice)
+                add_gausslet_diagonal_test(orbitals-${label}-${size} orbitals:${system}:${strength}
+                                           COST=2000 FIXTURES_REQUIRED=${solutions}
+                                           FIXTURES_REQUIRED=${orbitals}_choice
+                                           FIXTURES_SETUP=${orbitals})
+                foreach(integral ${integrals})
+                    foreach(piece steps coarse panels sizes samples)
+                        add_gausslet_diagonal_test(
+                            share-${label}-${size}-${integral}-${piece}
+                            share:${system}:${strength}:${integral}:${piece} COST=1000
+                            FIXTURES_REQUIRED=${orbitals} FIXTURES_SETUP=${records})
+                    endforeach()
+                endforeach()
+                set(runs)
+                foreach(product ${products})
+                    list(APPEND runs ${product}:fine:0)
+                    if(system STREQUAL LiH AND strength STREQUAL 0.28) # half of the terms each
+                        list(APPEND runs ${product}:fine:1)
+                    endif()
+                endforeach()
+                if(system STREQUAL He AND strength STREQUAL 0.28)
+                    list(APPEND runs 00:coarse:0)
+                endif()
+                foreach(run ${runs})
+                    string(REPLACE ":" "-" name open-${label}-${size}-${run})
+                    add_gausslet_diagonal_test(${name} open:${system}:${strength}:${run} COST=1000
+                                               FIXTURES_REQUIRED=${orbitals}
+                                               FIXTURES_SETUP=${records})
+                endforeach()
+                add_gausslet_diagonal_test(total-${label}-${size} total:${system}:${strength}
+                                           FIXTURES_SETUP=gausslet_diagonal_totals
+                                           FIXTURES_REQUIRED=${orbitals}
+                                           FIXTURES_REQUIRED=${records}
+                                           FIXTURES_REQUIRED=gausslet_diagonal_checks
+                                           FIXTURES_REQUIRED=gausslet_complete_checks
+                                           FIXTURES_REQUIRED=gausslet_complete_rules_${label}_${size})
+            endforeach()
+        endforeach()
+    endif()
+    # Reference energies of the physical problem (part C): route 1 with the sizes of the plan and
+    # with every change of them, route 2 with its three sizes, one process each. Every run leaves a
+    # record. `accept` needs all records of a system and evaluates every check of the plan again.
+    function(add_gausslet_reference_test kind name group)
+        if(kind STREQUAL long AND NOT MAHOQC_ENABLE_LONG_TESTS)
+            return()
+        endif()
+        set(name gausslet-rhf-reference-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/reference_gausslet.py
+                 --route1 $<TARGET_FILE:test_gausslet_reference_charges>
+                 --route2 $<TARGET_FILE:test_gausslet_reference_projection>
+                 --scf $<TARGET_FILE:mahoqc-scf>
+                 --records ${CMAKE_BINARY_DIR}/gausslet-reference ${group})
+        set(environment OPENBLAS_NUM_THREADS=1)
+        if(MAHOQC_ENABLE_SANITIZERS) # as for the product basis
+            list(APPEND environment ASAN_OPTIONS=malloc_context_size=1)
+        endif()
+        set_tests_properties(${name} PROPERTIES ENVIRONMENT "${environment}")
+        if(kind STREQUAL long)
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+        foreach(property ${ARGN}) # NAME=VALUE
+            string(REPLACE "=" ";" property ${property})
+            set_property(TEST ${name} APPEND PROPERTY ${property})
+        endforeach()
+    endfunction()
+    add_gausslet_reference_test(default rules rules)
+    foreach(system He Be H2 LiH)
+        string(TOLOWER ${system} label)
+        add_gausslet_reference_test(default rules-${label} rules:${system})
+    endforeach()
+    add_gausslet_reference_test(default refusals refusals:H2)
+    add_gausslet_reference_test(default refusals-2 refusals:H2:2)
+    foreach(system He Be H2 LiH)
+        string(TOLOWER ${system} label)
+        set(changes halved radial-up radial-down decay-up decay-down order-up order-down outer-up
+                    outer-down together-up together-down)
+        set(checks changes published one-electron)
+        set(records gausslet_reference_${label})
+        add_gausslet_reference_test(default integrals-${label} integrals:${system}:1:53
+                                    FIXTURES_SETUP=${records}_integrals)
+        add_gausslet_reference_test(default integrals-${label}-2 integrals:${system}:2
+                                    FIXTURES_SETUP=${records}_integrals)
+        add_gausslet_reference_test(long second-${label}-base second:${system} COST=600
+                                    FIXTURES_SETUP=${records}_2 FIXTURES_SETUP=${records}_2_base)
+        foreach(run smaller nodes)
+            add_gausslet_reference_test(long second-${label}-${run} second:${system}:${run}
+                                        COST=600 FIXTURES_SETUP=${records}_2)
+        endforeach()
+        add_gausslet_reference_test(long one-electron-${label}-2 one-electron:${system}:2
+                                    FIXTURES_REQUIRED=${records}_2_base)
+        if(system MATCHES "^(He|Be)$")
+            add_gausslet_reference_test(default gaussian-${label} gaussian:${system}
+                                        FIXTURES_SETUP=${records}_gaussian)
+            if(NOT MAHOQC_ENABLE_BINARY128) # their solutions need it
+                continue()
+            endif()
+            add_gausslet_reference_test(default integrals-${label}-113 integrals:${system}:1:113
+                                        FIXTURES_SETUP=${records}_integrals)
+            list(APPEND checks virial)
+        else()
+            # LiH needs 1.42 GiB, with sanitizers 2.0, above the limit of the plan for one test. It
+            # does not run there (owner decision, 2026-12-29).
+            if(NOT (system STREQUAL LiH AND MAHOQC_ENABLE_SANITIZERS))
+                add_gausslet_reference_test(long gaussian-${label} gaussian:${system} COST=500
+                                            FIXTURES_SETUP=${records}_gaussian)
+            endif()
+            list(APPEND changes angular-up angular-down nodes-up nodes-down largest-up largest-down)
+        endif()
+        set(cost 10)
+        if(system STREQUAL LiH)
+            set(cost 500)
+        endif()
+        add_gausslet_reference_test(long solve-${label}-base solve:${system} COST=${cost}
+                                    FIXTURES_SETUP=${records} FIXTURES_SETUP=${records}_base)
+        foreach(change ${changes})
+            add_gausslet_reference_test(long solve-${label}-${change} solve:${system}:${change}
+                                        COST=${cost} FIXTURES_SETUP=${records})
+        endforeach()
+        foreach(check ${checks})
+            set(needed ${records})
+            if(check STREQUAL one-electron)
+                set(needed ${records}_base)
+            endif()
+            add_gausslet_reference_test(long ${check}-${label} ${check}:${system}
+                                        FIXTURES_REQUIRED=${needed})
+        endforeach()
+        set(needed FIXTURES_REQUIRED=${records} FIXTURES_REQUIRED=${records}_2
+                   FIXTURES_REQUIRED=${records}_integrals)
+        if(system STREQUAL LiH AND MAHOQC_ENABLE_SANITIZERS) # accepts nothing
+            add_gausslet_reference_test(long compare-${label} compare:${system} ${needed})
+        else()
+            add_gausslet_reference_test(long accept-${label} accept:${system} ${needed}
+                                        FIXTURES_REQUIRED=${records}_gaussian
+                                        FIXTURES_SETUP=gausslet_reference_accepted)
+        endif()
+    endforeach()
+    # The shares of the error (part E). `table` is the only place where an energy of the gausslet
+    # line meets a reference energy. It reads the records of the energies above, of part D and of
+    # part C by the programs that wrote them.
+    function(add_gausslet_share_test name group)
+        set(name gausslet-rhf-share-${name})
+        add_test(NAME ${name} COMMAND Python3::Interpreter
+                 ${CMAKE_SOURCE_DIR}/tools/symbolic/share_gausslet.py
+                 --scf $<TARGET_FILE:test_gausslet_scf>
+                 --complete $<TARGET_FILE:test_gausslet_complete>
+                 --open $<TARGET_FILE:test_gausslet_open>
+                 --route1 $<TARGET_FILE:test_gausslet_reference_charges>
+                 --route2 $<TARGET_FILE:test_gausslet_reference_projection>
+                 --program $<TARGET_FILE:mahoqc-scf>
+                 --line ${CMAKE_BINARY_DIR}/gausslet-line-53.txt
+                 --fine-line ${CMAKE_BINARY_DIR}/gausslet-line-113.txt
+                 --stored ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/pair_panels.json
+                 --energies ${CMAKE_BINARY_DIR}/gausslet-energies
+                 --relaxed ${CMAKE_BINARY_DIR}/gausslet-diagonal
+                 --previous ${CMAKE_BINARY_DIR}/gausslet-complete
+                 --reference ${CMAKE_BINARY_DIR}/gausslet-reference
+                 --records ${CMAKE_BINARY_DIR}/gausslet-shares --group ${group})
+        set_tests_properties(${name} PROPERTIES ENVIRONMENT OPENBLAS_NUM_THREADS=1
+                             FIXTURES_REQUIRED gausslet_line_53)
+        if(NOT group STREQUAL "rules")
+            set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 1800)
+        endif()
+        foreach(property ${ARGN}) # NAME=VALUE
+            string(REPLACE "=" ";" property ${property})
+            set_property(TEST ${name} APPEND PROPERTY ${property})
+        endforeach()
+    endfunction()
+    add_gausslet_share_test(rules rules FIXTURES_SETUP=gausslet_share_rules)
+    if(gausslet_measured)
+        add_gausslet_share_test(begin begin FIXTURES_SETUP=gausslet_share_run)
+        foreach(system He H2 Be LiH)
+            string(TOLOWER ${system} label)
+            add_gausslet_share_test(metric-${label} metric:${system} COST=500
+                                    FIXTURES_REQUIRED=gausslet_share_run
+                                    FIXTURES_REQUIRED=gausslet_diagonal_run
+                                    FIXTURES_REQUIRED=gausslet_diagonal_orbitals_${label}_028
+                                    FIXTURES_REQUIRED=gausslet_diagonal_orbitals_${label}_028_choice
+                                    FIXTURES_REQUIRED=gausslet_diagonal_starts_${label}_028
+                                    FIXTURES_SETUP=gausslet_share_metric)
+        endforeach()
+        add_gausslet_share_test(table table FIXTURES_REQUIRED=gausslet_share_run
+                                FIXTURES_REQUIRED=gausslet_share_rules
+                                FIXTURES_REQUIRED=gausslet_share_metric
+                                FIXTURES_REQUIRED=gausslet_energies_run
+                                FIXTURES_REQUIRED=gausslet_energies
+                                FIXTURES_REQUIRED=gausslet_diagonal_totals
+                                FIXTURES_REQUIRED=gausslet_reference_accepted)
+    endif()
+    set(gausslet_line ${CMAKE_SOURCE_DIR}/tools/symbolic/orthogonalize_gausslet.py
+        ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json
+        $<TARGET_FILE:test_gausslet_line> --precisions)
+    add_test(NAME gausslet-line-contracts
+             COMMAND Python3::Interpreter ${gausslet_line} ${gausslet_precisions} --contracts)
+    if(MAHOQC_ENABLE_MPFR)
+        # One precision each to keep the tests short.
+        foreach(line "W212" "W432 W432" "W872 W652 W432")
+            string(REPLACE " " "-" name gausslet-line-${line})
+            separate_arguments(line)
+            list(LENGTH line stages)
+            foreach(bits ${gausslet_precisions})
+                set(arguments ${gausslet_line} ${bits} --line ${line})
+                if(bits EQUAL 256 OR (stages EQUAL 2 AND bits EQUAL 113) OR
+                   (stages EQUAL 3 AND NOT bits EQUAL 24))
+                    add_gausslet_heavy_test(${name}-${bits} ${arguments})
+                else()
+                    add_test(NAME ${name}-${bits} COMMAND Python3::Interpreter ${arguments})
+                endif()
+            endforeach()
+        endforeach()
+        if(MAHOQC_ENABLE_LONG_TESTS)
+            foreach(ratio 3/4 1 5/4)
+                foreach(group single wide mixed high)
+                    string(REPLACE "/" "-" name gausslet-line-long-${ratio}-${group})
+                    add_test(NAME ${name} COMMAND Python3::Interpreter ${gausslet_line}
+                             ${gausslet_precisions} --long ${ratio} --group ${group})
+                    set_tests_properties(${name} PROPERTIES LABELS long TIMEOUT 7200)
+                endforeach()
+            endforeach()
+        endif()
+    endif()
+    set(gausslet_measure ${CMAKE_SOURCE_DIR}/tools/symbolic/measure_gausslet.py
+        ${CMAKE_SOURCE_DIR}/modules/gausslet/tests/isolators.json
+        $<TARGET_FILE:test_gausslet_measure>)
+    if(MAHOQC_ENABLE_MPFR)
+        list(APPEND gausslet_measure --line-probe $<TARGET_FILE:test_gausslet_line>)
+    endif()
+    foreach(bits ${gausslet_precisions})
+        set(parts operations)
+        if(NOT bits EQUAL 24) # too short for the brackets of single charges
+            list(APPEND parts components)
+        endif()
+        set(arguments ${gausslet_measure} --precisions ${bits} --contracts)
+        if(bits EQUAL 256)
+            add_gausslet_heavy_test(gausslet-measure-contracts-${bits} ${arguments} basic)
+            add_gausslet_heavy_test(gausslet-measure-contracts-${bits}-operations
+                                    ${arguments} ${parts})
+        else()
+            add_test(NAME gausslet-measure-contracts-${bits}
+                     COMMAND Python3::Interpreter ${arguments} basic)
+            add_test(NAME gausslet-measure-contracts-${bits}-operations
+                     COMMAND Python3::Interpreter ${arguments} ${parts})
+        endif()
+    endforeach()
+    # Every charged error term, moved inside its declared size.
+    foreach(part truncations values records smooth locality)
+        add_test(NAME gausslet-measure-contracts-53-${part} COMMAND Python3::Interpreter
+                 ${gausslet_measure} --precisions 53 --contracts ${part})
+    endforeach()
+    set(gausslet_wide ${gausslet_precisions})
+    list(REMOVE_ITEM gausslet_wide 24 53)
+    if(MAHOQC_ENABLE_MPFR)
+        # Refusals of a line that exceeds its budgets, and resolved small
+        # defects: both need the guarded preparation of part C.
+        add_test(NAME gausslet-measure-contracts-53-refusals COMMAND Python3::Interpreter
+                 ${gausslet_measure} --precisions 53 --contracts refusals)
+        foreach(ratio 3/4 1 5/4)
+            string(REPLACE "/" "-" name gausslet-measure-guard-${ratio})
+            add_gausslet_heavy_test(${name} ${gausslet_measure} --guard --ratio ${ratio})
+        endforeach()
+        list(APPEND gausslet_wide 512) # repeats the goal of 256 bits
+    endif()
+    foreach(line W212 W432)
+        foreach(bits 24 53)
+            add_test(NAME gausslet-measure-${line}-${bits} COMMAND Python3::Interpreter
+                     ${gausslet_measure} --precisions ${bits} --line ${line})
+        endforeach()
+        # One group each to keep the tests short; neighboring precisions from
+        # 113 on are compared directly.
+        if(gausslet_wide)
+            foreach(group values records fit smooth locality)
+                set(name gausslet-measure-${line}-${group})
+                set(arguments ${gausslet_measure} --precisions ${gausslet_wide} --line ${line}
+                    --groups ${group})
+                if(MAHOQC_ENABLE_MPFR)
+                    add_gausslet_heavy_test(${name} ${arguments})
+                else()
+                    add_test(NAME ${name} COMMAND Python3::Interpreter ${arguments})
+                endif()
+            endforeach()
+        endif()
+    endforeach()
+    if(MAHOQC_ENABLE_LONG_TESTS AND MAHOQC_ENABLE_MPFR)
+        # The whole grid: every line, width, precision and spacing, and the
+        # 256-bit goal at 512 and 1024 bits, one group in one test. Then the
+        # references of every case at twice the bits and half the mesh.
+        foreach(ratio 3/4 1 5/4)
+            foreach(line "W212" "W220" "W432" "W440" "W652" "TypeI6" "W660" "W872" "W432 W432"
+                    "W432 W652" "W652 W432" "W872 W652 W432" "W432 W652 W872")
+                string(REGEX REPLACE "[ /]" "-" name "gausslet-measure-long-${ratio}-${line}")
+                separate_arguments(line)
+                foreach(group values records fit smooth locality)
+                    add_test(NAME ${name}-${group} COMMAND Python3::Interpreter
+                             ${gausslet_measure} --precisions ${gausslet_precisions} 512 1024
+                             --full --ratio ${ratio} --line ${line} --groups ${group})
+                    set_tests_properties(${name}-${group} PROPERTIES LABELS long TIMEOUT 1800)
+                endforeach()
+                add_test(NAME ${name}-reference COMMAND Python3::Interpreter ${gausslet_measure}
+                         --reference --ratio ${ratio} --line ${line})
+                set_tests_properties(${name}-reference PROPERTIES LABELS long TIMEOUT 1800)
+            endforeach()
+        endforeach()
+    endif()
+    if(MAHOQC_ENABLE_SANITIZERS)
+        # Recursive sums give each MPFR allocation its own call stack. Complete
+        # stacks took 12 GiB and most of the time; the checks are the same.
+        get_property(measure_tests DIRECTORY PROPERTY TESTS)
+        list(FILTER measure_tests INCLUDE REGEX "^gausslet-measure-")
+        set_tests_properties(${measure_tests} PROPERTIES
+                             ENVIRONMENT ASAN_OPTIONS=malloc_context_size=1)
+    endif()
     execute_process(COMMAND "${Python3_EXECUTABLE}" -c "from mpmath import mp"
                     RESULT_VARIABLE mpmath_status ERROR_QUIET)
     if(NOT mpmath_status STREQUAL "0")

@@ -63,3 +63,15 @@ stay at this level.
 - [`gradients/coupled-cluster-gradients.md`](gradients/coupled-cluster-gradients.md): gradient, corrected energy and
   density matrices of CCSD and CCSD(T) (M11, part A, accepted by the owner on 2026-12-30). The response with an occupied–virtual block is a
   [section](gradients/orbital-response.md#occupied-virtual-block) of the orbital response.
+- [`gausslet/gausslet.md`](gausslet/gausslet.md): ternary filters, uniform
+  gausslets and continuous defects (G0).
+- [`gausslet/mapped-integrals.md`](gausslet/mapped-integrals.md): coordinate map,
+  mapped basis, one-dimensional integrals and Coulomb sum (G1).
+- [`gausslet/product-basis.md`](gausslet/product-basis.md): product basis, one-body matrix and
+  two-index interaction in factored form (G2).
+- [`gausslet/gausslet-rhf.md`](gausslet/gausslet-rhf.md): closed-shell energy, Fock action, solution in a
+  trial space, shares of the error (G3).
+- [`gausslet/gausslet-mp2.md`](gausslet/gausslet-mp2.md): second-order energy of the whole basis from a small virtual
+  space and one step, active space, shares of the error (G5).
+- [`gausslet/gausslet-cc.md`](gausslet/gausslet-cc.md): CCSD of an active space and the energy outside of it from the residual in the whole
+  gausslet basis (G6).

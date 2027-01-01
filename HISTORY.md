@@ -32,6 +32,155 @@ are Japan Standard Time.
   basis functions, the Boys function, and all integrals, together with their
   derivations, formulations, verification records, and symbolic verifiers.
 
+## Gausslet line
+
+G0 started 2026-12-21 on `gausslet` from `6daab4a` (M7 part B), with
+[one-dimensional construction documents](docs/notes/gausslet/g0-gausslet-notes.md).
+Owner decisions of 2026-12-21: [separate G milestones](ROADMAP.md#gausslet-line),
+main line first on the shared host, no G0 changes to `core`, `linalg`, `io`,
+`system` or `scf`, RHF only for the first HF milestone, test systems H, He,
+H2, LiH and Be. Preserve orthonormal sites, two-index interaction and all
+four real precisions for G4 export to Gausslet coupled cluster after M9.
+Owner decisions of 2026-12-21 on the G0 document questions: an independently
+regenerated, certified member is acceptable without matching a published root
+or compactness; neutral H is a one-electron and occupied-spin self-interaction
+check, not a paired RHF state; G000000, G000001, ... are reserved for
+gausslet-line regressions and samples by prospective policy amendments; pilot
+accuracy goal 1 mEh per resolved closed-shell system.
+G0 part A (the ternary unitary circuit) committed in `62d0337`. G0 part B0
+(bounded discovery v1 and independent isolation) in `15d4b03`: eight of the
+nine classes certified; W1092 exhausted all 256 v1 starts at 256 and 512 bits with
+identical dispositions, which is not a proof that no root exists. Owner
+decisions of 2026-12-22: W1092 moves to an extended, unresolved class and part
+B proceeds with the eight certified classes (a later v2 search is a separate
+design item); the long discovery test is split into a passing exact
+reproduction of the v1 exhaustion and a separate unresolved W1092 promotion
+check; gausslet-line builds and tests run concurrently with the main line at
+the lowest priority on at most two cores.
+G0 part B (refinement and discrete exactness) in `2509f24`. From part C on,
+implementation and review are by Pi with Claude Opus 5.6 and judgement by Pi
+with GPT 6.3 astra (owner decision of 2026-12-22); the gausslet line may use
+three cores (owner decision of 2026-12-23).
+G0 part C (inverse square root, cascade and Gram checks) in `2fff4bd`. Owner
+decision of 2026-12-23: the nine native Gram rows refused at width 5/4 with
+one stage (W660 at every precision; W220, W440, W872 at orders 14 and 18, and
+Type I six at 24 bits) stay documented capability limits under the existing
+ceilings; no separate budget for wide primitives.
+Owner decisions of 2026-12-23 for part D: per part only the part's own tests
+and the tests of changed existing code run; the least-squares fit diagnostic is
+accepted when its defect bound stays within half of the point-value ceiling
+times the sum of the absolute delivered coefficients. That rule was adopted
+after the fixed reconstruction ceiling had failed for ill-conditioned fits;
+every excess over the fixed ceiling is still recorded.
+Heavy gausslet tests are `long` tests in sanitizer builds and default tests in
+the others (owner decision of 2026-12-23).
+G0 part D (evaluator and approximation measurements) in `1523037`, record of
+the closure runs in `fdf79eb`. Exit review of G0 on 2026-12-24. A
+second independent check of that review led to argument checks in the part C
+and D headers; values for valid input are unchanged. G0 accepted by the owner
+on 2026-12-24 at commit `5acb924`.
+G1 started 2026-12-24 with
+[documents on the map, the integrals and the Coulomb sum](docs/notes/gausslet/g1-mapped-integrals-notes.md),
+reviewed the same day. Owner decisions of 2026-12-24: W652 with one stage, unit
+width and map strength 0.28 is the first candidate, not a default; settings stay
+explicit until the G3 closed-shell tests; separate absolute error shares of 0.4,
+0.4 and 0.2 mEh with frozen screens; large operators as one-dimensional factors,
+dense matrices only on request; complete line data from the caller without MPFR,
+a bundle with G4; high precision tested on small cases.
+Documents in `b4f1b65`. `core` gained `asinh` for part A (owner decision of
+2026-12-24, an exception to the rule of unchanged shared modules) in `833b95e`;
+part A (coordinate map and sites) in `2e55675`. `core` gained `expm1` and `log1p`
+for part B (owner decision of the same day, same exception) in `f2f5873`; part B
+(Gaussian sum for the Coulomb kernel) in `e926aab`. Part C (mapped basis and
+one-body integrals) in `208c30b`. Owner decisions of 2026-12-25 for part D (pair
+factors), after a cost pilot: a sharper derived rounding estimate of the map
+with the goal and all integer decisions unchanged; exchanged sums and no
+interpolation table; the common retry and refusal stay; high precision tested
+on He with five sites and four exponents; these documents in `e73dddc`. The
+sharper estimate and part D (pair factors) were implemented on 2026-12-25, in a
+second implementation because a first one was lost before it was committed, and
+corrected after review on 2026-12-26, with the owner decisions of that day on the
+review (halo without the pair factors, sanitizer tests kept, certificate refusal,
+field convention deferred to G2, hidden peaks only for the chosen rule, goals of
+849 bits refused). Part E (closure) on 2026-12-26: W432, W652 and W872 compared on
+the G1 rows of the promotion table, where W872 fails the locality screen as
+expected; no default chosen. Owner decision of the same day: the `long` grids of G0
+run in Release only, now and in later milestones, without a separate limit for
+sanitizers. Exit review of G1 on 2026-12-26: part E accepted with minor changes. The
+[second reading](docs/verification/gausslet-integrals.md#second-reading) of the
+sources followed, with corrected citations and no changed equation. Owner decisions of
+the same day: exit criteria 6 and 8 are treated as for G0, the other `long` tests need no run
+with sanitizers in G1, and CI runs through a pull request before the acceptance. This
+[run](docs/verification/gausslet-integrals.md#ci-run) succeeded on the same day. G1 accepted
+by the owner on 2026-12-26 at commit `5d5e702`.
+G2 started on 2026-12-26 with
+[documents on the product basis](docs/notes/gausslet/g2-product-basis-notes.md), reviewed
+in four rounds and accepted by the owner the same day with
+[nine decisions](docs/notes/gausslet/g2-product-basis-notes.md#owner-decisions): module
+`gausslet_product` in layer 2, refusal of small weights, one rule for cross terms, shared
+centers for close projections, energies for one and two nuclei only, the shifted inverse
+of the kinetic energy in the library, unchanged test limits, exit criteria 6 and 8 as for
+G0 and G1, and the rule for quoting small errors of the diagonal rule.
+G2 part A (plan and one-body operator, module `gausslet_product`) was implemented on
+2026-12-26 ([record](docs/verification/gausslet-product.md#part-a-record)). The same day the owner
+decided that its three heaviest MPFR tests run in Release only.
+G2 part B (two-index diagonal interaction) followed on 2026-12-27
+([record](docs/verification/gausslet-product.md#part-b-record)), with owner decisions of the day
+before on its tests: an internal entry for given sums, panels in binary64 arithmetic as oracle,
+and no sanitizer runs for the complete sums and for MPFR beyond given factors.
+G2 part C (error of the diagonal rule by complete integrals, test code only) followed the same day
+([record](docs/verification/gausslet-product.md#part-c-record)): He, H2, Be and LiH pass the gate
+of 0.4 mEh, the largest error is 0.0014 mEh. Five owner decisions of the day on its tests, among
+them that the full-size runs are `long` and local only.
+G2 part D (content of the export, rebuild, promotion rows) was implemented on 2026-12-27 in `13c9d46`
+([record](docs/verification/gausslet-product.md#part-d-record)): W652 meets every row of G2, W432 fails
+three of five; no default chosen. Five owner decisions of the day, among them that checksums and versions
+belong to G4. Exit review of G2 on 2026-12-27: no scientific fault, corrections of documents only. The
+[whole suites](docs/verification/gausslet-product.md#whole-suites) passed in all four builds, some tests
+only when repeated after a time limit under load, and the [CI](docs/verification/gausslet-product.md#ci)
+passed with its long checks. G2 accepted by the owner on 2026-12-28 at commit `81a71a3`.
+G3 started on 2026-12-28 with
+[documents on closed-shell Hartree–Fock](docs/notes/gausslet/g3-gausslet-rhf-notes.md), reviewed in
+four rounds and accepted by the owner the same day with
+[nine decisions](docs/notes/gausslet/g3-gausslet-rhf-notes.md#owner-decisions): module `gausslet_scf`
+in layer 3, a growing trial space solved by `scf`, reference energies by two own programs with published
+limits as a further check, margin and spacing added to the basis share, no default threshold and full
+systems in binary64 only, stability and relaxation in test code, one joint row for finer integrals as a
+departure from the rule of one change at a time, exit criteria 6 and 8 as before, and the relaxation as
+an estimate.
+G3 [part A](docs/verification/gausslet-rhf.md#part-a-record) (Fock action and energy of a determinant) followed on 2026-12-28 in `9e3aba0`,
+[part B](docs/verification/gausslet-rhf.md#part-b-record) (solver) in `30dba29` with a later rule for a rising energy in `5a55c2e`,
+[part C](docs/verification/gausslet-rhf.md#part-c-record) (reference energies by two routes) in `951c1ab`,
+[part D](docs/verification/gausslet-rhf.md#part-d-record) (error of the diagonal rule for self-consistent orbitals) in `70230c5` and
+[part E](docs/verification/gausslet-rhf.md#part-e-record) (shares of the error) in `b0ac536`, both on 2026-12-29. With W652 and strength 0.28
+all twelve shares of He, H2, Be and LiH are within the limits that G1 had fixed; no default was chosen.
+Owner decision of 2026-12-29 on lighter [rules for the checks](docs/notes/gausslet/g3-gausslet-rhf-notes.md#decisions-qa).
+The [closure](docs/verification/gausslet-rhf.md#closure): local long tests, exit review and CI with its long checks at `e66b70b`.
+G3 accepted by the owner on 2026-12-30.
+G4 (executable and export) started on 2026-12-29 with [documents](docs/notes/gausslet/g4-executable-notes.md)
+and [nine decisions](docs/notes/gausslet/g4-executable-notes.md#owner-questions) of the same day.
+[Part A](docs/verification/gausslet-executable.md#part-a-record) (line data, export and reader) in `bcbdd2c`,
+[part B](docs/verification/gausslet-executable.md#part-b-record) (`mahoqc-gausslet-scf` and its manual page) in `0dc127e`,
+[part C](docs/verification/gausslet-executable.md#part-c-record) (measurements) with the corrections of the
+[exit review](docs/verification/gausslet-executable.md#exit-review) in `217e26a` and the regression cases of complete runs in `6a187a5`, all on 2026-12-30.
+The CI with its long checks at `4b9153f`. G4 accepted by the owner on 2026-12-30.
+Owner decision of 2026-12-30: G5 is MP2 and G6 is coupled cluster. G5 started that day with
+[documents](docs/notes/gausslet/g5-gausslet-mp2-notes.md) and [nine decisions](docs/notes/gausslet/g5-gausslet-mp2-notes.md#owner-questions);
+[part A](docs/verification/gausslet-mp2.md#part-a-record) (virtual space and the energy in it) followed the same day,
+[part B](docs/verification/gausslet-mp2.md#part-b-record) (one step in the whole basis)
+[part C](docs/verification/gausslet-mp2.md#part-c-record) (`mahoqc-gausslet-mp2` and its manual page)
+and [part D](docs/verification/gausslet-mp2.md#part-d-record) (reference programs and measurements): with the stated settings the shares of the
+error of the second-order energy are met for He, H2, Be and LiH, for these four only. Commits `ecc6651`, `f254e14`, `5539c24` and `853e237`,
+regression cases `2c32883`, CI with its long checks at `c4bbfa4`. G5 [accepted](docs/verification/gausslet-mp2.md#exit-criteria) by the owner on 2026-12-30.
+G6 (coupled cluster) started the same day with [documents](docs/notes/gausslet/g6-gausslet-cc-notes.md)
+and [eight decisions](docs/notes/gausslet/g6-gausslet-cc-notes.md#owner-questions).
+[Part A](docs/verification/gausslet-cc.md#part-a-record) (CCSD of an active space and the residual in the whole basis) in `5223e2c`,
+[part B](docs/verification/gausslet-cc.md#part-b-record) (`mahoqc-gausslet-cc` and its manual page) in `a3ee4ec`,
+[part C](docs/verification/gausslet-cc.md#part-c-record) (reference programs and measurements) in `9a0386c`, all on 2026-12-31: with the stated settings the shares of
+the error are met for He and H2 against own values of the exact energy; for Be and LiH those of the virtual space and the diagonal rule are met,
+and the distance from the basis limit is estimated. This holds for these four only. [Exit review](docs/verification/gausslet-cc.md#exit-review) the same day. CI with its long checks at `9a0386c`.
+G6 [accepted](docs/verification/gausslet-cc.md#exit-criteria) by the owner on 2026-12-31.
+
 ## Milestones
 
 | ID | Milestone | Started | Finished | Notes |

@@ -15,3 +15,7 @@
 /tests/fixtures/basis-data/valid/BSE-LICENSE.txt -text
 # This converter regression compares every byte, including line endings.
 /regressions/M000007/ci-fcidump/self-reference.binary64/FCIDUMP -text
+# Line data of the gausslets with their digests, and an export that is read on other hosts.
+/modules/gausslet/data/*.json -text
+/modules/gausslet/data/*.provenance.json !text
+/apps/common/tests/data/gausslet-export/* -text

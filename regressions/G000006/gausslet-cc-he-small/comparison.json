@@ -1,0 +1,123 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-gausslet-cc",
+  "reference_case": "gausslet-mp2-he-active",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.active_space",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the case of the determinant, four times its typical rounding and the norm of its residual, of which the correlation energies are of first order; with the fixed seeds the random vectors are the same (docs/verification/gausslet-cc.md, Regressions and samples)"
+    },
+    {
+      "path": "results.energy.outside",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the case of the determinant, four times its typical rounding and the norm of its residual, of which the correlation energies are of first order; with the fixed seeds the random vectors are the same (docs/verification/gausslet-cc.md, Regressions and samples)"
+    },
+    {
+      "path": "results.energy.singles_outside",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the case of the determinant, four times its typical rounding and the norm of its residual, of which the correlation energies are of first order; with the fixed seeds the random vectors are the same (docs/verification/gausslet-cc.md, Regressions and samples)"
+    },
+    {
+      "path": "results.energy.correlation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the case of the determinant, four times its typical rounding and the norm of its residual, of which the correlation energies are of first order; with the fixed seeds the random vectors are the same (docs/verification/gausslet-cc.md, Regressions and samples)"
+    },
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the case of the determinant, four times its typical rounding and the norm of its residual, of which the correlation energies are of first order; with the fixed seeds the random vectors are the same (docs/verification/gausslet-cc.md, Regressions and samples)"
+    },
+    {
+      "path": "results.standard_deviation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the case of the determinant, four times its typical rounding and the norm of its residual, of which the correlation energies are of first order; with the fixed seeds the random vectors are the same (docs/verification/gausslet-cc.md, Regressions and samples)"
+    },
+    {
+      "path": "results.left",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the case of the determinant, four times its typical rounding and the norm of its residual, of which the correlation energies are of first order; with the fixed seeds the random vectors are the same (docs/verification/gausslet-cc.md, Regressions and samples)"
+    },
+    {
+      "path": "results.second_order.active_space",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": "2.2e-6",
+          "binary32": "8.6e-4"
+        }
+      },
+      "justification": "The tolerance of the parts of the energy in the case of the determinant, four times its typical rounding and the norm of its residual, of which the correlation energies are of first order; with the fixed seeds the random vectors are the same (docs/verification/gausslet-cc.md, Regressions and samples)"
+    },
+    {
+      "path": "results.active_space.functions",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A number of functions must not change"
+    },
+    {
+      "path": "results.active_space.active",
+      "integer": {
+        "binary64": "exact",
+        "binary32": "exact"
+      },
+      "justification": "A number of functions must not change"
+    }
+  ]
+}

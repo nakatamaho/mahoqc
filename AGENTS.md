@@ -289,7 +289,8 @@ decision, 2026-12-14):
 - At the close of every milestone the whole manual is re-read against the
   code: every documented command and example is run again with the
   milestone's executables, and every page records the milestone at which it
-  was last verified ("Verified at M*n*").
+  was last verified ("Verified at M*n*"). Pages of the gausslet line name the
+  last closed M milestone as all pages do, and the G milestone beside it.
 - `tools/check-manual.py` runs in CI and fails when an executable or input key
   has no manual entry, when a feature lacks its derivation or basis section,
   when a linked equation, sample, regression case or source no longer exists,
@@ -738,6 +739,9 @@ documents are binding.
 
 Regression cases MUST live in `regressions/M<6-digit milestone>/<case>/` and
 samples in `samples/M<6-digit milestone>/<sample>/`; milestone M0 is `M000000`.
+For the gausslet line `G` stands in place of `M`: G4 is `G000004`. A G milestone
+passes when its cases, those of every lower G milestone and those of every M
+milestone in the tree pass. An M milestone does not need the G cases.
 The zero padding keeps `ls` in milestone order. A case or sample belongs to the
 first milestone that needs it and MUST NOT be moved to a later one.
 [`ROADMAP.md`](ROADMAP.md) keeps the short milestone names M0, M1, ....

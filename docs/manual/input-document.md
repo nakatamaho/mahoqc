@@ -30,8 +30,8 @@ document ([`runtime-model.md`](../design/runtime-model.md#executables)).
 
 The *input directory* is the directory of the input file, or the current
 directory for standard input. Relative paths in the input (`system.geometry.file`,
-`output.directory`, `method.guess.file` in the SCF family) are resolved against
-it. XYZ and restart files also accept absolute paths; the output directory
+`output.directory`, `method.guess.file` in the SCF family, `gausslet_mp2.reference`, `gausslet_cc.space`) are resolved against
+it. XYZ files, restart files and the output documents that the gausslet programs read also accept absolute paths; the output directory
 does not.
 
 <a id="version"></a>
@@ -82,6 +82,9 @@ read as `./--version`. For a line that cannot be written see [failed output](out
 | `mp2_gradient` | object | no | `max_iterations` (default 200) and `density`; accepted by [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#input), as is `numerics.thresholds.mp2_response`, and with `method.correlation` `"mp2"`, without `density`, by `mahoqc-optimize` and `mahoqc-frequencies` |
 | `cc` | object | no | `model`, `formulation`, `frozen_core`, `max_iterations`, `diis_size` and `memory_mib`, all with defaults; accepted by [`mahoqc-cc`](mahoqc-cc.md#input) and [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#input), as are `numerics.thresholds.cc_residual` and `cc_energy_change`, and with `method.correlation` `"ccsd"` or `"ccsd(t)"`, without `model`, by [`mahoqc-optimize`](mahoqc-optimize.md#input) and [`mahoqc-frequencies`](mahoqc-frequencies.md#input) |
 | `cc_gradient` | object | no | `max_iterations` (default 200) and `density`; accepted by [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#input), as are `numerics.thresholds.cc_multipliers` and `cc_response`, and with the same values of `method.correlation`, without `density`, by `mahoqc-optimize` and `mahoqc-frequencies` |
+| `gausslet` | object | only for `mahoqc-gausslet-scf` | Basis, integrals, start and export of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md#input), which alone accepts it, as it does `numerics.thresholds.gausslet_residual`. Its lengths are in bohr |
+| `gausslet_mp2` | object | only for `mahoqc-gausslet-mp2` | Reference, functions, step and active space of [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md#input), which alone accepts it |
+| `gausslet_cc` | object | only for `mahoqc-gausslet-cc` | Active space, model, random vectors and solver of [`mahoqc-gausslet-cc`](mahoqc-gausslet-cc.md#input), which alone accepts it |
 | `optimization` | object | no | Optimizer settings, accepted only by [`mahoqc-optimize`](mahoqc-optimize.md#input); every other executable refuses it as an unknown key |
 | `numerics` | object | yes | Scalar type and numerical settings ([below](#numerics)) |
 | `output` | object | no | Side-car location and inline limit ([below](#output)) |
@@ -102,12 +105,17 @@ or refuses:
 | [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default), as for `mahoqc-mp2` |
 | [`mahoqc-cc`](mahoqc-cc.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default); the final group checks the amplitudes |
 | [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md) | **required**, RHF, UHF or ROHF | **required** | read (enabled by default), as for `mahoqc-cc`; the group also checks the multipliers and the gradient |
+| [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md) | **required**, RHF | **refused** | **refused** |
+| [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md) | **refused** | **refused** | **refused** |
+| [`mahoqc-gausslet-cc`](mahoqc-gausslet-cc.md) | **refused** | **refused** | **refused** |
 | [`mahoqc-optimize`](mahoqc-optimize.md) | **required** | **required** | read (enabled by default), as for `mahoqc-scf`; the working group is kept for the whole optimization |
 
 "Passed through" means that the section must be an object, is not
 interpreted, and is echoed in the output as given. You can therefore run the
 input of an SCF calculation through `mahoqc-system` to obtain the nuclear
 repulsion energy and the electron counts if its thresholds are empty or absent.
+Sections that only one program accepts are not passed through: from an input of `mahoqc-gausslet-scf`
+first remove `gausslet`, as well as its threshold.
 
 After JSON parsing, the common reader checks allowed top-level names before
 schema contents, then numerical settings (including threshold names), output
@@ -203,7 +211,7 @@ higher precision makes each number more expensive to store and process.
 The derived stem is checked just like an explicit prefix (`invalid_input`
 at `output.prefix` even for inline results, for example `bad name.json`).
 On stdin a missing prefix fails only on the first side-car. Directory syntax
-is checked early, writability late. See [publication and recovery](outputs.md#side-car-files).
+is checked early, writability late; `mahoqc-gausslet-scf` and `mahoqc-gausslet-mp2` check prefix and writability before the calculation, and `mahoqc-gausslet-cc`, which writes no file, the writability. See [publication and recovery](outputs.md#side-car-files).
 
 Side-car files are named `<prefix>.<quantity>.bin` (or `.txt` for `mpfr`) in
 `output.directory`; see [Outputs](outputs.md#side-car-files). An existing file

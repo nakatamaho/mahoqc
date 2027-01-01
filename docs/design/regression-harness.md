@@ -164,6 +164,44 @@ Published values of `external-reference.json` are compared in binary64 within ha
 
 *What is not compared:* single amplitudes, the coefficients, the number of iterations, the rows of the history and rounding defects of two runs. *Not tested in binary32:* the singles part of CCSD and the singles and Fock parts of the triples of Li, if they are lost in all sums at once; they are smaller than the budgets. The same parts of O2 are above theirs.
 
+<a id="gausslet-checks"></a>
+**Gausslet checks** (G4). The echo of `mahoqc-gausslet-scf` is expanded with the [defaults](gausslet-executable.md#input) and compared, and [`gausslet_checks.py`](../../tools/mahoqc_regression/gausslet_checks.py) checks within one output, new or stored: the default threshold, $x^8=e^3$; the names of the effective thresholds and of the results;
+`two_electron` and `total` as the sums of their parts within $4e$ of the largest magnitude; the last update as the solution, below the threshold; the number of functions from the sites; the shape of the orbitals; the planned bytes and their limit; the export if requested, with a file for every array that the request asks for and dense matrices only on request; the record of the line data. $e$ is the spacing at one.
+The described files are read in a run as well as in a stored reference: presence, size, type and checksum, no comparison of their numbers. A consistent export of wrong numbers is found by the [tests of the program](../verification/gausslet-executable.md#tests), not here. Those with the unit `mixed` must be binary64 in a run in binary32.
+
+<a id="two-programs"></a>
+### Chains of programs
+
+`mahoqc-gausslet-mp2` (G5) reads an output document of `mahoqc-gausslet-scf` with its files. These are too large to be stored, so a run makes them. The member `reference_case` of `comparison.json` names the case that does it, for example `"reference_case": "gausslet-he-small"`. It is required for `mahoqc-gausslet-mp2` and `mahoqc-gausslet-cc` and a problem for every other program. `mahoqc-gausslet-cc` (G6) reads an output document of `mahoqc-gausslet-mp2` and through it one of `mahoqc-gausslet-scf`: its reference case has a reference case itself, and a run makes all three.
+
+- `run-regression` and `update-reference` first run the program of the reference case, after that of its own reference case if it has one, in the same scalar type and in the same scratch copy of the tree, and then that of the case. The other programs are looked for in the directory of the last one.
+- Each run before the last one must succeed and pass the checks of its own program, files included. It is not compared with its self reference; its own case does that. If it fails, the case fails with the name of the reference case.
+- `gausslet_mp2.reference` or `gausslet_cc.space` of the input must be `../../<milestone directory>/<reference case>/output.json`, where the harness writes this output.
+- The reference case is a case of `mahoqc-gausslet-scf` for `mahoqc-gausslet-mp2`, and of `mahoqc-gausslet-mp2` for `mahoqc-gausslet-cc`, of the same or an earlier milestone, and lists every scalar type of the case, those of expected errors included, as a type that succeeds.
+- The time of a case, for its warning, is that of all its programs.
+- Path and program of the reference case are tested by these rules for every link of the chain before anything runs, also by `update-reference` and for expected errors.
+
+`reference_case` extends version 1 of `mahoqc-comparison` as `integer` does: no file had it before.
+
+<a id="gausslet-mp2-checks"></a>
+**Gausslet MP2 checks** (G5). The echo of `mahoqc-gausslet-mp2` is expanded with the [defaults](gausslet-mp2.md#program) and compared. [`gausslet_mp2_checks.py`](../../tools/mahoqc_regression/gausslet_mp2_checks.py) checks within one output, new or stored, with $e$ the spacing at one:
+
+- `correlation` and `total` as the sums of their parts within $4e$ of the largest magnitude; `kind`, `reason` and the null members agree;
+- the pairs, with the factors 3 and 2, add up to `space` and `step` and to both spin components, within $8(n_{\rm pairs}+n_z)e$ times the sum of the magnitudes, because the numbers of the step are plain sums over the vectors;
+- the numbers of functions; the vectors and the seed of the step; the magnitude $1.5(\mathcal L+3\hat\sigma)$ within $8e$; the residual in the space within its limit;
+- the active space: numbers, shapes and names of the files that were asked for; planned bytes and limit; the names in `not_estimated`; a record of the reference.
+
+The files of a run and of a stored reference are read as for `mahoqc-gausslet-scf`, without a comparison of their numbers, whose signs are free. *Not seen by it:* a wrong energy with parts that fit; the [tests of the program](../verification/gausslet-mp2.md#part-c-record) compare with the module.
+
+<a id="gausslet-cc-checks"></a>
+**Gausslet CC checks** (G6). The echo of `mahoqc-gausslet-cc` is expanded with the [defaults](gausslet-cc.md#program) and compared. [`gausslet_cc_checks.py`](../../tools/mahoqc_regression/gausslet_cc_checks.py) checks within one output, new or stored:
+
+- the members that belong to the `kind`; `correlation`, `total` and the parts of the active space and of the triples as sums within $8e$ of the largest magnitude;
+- `outside` as the ratio times the difference of the second-order energies, the ratio as the quotient of the lowerings, `left` as 6 % of what was added, within $8e$, and `standard_deviation` by [`GCL-EQ-009`](../formulation/gausslet/gausslet-cc.md#gcl-eq-009) within $32e$, each times the size of its terms; `outside_resolved`;
+- vectors and seed; residuals within their limits; the energy of the singles outside, which can be smaller than its tolerance, below zero if a solution was made for it; the last row of the history as the solution, below its thresholds; numbers of functions; planned bytes; the names in `not_estimated`; a record of both documents.
+
+*Not seen by it:* a wrong energy with parts that fit, as above; the [tests of the program](../verification/gausslet-cc.md#part-b-record) compare with the module.
+
 <a id="milestone-directories"></a>
 ### Milestone directories
 
@@ -178,6 +216,9 @@ only a `README.md`, because Git does not keep an empty directory.
 
 Milestones are cumulative and ordered by number: milestone M passes when the
 cases of its directory and of every lower-numbered milestone directory pass.
+
+*Gausslet line* (owner decision, 2026-12-29). The directory of G*n* is `G` and *n* padded to six digits, `G000004` for G4, and the short name G4 is label and option.
+A G milestone passes when its cases, those of every lower G milestone and those of every M milestone in the tree pass; an M milestone does not need the G cases. The tools order the milestones by series and number, all of M before all of G. Everything said here about `M` directories holds for both, for samples too.
 
 An entry whose name begins with `.` (for example `.gitkeep` or `.DS_Store`) is
 ignored at every level of `regressions/` and of `samples/`: in the top
@@ -195,7 +236,7 @@ the failing test of an invalid case, and no file is read through the link.
 The following are problems for `check-regression-files`:
 
 - an entry of `regressions/` other than the regular file `README.md`, the
-  directory `molecules/`, and a directory whose name matches `^M[0-9]{6}$`
+  directory `molecules/`, and a directory whose name matches `^[MG][0-9]{6}$`
   exactly; a `README.md` that is not a regular file and a `molecules` that is
   not a directory are problems;
 - an entry of a milestone directory other than the regular file `README.md` and
@@ -893,7 +934,8 @@ ignored, as for the [regression tree](#milestone-directories).
 A sample carries no reference values: a self reference, comparison
 specification, external reference, or `external/` directory in a sample is a
 problem. A sample directory holds `input.json`, a nonempty `README.md`, and the
-XYZ file its input refers to, and nothing else.
+XYZ file its input refers to, and nothing else, but for the `reference-input.json`
+of a sample of `mahoqc-gausslet-mp2` and this and `space-input.json` of one of `mahoqc-gausslet-cc` (below).
 
 Two checks are registered with CTest:
 
@@ -915,7 +957,10 @@ for SCF and standalone symmetry samples. This permits a positive finite
 `--mp2` for MP2 samples: the same override plus the owned `mp2` object in
 both reader passes. `CI_CAPABLE` similarly selects `--ci` and the `ci`
 object, and `CC_CAPABLE` `--cc` and the `cc` object (M9), with `cc_residual`
-and `cc_energy_change` in addition, both of which must be positive.
+and `cc_energy_change` in addition, both of which must be positive. `GAUSSLET_CAPABLE` selects `--gausslet`: the `gausslet` object and `gausslet_residual` (G4).
+`GAUSSLET_MP2_CAPABLE` selects `--gausslet-mp2`: the `gausslet_mp2` object and no threshold (G5). A sample with this section
+has one more file, `reference-input.json`, the input of `mahoqc-gausslet-scf` that makes its reference, with an inline geometry; the test
+`sample:<sample>:reference` reads it with `--gausslet`. `GAUSSLET_CC_CAPABLE` selects `--gausslet-cc`: the `gausslet_cc` object and no threshold (G6). Such a sample has this file and `space-input.json`, the input of `mahoqc-gausslet-mp2` for its active space, read by `sample:<sample>:space` with `--gausslet-mp2`. In every other sample these files are a problem.
 Since M11, part E, `CC_GRADIENT_CAPABLE` selects `--cc-gradient` (`cc`, `cc_gradient` and the four `cc_` thresholds of `mahoqc-cc-gradient`; `method.correlation` is refused).
 Since part F `CC_OPTIMIZE_CAPABLE` selects `--cc-optimize` and `CC_FREQUENCIES_CAPABLE` `--cc-frequencies`, with `optimization` or `frequencies` besides; `method.correlation` must be `"ccsd"` or `"ccsd(t)"`.
 Since M10, part F, `MP2_GRADIENT_CAPABLE` selects `--mp2-gradient` (`mp2`, `mp2_gradient`; `method.correlation` is refused),

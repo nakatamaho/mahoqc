@@ -413,6 +413,31 @@ void inspect() {
         self.write("docs/manual/README.md", "# Manual\n\nVerified at M1.\n")
         self.assert_one_problem("does not link to mahoqc-demo.md")
 
+    def test_readers_of_other_documents_give_no_input_keys(self) -> None:
+        reader = 'void read(const JsonValue& x) { io::require_known_keys(x, {"amplitudes"}, "line"); }\n'
+        for name, problems in (("gausslet_line.hpp", 0), ("another_line.hpp", 1)):
+            self.write(f"apps/common/{name}", reader)
+            path = self.root / "apps/demo/main.cpp"
+            text = path.read_text(encoding="utf-8")
+            path.write_text(f'#include "../common/{name}"\n' + text, encoding="utf-8")
+            self.assertEqual(len(self.problems()), problems, name)
+            path.write_text(text, encoding="utf-8")
+
+    def test_refused_section_gives_no_keys(self) -> None:
+        # Without a row for a key of `method`, unless the program refuses that section.
+        self.replace("docs/manual/mahoqc-demo.md", "| `method.guess.kind` | string | |\n", "")
+        self.assertNotEqual(self.problems(), [])
+        CHECKER.REFUSED_SECTIONS["mahoqc-demo"] = ("method",)
+        self.addCleanup(CHECKER.REFUSED_SECTIONS.pop, "mahoqc-demo")
+        self.assertEqual(self.problems(), [])
+
+    def test_cases_of_the_gausslet_line_exist(self) -> None:
+        self.write("regressions/G000004/demo-lattice-one/README.md", "A case.\n")
+        self.append("docs/manual/mahoqc-demo.md", "\nThe regression case `demo-lattice-one`.\n")
+        self.assertEqual(self.problems(), [])
+        self.append("docs/manual/mahoqc-demo.md", "\nThe regression case `demo-lattice-two`.\n")
+        self.assert_one_problem("demo-lattice-two")
+
     def test_missing_verified_marker_is_reported(self) -> None:
         self.replace("docs/manual/mahoqc-demo.md", "Verified at M1.\n", "")
         self.assert_one_problem("Verified at M<n>")

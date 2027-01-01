@@ -8,6 +8,7 @@ Inputs and reference results that every later change must keep reproducing.
 | --- | --- |
 | `molecules/` | Geometries only, one XYZ file per system, each with a provenance record |
 | `M<6-digit milestone>/` | The cases of one milestone: `M000000` for M0, `M000001` for M1, `M000012` for M12 |
+| `G<6-digit milestone>/` | The cases of one milestone of the [gausslet line](../ROADMAP.md#gausslet-line): `G000004` for G4 |
 | `M<6-digit milestone>/<case>/` | One case: a molecule reference, the method and settings, and the reference results |
 
 A case belongs to the milestone whose directory holds it; there is no separate
@@ -24,7 +25,10 @@ and never follow it. Entries whose name begins with `.`, such as `.gitkeep` and
 
 A geometry is stored once in `molecules/` and referenced from cases; it is never
 copied. Milestones are cumulative: a milestone passes only if the cases of its
-own directory and of every lower-numbered milestone directory pass.
+own directory and of every lower-numbered milestone directory pass. For the
+gausslet line: a G milestone passes only if its cases, those of every lower G
+milestone and those of every M milestone in the tree pass. An M milestone does
+not need the G cases (owner decision, 2026-12-29).
 
 Geometries are stored as XYZ files, with coordinates in angstrom. The comment
 line of the file names the system; the provenance record is a separate file next

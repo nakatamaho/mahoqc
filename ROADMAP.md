@@ -157,6 +157,58 @@ Each part is reviewed, judged and accepted alone and has its own record. B and C
 | E | [`mahoqc-cc-gradient`](docs/manual/mahoqc-cc-gradient.md) with the density matrices of orders one and two, manual page. Implemented on 2026-12-30 ([results](docs/verification/cc-gradients.md#part-e-results)), [reviewed and judged](docs/verification/cc-gradients.md#review-e) by AI agents and accepted by the owner on 2026-12-31 | D |
 | F | [Optimization](docs/manual/mahoqc-optimize.md#optimization-with-cc) and [frequencies](docs/manual/mahoqc-frequencies.md#frequencies-with-cc), regression cases, samples: implemented on 2026-12-31 ([results](docs/verification/cc-gradients.md#part-f-results)), [reviewed and judged](docs/verification/cc-gradients.md#review-f) on 2027-01-01 by AI agents, acceptance by the owner open. [Published values](docs/verification/cc-gradients.md#part-f-published) of HO2 and F2 compared on 2026-12-31: 17 of 19 numbers within the limits, the two misses accepted by the owner on 2027-01-01. [Second reading of the sources](docs/verification/cc-gradients.md#source-fidelity) made on 2026-12-31, [reading of the manual](docs/verification/cc-gradients.md#manual-limits) on 2027-01-01. [Closure run](docs/verification/cc-gradients.md#closure-run) of 2027-01-01 with the [exit criteria](docs/verification/cc-gradients.md#exit-criteria); [CI with all long jobs](docs/verification/cc-gradients.md#closure-ci) open | E |
 
+<a id="gausslet-line"></a>
+## Gausslet line
+
+Owner decision, 2026-12-21: separate sequence on `gausslet` from M7 part B,
+not a renumbering or dependency of the M milestones. The main line has host
+priority. See [scope and open questions](docs/notes/gausslet/g0-gausslet-notes.md)
+and [G0 gates](docs/verification/gausslet.md#parts).
+
+| ID | Milestone | Scope | Status |
+| --- | --- | --- | --- |
+| G0 | Uniform gausslet | Documents first; regenerate ternary filters, refine and orthogonalize a one-dimensional Gaussian grid, verify properties | Done |
+| G1 | Resolution and integrals | Coordinate map, identity overlap, kinetic, position and Gaussian factors, precision-controlled Gaussian sum for the Coulomb kernel | Done |
+| G2 | Product basis | One then several centers, full one-body matrix, two-index integral diagonal interaction with measured error, nuclear repulsion from `system`, matrix export | Done |
+| G3 | Gausslet RHF | Identity metric, Coulomb and exchange from two-index interaction; compare He, H2, LiH and Be with Gaussian HF and published limits; neutral H as a one-electron and occupied-spin J−K control, not paired RHF (owner decision 2026-12-21) | Done |
+| G4 | Executable and interchange | Manual and export of one-body and interaction matrices, nuclear repulsion and orbitals for later coupled cluster after M9 | Done |
+| G5 | Gausslet MP2 | Closed-shell second-order energy with the two-index interaction in the whole basis, without a list of all virtual orbitals; active space of natural orbitals for G6; error by shares for He, H2, Be and LiH | Done |
+| G6 | Gausslet coupled cluster | Closed-shell CCSD of an active space by the module `cc`, with the part outside from the CCSD residual in the whole gausslet basis; compared with exact energies for He and H2, basis error only estimated for Be and LiH; triples in the active space only | Done |
+| – | Optional later item, former G5, without a number | Hybrid gausslet/Gaussian or nested basis | Not started |
+
+G0 is library-only. By the
+[owner decision of 2026-12-21](docs/notes/gausslet/g0-gausslet-notes.md#g-numbers)
+its registered scientific checks take the place of exit criterion 6 below.
+Criterion 8 does not apply, because G0 adds no executable, input key or output.
+The amendments for the G numbers are due before their first use in a later G
+milestone. The exit review of G0 is dated 2026-12-24.
+The owner accepted G0 on 2026-12-24.
+G1 started the same day with its [documents](docs/notes/gausslet/g1-mapped-integrals-notes.md)
+and [plan of parts](docs/verification/gausslet-integrals.md#parts). It is library-only
+too, and criteria 6 and 8 are treated as for G0 (owner decision of 2026-12-26).
+The owner accepted G1 on 2026-12-26.
+G2 started the same day with its [documents](docs/notes/gausslet/g2-product-basis-notes.md)
+and [plan of parts](docs/verification/gausslet-product.md#parts), which the owner accepted.
+It is library-only as well, and criteria 6 and 8 are treated as for G0 and G1.
+The owner accepted G2 on 2026-12-28 ([exit criteria](docs/verification/gausslet-product.md#exit-criteria)).
+G3 started the same day with its [documents](docs/notes/gausslet/g3-gausslet-rhf-notes.md)
+and [plan of parts](docs/verification/gausslet-rhf.md#parts), which the owner accepted.
+It is library-only too, and criteria 6 and 8 are treated as for G0 to G2.
+The owner accepted G3 on 2026-12-30 ([exit criteria](docs/verification/gausslet-rhf.md#exit-criteria)).
+G4 started on 2026-12-29 with its [documents](docs/notes/gausslet/g4-executable-notes.md)
+and [plan of parts](docs/verification/gausslet-executable.md#parts), which the owner accepted,
+beside the closure of G3. It has an executable, so criteria 6 and 8 apply. The owner accepted
+G4 on 2026-12-30 ([exit criteria](docs/verification/gausslet-executable.md#exit-criteria)). Closing
+a G milestone changes neither the version text nor a tag.
+Owner decision, 2026-12-30: G5 is MP2 and G6 is coupled cluster. The former G5 is
+an optional later item and gets a number when it starts. G5 started the same day with its
+[documents](docs/notes/gausslet/g5-gausslet-mp2-notes.md) and
+[plan of parts](docs/verification/gausslet-mp2.md#parts), which the owner accepted, beside the closure of G4.
+The owner accepted G5 on 2026-12-30 ([exit criteria](docs/verification/gausslet-mp2.md#exit-criteria)).
+G6 started the same day with its [documents](docs/notes/gausslet/g6-gausslet-cc-notes.md) and
+[plan of parts](docs/verification/gausslet-cc.md#parts), which the owner accepted.
+The owner accepted G6 on 2026-12-31 ([exit criteria](docs/verification/gausslet-cc.md#exit-criteria)).
+
 <a id="exit-criteria"></a>
 ## Exit criteria for every milestone
 
@@ -170,7 +222,11 @@ Each part is reviewed, judged and accepted alone and has its own record. B and C
 6. The regression cases of the milestone's directory under
    [`regressions/`](regressions/README.md) pass, together with those of every
    earlier milestone. The directory of milestone M*n* is `M` and *n* padded to
-   six digits: `M000000` for M0, `M000012` for M12.
+   six digits: `M000000` for M0, `M000012` for M12. The cases of milestone
+   G*n* of the gausslet line are in `G` and *n* padded to six digits. A G
+   milestone passes when its cases, those of every lower G milestone and those
+   of every M milestone in the tree pass; an M milestone does not need the G
+   cases.
 7. [`docs/provenance/derivation-map.md`](docs/provenance/derivation-map.md) is
    updated.
 8. The [user manual](docs/manual/README.md) covers every executable, input key,
@@ -178,7 +234,9 @@ Each part is reviewed, judged and accepted alone and has its own record. B and C
    milestone, with the details, links to the derivations and the cited sources
    required by [`AGENTS.md`](AGENTS.md#docsmanual), and every page of the
    manual records `Verified at M<n>` for this milestone after the whole manual
-   has been re-read against the code.
+   has been re-read against the code. Pages of the gausslet line name the last
+   closed M milestone in this line, as all pages do, and the G milestone beside
+   it.
 
 <a id="closing-a-milestone"></a>
 ## Closing a milestone

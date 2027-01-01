@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/he.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "gausslet_cc": {
+    "space": "../../G000006/gausslet-mp2-he-active/output.json"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  }
+}

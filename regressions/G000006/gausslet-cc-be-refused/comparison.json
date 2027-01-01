@@ -1,0 +1,20 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-gausslet-cc",
+  "reference_case": "gausslet-mp2-be-frozen",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "invalid_input",
+      "location": "gausslet_cc.space",
+      "message_contains": [
+        "wrote no active space"
+      ],
+      "justification": "The program needs an active space with its integrals and refuses a run without them before any application of an operator (docs/design/gausslet-cc.md, Clarified in implementation (part B))."
+    }
+  }
+}

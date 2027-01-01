@@ -564,6 +564,85 @@ M11, part A, accepted by the owner on 2026-12-30, adds the following to the symb
 
 A prime on an array of doubles or on $c$ and $\Gamma$ exchanges the last two indices; $D'$ and a prime on an orbital index keep their meanings.
 
+<a id="gausslet-notation"></a>
+## One-dimensional gausslets (G0)
+
+In this topic alone, without electrons, spin coordinates, MOs or CI roots,
+$N$ counts ternary layers and $\theta_k$ is the rotation angle of layer $k$
+in radians. $c,b^{+},b^{-}$ are the site scaling and two edge wavelet
+sequences. $L,H$ count consecutive ordinary and alternating moment orders,
+respectively (ordinary zeros are imposed on the wavelets); $p$ in numerical discussions
+is significand precision, not moment order. $j,k,n$ are signed lattice or
+summation indices, not orbital labels. $t$ is a Cartesian coordinate in
+bohr, $a$ the final spacing, $d$ the fine spacing and $\rho$ the Gaussian
+width in units of $d$. $G_j(t)$ is a normalized gausslet, not a primitive
+or a Fock contribution; $w_j$ is its signed integral. The dimensionless
+Fourier variable $z$ is not a Cartesian component. Matrix elements over
+physical sites keep Greek basis indices in electronic applications.
+
+<a id="mapped-gausslet-notation"></a>
+## Mapped gausslets and the Coulomb sum (G1)
+
+In this topic $x$ is a Cartesian coordinate in bohr, not a space-spin
+coordinate, and $u$ the dimensionless reference coordinate in which the sites
+are the integers. $\kappa=\mathrm{d}u/\mathrm{d}x$ is the density of sites, not
+a basis index; primes on $\kappa$ are derivatives with respect to $x$. $\gamma$ is
+the strength of the map, $c_A$ the core size at the nucleus coordinate $X_A$, $\ell$ the
+outer spacing, $u_0$ the offset and $B$ the box margin. $\chi_j(x)$ is a mapped
+gausslet, not a spin orbital, $x_j$ its site and $w_j$ its signed integral; $G_j(u)$
+is the uniform gausslet at unit spacing with integral $\bar w$. $\delta$ without
+indices is the spacing at a nucleus. $\zeta$ is the exponent of a Gaussian
+factor. For the Coulomb sum $\tau$ is the node, $h$ the step in its logarithm, $q$ the
+integer label and $\omega$ the weight. $\eta$ and $h_v$ are quadrature steps
+and $\sigma$ is the width of a Gaussian factor in units of sites. $\mathbf i$
+is a triple of site labels and $\mathcal V$ the two-index interaction. $R$ is a
+distance of two nuclei, $\rho$ a density and $s$ a Gaussian width in $u$. The numbers of a
+stored G0 line keep an index $s$ here: $n_s$ stages, stride $L_s$, primitive width $\rho_s$ in units of its
+own spacing and composed amplitudes $c^s_m$. $\delta_x$ is the uncertainty of a point $x$, and $\epsilon$
+the unit roundoff. $\lambda$ and $\lambda_{\rm e}$ are the assumed errors of the inverse hyperbolic sine and of the
+exponential function in units of the last place. In the product rule [`GIN-EQ-005`](gausslet/mapped-integrals.md#gin-eq-005) $\nu=x,y,z$ labels an axis, as in G2.
+
+<a id="product-gausslet-notation"></a>
+## Product basis of gausslets (G2)
+
+In addition to the notation of G1, $\nu=x,y,z$ labels an axis here and not a basis function, $\nu'$ is a second such label, and $x$ is again a Cartesian coordinate. Components of positions keep the comma, $R_{A,\nu}$.
+$\mathbf i,\mathbf j,\mathbf k$ are triples of site positions counted from zero, $n_\nu$ the number of sites of an axis, $j^\nu_0$ its first site label and
+$N=n_xn_yn_z$; $\mu(\mathbf i)$ is the position in a vector. $a,b,c,d$ on coefficients $c_{\mathbf ia}$ label occupied orbitals, $n_o$ of them. $S^\nu$ is the overlap matrix of one
+axis and $\mathcal S$ that of the products, while $S(r)$ with an argument stays the Gaussian sum. $M$ is the undivided interaction, $W$ the diagonal matrix of
+the weights, $q$ a vector of charges and $y=q/w$; the integer $q$ of the sum appears only as an index and $K$ is the number of its terms. $\mathbf m$ and $\mathbf a$ are triples of
+labels of primitives and of their products, $m_{\rm c}$ is the cut of the amplitudes. $t_a$ bounds the norm of what it omits in orbital $a$, $\Lambda_{ab}$ bounds the integral of the absolute discarded density and $\Phi_{ab}$, a number, the potential of $|f_af_b|$ at every point; $\tilde S^\nu$ and $E^\nu$ are the overlaps of the kept and of the omitted amplitudes. $\delta_{\mathcal S}$ bounds the defect of the metric, while $\delta$ stays the spacing at a nucleus. $\varepsilon_+=\varepsilon_a+\varepsilon_{\rm r}$ is the upper relative error of the stored sum. $\beta$ bounds the error of the one-electron form, and $\eta$, $\eta_{\rm d}$ are distances from a global minimum. A hat marks a computed array, except in $\hat g$ and $\hat P$, which belong to products of primitives; the computed pair factor of an axis is $P^\nu_{\rm c}$, like the computed weights $w_{\rm c}$, and no closed-shell density.
+$\Delta E_{\rm d}$ is the error of the diagonal rule at fixed orbitals.
+
+<a id="gausslet-rhf-notation"></a>
+## Closed-shell Hartree–Fock with gausslets (G3)
+
+In addition to the notation of G2. $C$ has the occupied orbitals $c_a$ as columns, $q^{ab}$ are their charges on the sites, $n$ the total charges and $D^\sigma$ the density matrix of one spin; $\circ$ is the product element by element and $\varphi=\mathcal Vn$.
+$F_{\rm d}$ and $F$ are energy functionals with and without the diagonal rule, $F_C$ is the Fock operator of $C$. $\epsilon_{ab}$ with two indices is the Fock matrix among the occupied orbitals and $\epsilon_a$ its eigenvalue; $\epsilon$ in a rounding bound stays the unit roundoff. $r_a$ is a residual vector, $\mathcal R=(r_a)$ the collection of all, $\tau_{\mathcal R}$ the threshold of its norm. $\zeta_{\rm start}$ is the exponent of a starting function in $\mathrm{bohr}^{-1}$, no Gaussian exponent $\zeta$.
+$\mathcal X$ is the matrix of $m$ trial vectors $x_p$ and $Y$ holds coefficients in it, $g_a$ is a new direction, $\tau_a$ its shift. $\Delta=(d_a)$ is a change of the orbitals, $\mathcal H$ the projected derivative of the residual (a quarter of the matrix of the second derivatives) with the smallest eigenvalue $\lambda_1$, $\Pi$ the projector on the empty space.
+$\eta_{\rm c}$ estimates the error of convergence, $u_E$ that of the arrays in the energy, $c$ of an energy its rounding and convergence, $u=u_E+c$, $u_{\mathcal R}$ is the rounding of the residual, $\varrho$ the relaxation, $\varrho_+$ its estimated upper value with $\lambda=\frac12\lambda_1$ in place of $\lambda_1$, $\delta_a$ the residual of $F$ minus that of $F_{\rm d}$ at the same orbitals and $\delta=(\delta_a)$, not the spacing at a nucleus. $F_{1/r}$ is $F$ with the kernel $1/r$. $\Delta E_{\rm b}$ is the proxy for the error of basis and box with the uncertainty $u_{\rm b}$, $\sigma_B$ and $\sigma_\ell$ are changes with the margin and the outer spacing, $E_{\rm ref}$ is a reference energy with the uncertainty $u_{\rm ref}$. $e_a[h]$ is an eigenvalue of $h$.
+In the reference programs $u_a(r)$ is a radial function, $\xi>1$ and $-1<\eta<1$ are the coordinates of two centers ($\eta$ without an index c is no distance from a minimum here), $x=1/\xi$, $v_p$ trial functions of a potential with the matrix $A$ and the moments $b$, $P_l$ Legendre polynomials, $\sigma_l$ and $\Phi_l$ the parts of a density and of its potential, $\Phi_{ab}(r)$ with an argument the radial potential of the signed product $f_af_b$ and not the bound of G2, and $Q_{ab}(r)$, $Q_l(\xi)$ charges inside a surface.
+
+<a id="gausslet-executable-notation"></a>
+## Executable and export (G4)
+
+In addition to the notation of G1 to G3. $E_p$ is the energy of a whole calculation in a type of $p$ bits, $s_p$ its estimated rounding, the $s$ of the [allowance](../design/gausslet-rhf.md#allowance), and $c_p=2\|\mathcal R\|^2/\lambda_1$ the estimated error of its convergence; $c_{\mathbf ia}$ with a site stays a coefficient and $c_A$ a core size. $e=2^{1-p}$ is the spacing at one, as in M4. $b$ is the number of bits of the goal of the integrals.
+
+<a id="gausslet-mp2-notation"></a>
+## Second-order energy with gausslets (G5)
+
+In addition to the notation of G3. $i,j$ are active occupied orbitals and $a,b$ virtual ones, as in M6; bold $\mathbf i,\mathbf k,\mathbf f$ stay sites.
+$G^{ij}$ is the $N\times N$ matrix of the pair integrals $(i\,\cdot|j\,\cdot)$, no gausslet and no Fock contribution; $A:B$ is the sum of the products of all elements of two matrices. $t^{ij}$ is the first-order function of a pair in the whole empty space and $\tau^{ij}$ its matrix in a space $X$ of $M$ virtual functions; $\tau_k$ with one index is an exponent of the sum for the step, with the weight $\varpi_k$, and no node $\tau$ of the Coulomb sum. $\Lambda$ is S or T for the symmetric and the antisymmetric part of a matrix, $g_\Lambda$ is 1 or 3.
+$\mathcal A_{ij}$ is the operator of the pair equation, $\mathcal J^{ij}_\Lambda$ its functional, no Coulomb map. $\mathcal R^{ij}$ is the residual of a pair, with two upper indices, unlike the collection $\mathcal R$ of G3. $\mathcal P_{ij}$ is the approximate inverse, $\mathcal D^{ij}$ the step, $\theta$ its length, one for all pairs, $a,b$ its two traces over all pairs and spins, $s_{ij}$ and $s_0$ the shifts in $\mathcal P_{ij}$. $\hat{\mathcal R}^{ij},\hat{\mathcal D}^{ij},\hat\theta,\hat a,\hat b$ are the same for a second step, and $\mathcal L$, no Lagrangian here, is the lowering that it would bring, $\Lambda_1$ the magnitude judged from it. $z$ is a vector of random signs, $n_z$ their number, $n_\theta$ and $\hat n$ the numbers of others for $\theta$ and $\mathcal L$, $q_k$ the lowering from one vector, $\sigma_z$ the standard deviation of their mean and $\hat\sigma$ that of $\mathcal L$.
+$E^{(2)}$ belongs to the whole basis, $E^{(2)}[X]$ to a space, $E^{(2)}_1$ to the space with one step, $E^{(2)}_{\rm c}$ to complete integrals, $E^{(2)}_{\rm ref}$ to $1/r$ and the complete space, $\Delta E^{(2)}_{\rm d}$ is the share of the diagonal rule. $n_p$ is a natural occupation, $X_{\rm act}$ the active space with $M_{\rm act}$ functions, $\mathcal X$ the occupied orbitals and the active space together. $\mathsf Y$ carries coefficients to a finer set of sites. In the reference programs $\varepsilon_\ell$ is a term of the angular series, $P_i(r)$ a radial function, $\mathcal G^\ell$ a radial pair integral, $\varrho_0$ half the distance of the nuclei, $\mathcal Q_m$ the form of the Laplace operator, $\beta$ the moments of a product and $L$ the largest $\ell$.
+
+<a id="gausslet-cc-notation"></a>
+## Coupled cluster with gausslets (G6)
+
+In addition to the notation of G5 and of [coupled cluster](#cc-notation). $t_i^a$, $t_{ij}^{ab}$, $u$ are the closed-shell amplitudes of M9 in the active space $X$, no elements of the first-order function $t^{ij}$ of G5; $P=XX^{\mathsf T}$ without an argument is the projector on the active space. $y_i$ is the annihilation-side orbital $\chi''_i$ on the sites, $\tilde\Pi$ the projector $\Pi$ with the creation-side dressing, $\tilde F$ the dressed Fock operator before that dressing. $\Psi^{ij}$ is the pair function on the sites.
+$\mathcal K^{ij}$ is the residual on the sites with spurious elements inside of $X$, no exchange operator, and $\mathcal Q^{ij}$ the CCSD residual without them; $\mathcal Q^{ij}$ has doubles only. $\mathcal R^{ij}$ stays the residual of the second-order energy, for the same $X$, which here is $X_{\rm act}$ and not the first space of G5. $\zeta^{ij}_b$ is a vector, no Gaussian exponent, $B^{ij}=X^{\mathsf T}\mathcal K^{ij}X$. $\varrho_i$ is the singles residual outside, no relaxation $\varrho$ of G3.
+$E_{\rm act}$ is the CCSD correlation energy of the active space, $\Delta E_{\rm D}$ and $\Delta E_{\rm S}$ are the parts outside, $\delta E_1[\cdot]$ the change by one step for a given residual, $f$ the ratio of two of them, $\hat f$ its estimate from $n_f$ vectors with the deviation $\sigma_f$; $q_k,q'_k$ are the lowerings from one vector for $\mathcal Q$ and $\mathcal R$. $E_{\rm cc}$ is the result, $\sigma_{\rm cc}$ its standard deviation, $\Lambda_{\rm cc}$ the estimate of what it leaves. $E^{\rm cc}$ belongs to the whole basis, $E^{\rm cc}_{\rm c}$ to complete integrals, $E^{\rm cc}_{\rm ref}$ to $1/r$ and the complete space.
+$d^{ij}_\Lambda$ is the trial function and, at the minimum, the correction of the doubles; $u$ is not used for it here, because M9 has that letter. In the derivations $w$ is the fluctuation potential, $J$ a functional of the doubles and no Coulomb map, p marks the active space. In the reference programs $s,t,u$ are sum and difference of the distances from the nucleus and the distance of the electrons, $\mathsf N,\mathsf M$ matrices of quadratic forms, $v$ their linear parts and $\mu$ a mean.
+
 <a id="metric-notation"></a>
 ## Rounding errors in the overlap metric
 
@@ -764,10 +843,17 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 
 - 2026-12-26 (proposed): section [Second-order energy of an ROHF determinant](#m10-notation) for M10, part A0. No equation changes.
 
+- 2026-12-26: section [Product basis of gausslets](#product-gausslet-notation) for G2. No equation changes.
+- 2026-12-30: section [Coupled cluster with gausslets](#gausslet-cc-notation) for G6. No equation changes.
+- 2026-12-30: section [Second-order energy with gausslets](#gausslet-mp2-notation) for G5. No equation changes.
+- 2026-12-29: section [Executable and export](#gausslet-executable-notation) for G4. No equation changes.
+- 2026-12-28: section [Closed-shell Hartree–Fock with gausslets](#gausslet-rhf-notation) for G3. No equation changes.
+- 2026-12-29: in the sections on G1 to G3 the second axis label $\nu'$ (before: $\lambda$), the components $R_{A,\nu}$ (before: $R^{\nu}_A$), $P^\nu_{\rm c}$ (before: $\hat P^\nu$ for a computed array), $\zeta_{\rm start}$ (before: $\zeta$), $\mathcal R$ also where $r$ stood without an index; clearer meanings of $\Lambda_{ab}$, $\Phi_{ab}$ and $\delta_a$. No equation changes its meaning.
+
 - 2026-12-26: section [Rounding errors in the overlap metric](#metric-notation) for the step between M9 and M10. No equation changes.
-
 - 2026-12-24: section [Coupled cluster](#cc-notation) for M9. No equation changes.
-
+- 2026-12-21 (reviewed 2026-12-24, accepted 2026-12-24): local
+  lattice and filter notation for G0 on the gausslet line. No equation changes.
 - 2026-12-19 (settled in review, 2026-12-19): M7 symbols for active
   spaces, classes, strings, determinants, spin projection and the subspace
   eigensolver; the same day, for the owner decision on full-group labels,

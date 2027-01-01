@@ -134,6 +134,11 @@ A unit is written in a document by its name in lower case, in the singular.
 | `hartree` | Hartree energy | Energies; atomic unit |
 | `bohr` | Bohr radius | Lengths; atomic unit |
 | `angstrom` | `1e-10` m | Input lengths only (geometries; the trust radii of `mahoqc-optimize`) |
+| `bohr_squared` | Bohr radius squared | Error field `contact` of the exported gausslet sum (G4) |
+| `square_root_bohr` | Square root of the Bohr radius | Weights of gausslets on one axis (G4) |
+| `reciprocal_bohr` | Inverse Bohr radius | Weights and nodes of the gausslet sum for $1/r$ (G4) |
+| `reciprocal_bohr_squared` | Inverse Bohr radius squared | Exponents of that sum (G4) |
+| `mixed` | One for each field | Arrays of records whose first index is a list of named fields; the design of the module gives their units ([G4](gausslet-executable.md#implementation-a)) |
 | `second` | SI second | Timings in the `run` record of the output only |
 | `dimensionless` | None | Quantities without a unit that are written as quantities, such as the overlap matrix of `mahoqc-integrals` (owner decision 4 of 2026-12-09) |
 | `hartree_per_bohr` | Hartree energy per bohr radius | Nuclear gradients and forces of `mahoqc-scf-gradient` (M5 part B) and `mahoqc-optimize` (M5 part C); atomic unit |

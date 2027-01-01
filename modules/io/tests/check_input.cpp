@@ -8,7 +8,7 @@
 //
 // Usage: io_check_input
 // [--symmetry|--mp2|--ci|--cc|--cc-gradient|--mp2-gradient|--mp2-optimize|--mp2-frequencies|
-//  --cc-optimize|--cc-frequencies]
+//  --cc-optimize|--cc-frequencies|--gausslet|--gausslet-mp2|--gausslet-cc]
 //                       <input.json>
 //
 // --mp2-optimize and --mp2-frequencies are for inputs with `method.correlation` "mp2", which must
@@ -64,6 +64,9 @@ constexpr Mode modes[] = {
       "cc_energy_change", "cc_multipliers", "cc_response"},
      {"cc", "cc_gradient"},
      ""},
+    {"--gausslet", {"gausslet_residual"}, {"gausslet"}},
+    {"--gausslet-mp2", {}, {"gausslet_mp2"}},
+    {"--gausslet-cc", {}, {"gausslet_cc"}},
     {"--mp2-gradient",
      {"overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance",
       "mp2_response"},
@@ -93,7 +96,8 @@ constexpr Mode modes[] = {
 };
 constexpr std::string_view usage =
     "usage: io_check_input [--symmetry|--mp2|--ci|--cc|--cc-gradient|--mp2-gradient|"
-    "--mp2-optimize|--mp2-frequencies|--cc-optimize|--cc-frequencies] <input.json>\n";
+    "--mp2-optimize|--mp2-frequencies|--cc-optimize|--cc-frequencies|"
+    "--gausslet|--gausslet-mp2|--gausslet-cc] <input.json>\n";
 
 void check_correlation(const mahoqc::io::JsonValue& method, std::string_view wanted) {
     const auto* found = method.find("correlation");

@@ -34,7 +34,9 @@ concatenations with + (a part that cannot be evaluated becomes the wildcard
 enclosing function through the arguments of its calls in the sources of the
 executable. A call whose list is a named parameter (the threshold names) takes
 the keys of the std::initializer_list<std::string_view> constants of the
-executable's own sources under apps/.
+executable's own sources under apps/. The calls of the files in OTHER_DOCUMENTS
+are left out, because they check other documents than the input, and for the
+programs in REFUSED_SECTIONS those below a section that the program refuses.
 
 The checker reports:
 
@@ -73,8 +75,8 @@ The checker reports:
   ID that does not point to the anchor of that ID;
 - a regression-case name (a code span outside a link label whose first
   hyphen-separated component is that of an existing case under
-  regressions/M*/) on a line of an "Examples" section or on a line that
-  mentions a "regression case", when regressions/M*/<name>/ does not exist.
+  regressions/M*/ or regressions/G*/) on a line of an "Examples" section or on a line that
+  mentions a "regression case", when no such directory <name>/ exists.
 
 Exit status: 0 when no problem is found, 1 otherwise, 2 for a usage error.
 """
@@ -114,6 +116,14 @@ ROADMAP_ROW = re.compile(r"^\|\s*M([0-9]+)\s*\|.*\|\s*Done\s*\|\s*$", re.MULTILI
 CASE_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)+$")
 SPAN_PATH = re.compile(r"^[A-Za-z_*][A-Za-z0-9_*]*(?:\.[A-Za-z0-9_*]+)*$")
 CHECKED_TARGETS = ("docs/formulation/", "docs/derivations/", "samples/", "docs/references/")
+
+# Sources under apps/ whose require_known_keys calls check other documents than the input: the line
+# data and the exported Hamiltonian of the gausslet line. Their members are no input keys.
+OTHER_DOCUMENTS = ("apps/common/gausslet_line.hpp", "apps/common/gausslet_data.hpp")
+
+# Sections that a program refuses although it links the module that reads them, here for the table
+# of solid harmonics of `basis` alone. The tests of the program check the refusal.
+REFUSED_SECTIONS = {"mahoqc-gausslet-mp2": ("basis",), "mahoqc-gausslet-cc": ("basis",)}
 
 CMAKE_KEYWORDS = {"WIN32", "MACOSX_BUNDLE", "EXCLUDE_FROM_ALL", "PRIVATE", "PUBLIC", "INTERFACE",
                   "STATIC", "SHARED", "OBJECT", "MODULE"}
@@ -645,6 +655,8 @@ def scan_executable(executable: Executable, root: Path) -> KeyScan:
     attributed: set[tuple[str, int]] = set()
     problems: list[str] = []
     for source in sources:
+        if source.relative in OTHER_DOCUMENTS:
+            continue
         for call in known_keys_calls(source, evaluator):
             locations = evaluator.evaluate(call.location, source, call.position)
             where = f"{source.relative}:{source.line(call.position)}"
@@ -658,6 +670,8 @@ def scan_executable(executable: Executable, root: Path) -> KeyScan:
                 continue
             attributed.add((source.relative, source.line(call.position)))
             for location in locations:
+                if location.split(".")[0] in REFUSED_SECTIONS.get(executable.name, ()):
+                    continue
                 for key in keys:
                     pairs.add((location, key))
     return KeyScan(pairs, attributed, problems)
@@ -914,7 +928,7 @@ def check_references(page: Path, root: Path, equations: dict[str, tuple[str, str
 
 
 def regression_cases(root: Path) -> set[str]:
-    return {path.name for path in root.glob("regressions/M*/*") if path.is_dir()}
+    return {path.name for path in root.glob("regressions/[MG]*/*") if path.is_dir()}
 
 
 def check_case_names(page: Path, root: Path, cases: set[str]) -> list[str]:

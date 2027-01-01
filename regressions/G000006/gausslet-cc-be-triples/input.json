@@ -1,0 +1,22 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/be.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "gausslet_cc": {
+    "space": "../../G000006/gausslet-mp2-be-active/output.json",
+    "model": "ccsd(t)",
+    "random_vectors": 24,
+    "seed": 2
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  }
+}

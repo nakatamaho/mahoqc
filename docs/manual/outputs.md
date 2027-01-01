@@ -61,6 +61,13 @@ thresholds. It writes no file with amplitudes; the side-cars are those of HF.
 [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#output) adds to that `geometry`, `gradient` with its terms and `results.cc_gradient`,
 further `cc_` thresholds and, on request, [density files](mahoqc-cc-gradient.md#files).
 
+[`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md#output) has members of its own: `results.energy.total` in hartree, occupied orbitals only, `error_estimates` with the names of the errors that
+no number shows, and `results.hamiltonian`, whose [format](mahoqc-gausslet-scf.md#export-of-the-hamiltonian) has a version of its own.
+
+[`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md#output) has members of its own too: `results.energy.correlation` and `total` in hartree, with `kind` `one_step` **a random number** with the estimated standard deviation `results.step.standard_deviation`; `results.not_estimated`; and with `gausslet_mp2.active` `results.active_space` with files.
+
+[`mahoqc-gausslet-cc`](mahoqc-gausslet-cc.md#output): `results.energy.correlation` and `total` are those of CCSD in hartree, with `kind` `whole_basis` **a random number** with the estimated `results.standard_deviation`; `results.triples.total` contains the triples of the active space; `results.not_estimated`. It writes no side-car file.
+
 In the SCF family `input.numerics.thresholds.symmetry_distance` records an
 optional override only. Top-level `thresholds.symmetry_distance` and
 `symmetry_arithmetic` are effective distances in bohr, both null for a
@@ -98,6 +105,8 @@ strings with their original decimal spelling (`2`, `"2"`, `"0.00100"`).
 | `hartree_per_bohr_squared_per_electron_mass` | Mass-weighted external residuals |
 | `electron_mass`, `unified_atomic_mass_unit` | Assigned mass and its input or tabulated value |
 | `reciprocal_centimeter` | Signed harmonic wavenumbers, additional to energies in hartree |
+| `square_root_bohr`, `reciprocal_bohr`, `reciprocal_bohr_squared`, `bohr_squared` | Weights and terms of the [gausslet Hamiltonian](mahoqc-gausslet-scf.md#export-of-the-hamiltonian) |
+| `mixed` | Its error records: two rows have the unit of the matrix, the others none; `fields` names the rows |
 | `angstrom` | $10^{-10}$ m; input lengths only (geometries, the trust radii of `mahoqc-optimize`) |
 | `dimensionless` | No unit, for array quantities such as overlaps, coefficients and densities |
 | `second` | SI second; only the timings of `run` |
@@ -120,7 +129,7 @@ can retain angstrom. The constants set is CODATA 2022, named
 | `processor` | Model name of the first processor in `/proc/cpuinfo` |
 | `scalar_type` | `name`, `precision_bits`, `rounding` (`nearest_even`), and for `mpfr` also `exponent_minimum` and `exponent_maximum`; `null` when the failure precedes the choice of type |
 | `constants_set` | `CODATA2022` |
-| `data_files` | The external data files read and verified, in the order read: for a basis set `kind` (`basis_set`), `name`, `file`, `sha256`, `bse_name`, `bse_version`; for isotope masses `kind` (`isotope_masses`), `name`, `file`, `sha256`. `[]` when none was read |
+| `data_files` | The external data files read and verified, in the order read: for a basis set `kind` (`basis_set`), `name`, `file`, `sha256`, `bse_name`, `bse_version`; for isotope masses `kind` (`isotope_masses`), `name`, `file`, `sha256`; for the line of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md) the same with the kind `gausslet_line`, whose bytes are part of the program; for [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md#output) the same for the document of its reference (`gausslet_reference`) and each file of it (`gausslet_reference_file`), and for [`mahoqc-gausslet-cc`](mahoqc-gausslet-cc.md#output) before these the document of the active space (`gausslet_space`) and its files (`gausslet_space_file`). A later error keeps the entries. `[]` when none was accepted |
 | `threads` | `linear_algebra`: the thread count of the back end of the scalar type (that of BLAS and LAPACK for `binary32` and `binary64`, 1 for MPLAPACK); null when unknown or when the converter has no binary32/64 backend |
 
 A string that cannot be determined is `"unknown"`; a number that cannot be
@@ -151,7 +160,7 @@ A reported failure on usable stdout produces a valid output document, with `stat
 | --- | --- |
 | `invalid_input` | The input document or a file it refers to violates the schema, or the request is inconsistent |
 | `unsupported` | The request is valid but this build cannot serve it (a scalar type not built, $\ell > 6$, effective core potentials, Slater functions) |
-| `not_converged` | An iteration reached its limit (SCF, Davidson, CCSD or MP2 response iteration cap, or optimization evaluation cap) |
+| `not_converged` | An iteration reached its limit (SCF, Davidson, CCSD or MP2 response iteration cap, or optimization evaluation cap), or the solver of `mahoqc-gausslet-scf` made no more progress |
 | `numerical_failure` | An arithmetic check failed (some input range guards instead give `invalid_input`), a matrix that must be positive definite is not, or an eigensolver failed |
 | `io_failure` | A file could not be read or written |
 | `internal_error` | A defect in MahoQC, including "out of memory" |
@@ -190,7 +199,8 @@ energy-weighted density (`density_energy_weighted`, `hartree`) of
 [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md#output). So are the
 `trajectory` (`bohr`) of [`mahoqc-optimize`](mahoqc-optimize.md#output)
 and `hessian` and `normal_modes` of
-[`mahoqc-frequencies`](mahoqc-frequencies.md#output).
+[`mahoqc-frequencies`](mahoqc-frequencies.md#output), and the
+[files](mahoqc-gausslet-scf.md#files) of `mahoqc-gausslet-scf` and of [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md#files).
 A side-car array is replaced in the JSON by its description:
 
 ```json
@@ -210,7 +220,7 @@ A side-car array is replaced in the JSON by its description:
 | --- | --- |
 | `unit`, `shape` | As for an inline array |
 | `file` | File name, a plain file name in `output.directory` (as echoed in `input.output.directory`, relative to the input directory) |
-| `element_type` | The scalar type of the elements |
+| `element_type` | The scalar type of the elements; that of the run, but for the error records of a gausslet Hamiltonian, which are `binary64` in `binary32` |
 | `precision_bits` | Only for `mpfr` |
 | `complex` | Whether each element is a real/imaginary pair |
 | `byte_order` | Only for binary files: always `little` |
@@ -258,16 +268,18 @@ restart archives included, and keep older files of the same names. Then the file
 | `mahoqc-ci` | Requested [density files](mahoqc-ci.md#density-files), root by root in increasing order of the matrix, packed before spin-summed, then pair by pair; with `ci.write_integrals` `ci_one_body`, `ci_two_body`; SCF files |
 | `mahoqc-integrals` | Arrays above the inline limit: `cartesian_...`, then `spherical_...`, each `overlap`, `kinetic_energy`, `nuclear_attraction`, `electron_repulsion` |
 | `mahoqc-symmetry` | `adapted_coefficients`, if above the inline limit |
+| `mahoqc-gausslet-scf` | The [files](mahoqc-gausslet-scf.md#files) of the export, if requested, then the orbitals |
+| `mahoqc-gausslet-mp2` | With `active` `gausslet_active_orbitals`, `gausslet_active_rotation`, and with `integrals` `gausslet_active_one_body`, `gausslet_active_two_body` |
 
 **Once one file has its final name, a later error leaves it there**, new or in place of an older
 file, although the run ends with exit status 1 and without `results`. This holds for every program and
 also if no optional file was requested: the set can be incomplete and mixed with files of an earlier run.
-The density files of `mahoqc-ci`, `mahoqc-mp2-gradient` and `mahoqc-cc-gradient` are all complete before the first of them is
+The density files of `mahoqc-ci`, `mahoqc-mp2-gradient` and `mahoqc-cc-gradient`, and all files of `mahoqc-gausslet-scf` and `mahoqc-gausslet-mp2`, are complete before the first of them is
 renamed; every other file is written and renamed before the next one is begun. If only the JSON output cannot be
-written, all files are there. `mahoqc-system` writes no file, and `mahoqc-fcidump` has [its own rules](mahoqc-fcidump.md).
+written, all files are there. `mahoqc-system` and `mahoqc-gausslet-cc` write no file, and `mahoqc-fcidump` has [its own rules](mahoqc-fcidump.md).
 
 A missing stdin prefix can fail at the first side-car (`invalid_input`, `output.prefix`).
-Directory writability is checked late even for inline runs; a failure to create, write or rename a file is an
+Directory writability is checked late even for inline runs; only `mahoqc-gausslet-scf` and `mahoqc-gausslet-mp2` check both before the calculation, and `mahoqc-gausslet-cc` the directory. A failure to create, write or rename a file is an
 `io_failure` at `output.directory`. Typical messages are `Cannot create <temporary>: ...`,
 `Cannot write <temporary>: ...` or `Cannot rename <temporary> to <final>: ...`,
 where the temporary name ends in `.partial-<hex>`. Use a fresh directory or prefix. Discard

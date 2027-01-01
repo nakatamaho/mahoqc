@@ -1,0 +1,29 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {"unit": "bohr", "atoms": [{"element": "He", "position": [0, 0, 0]}]},
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "method": {
+    "name": "rhf"
+  },
+  "gausslet": {
+    "line": "w652-1",
+    "strength": 0.28,
+    "core_factor": 1,
+    "spacing": 10,
+    "box": {"margin": 10},
+    "on_sites": "both",
+    "integral_bits": 40,
+    "coulomb_sum": {"tolerance": 1e-10, "range": 75, "last_node": 40000},
+    "start": [{"atom": 0, "exponent": 2}, {"atom": 0, "exponent": 1}]
+  },
+  "numerics": {
+    "scalar_type": "binary64",
+    "thresholds": {"gausslet_residual": 1e-06}
+  }
+}

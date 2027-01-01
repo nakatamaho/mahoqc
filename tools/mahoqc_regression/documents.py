@@ -40,10 +40,12 @@ CASE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+){2,}|ci-(?:davidson|ohrohf|preci
 # The short name of a milestone, as ROADMAP.md writes it (M0, M12), and the
 # name of its directory under regressions/ and samples/: M and the number
 # padded to six digits (M000000, M000012), so that `ls` lists the directories
-# in milestone order.
-MILESTONE_NAME = re.compile(r"M(0|[1-9][0-9]*)")
-MILESTONE_DIRECTORY = re.compile(r"M([0-9]{6})")
+# in milestone order. The milestones of the gausslet line have G in place of M
+# (G4, G000004).
+MILESTONE_NAME = re.compile(r"([MG])(0|[1-9][0-9]*)")
+MILESTONE_DIRECTORY = re.compile(r"([MG])([0-9]{6})")
 MILESTONE_DIGITS = 6
+MILESTONE_SERIES = "MG"
 PROGRAM_NAME = re.compile(r"mahoqc-[a-z0-9]+(?:-[a-z0-9]+)*")
 ANCHOR = re.compile(r'<a id="([^"]+)"></a>')
 SELF_REFERENCE = re.compile(r"self-reference\.(.+)\.json")
@@ -274,18 +276,20 @@ class Comparison:
     Members beyond the design's `schema` and `quantities`: `program`, the
     executable that runs the case, `speed`, `fast` or `slow`, and
     `expected_errors`, the scalar types for which the case expects an error
-    document. `density_alignment` opts into the OH azimuth rule. See
+    document. `density_alignment` opts into the OH azimuth rule.
+    `reference_case` names the case whose program runs first. See
     docs/design/regression-harness.md.
     """
 
     def __init__(self, program: str, speed: str, quantities: list[ComparedQuantity],
                  expected_errors: dict[str, ExpectedError] | None = None,
-                 density_alignment: str | None = None) -> None:
+                 density_alignment: str | None = None, reference_case: str | None = None) -> None:
         self.program = program
         self.speed = speed
         self.quantities = quantities
         self.expected_errors = dict(expected_errors or {})
         self.density_alignment = density_alignment
+        self.reference_case = reference_case
 
     @property
     def success_tags(self) -> list[str]:
@@ -405,7 +409,7 @@ def parse_comparison(document: object, where: str) -> Comparison:
     if problems:
         raise DocumentError(problems)
     problems += unknown_members(document, {"schema", "program", "speed", "quantities", "expected_errors",
-                                           "density_alignment"}, where)
+                                           "density_alignment", "reference_case"}, where)
     expected_errors: dict[str, ExpectedError] = {}
     if "expected_errors" in document:
         expected_errors = _expected_errors(document["expected_errors"], f"{where}: expected_errors", problems)
@@ -506,9 +510,12 @@ def parse_comparison(document: object, where: str) -> Comparison:
             problems.append(f'{where}: density_alignment: "{OH_ALIGNMENT}" is the only supported rule')
         elif program != "mahoqc-scf" or not set(OH_DENSITIES) <= {q.path for q in quantities if not q.integer}:
             problems.append(f"{where}: density_alignment requires mahoqc-scf and numerical total, alpha and beta densities")
+    first = document.get("reference_case")
+    if "reference_case" in document and case_name_problem(first) is not None:
+        problems.append(f"{where}: reference_case: {case_name_problem(first)}")
     if problems:
         raise DocumentError(problems)
-    return Comparison(program, speed, quantities, expected_errors, alignment)
+    return Comparison(program, speed, quantities, expected_errors, alignment, first)
 
 
 # ---------------------------------------------------------------------------
@@ -670,23 +677,29 @@ def external_precision_problems(comparison: Comparison, quantities: list[Externa
 # Milestone names and molecule provenance
 
 
-def milestone_number(name: str) -> int:
-    """The number of a milestone given by its short name (M0) or its directory name (M000000)."""
+def milestone_number(name: str) -> tuple[int, int]:
+    """The series and the number of a milestone given by its short name (M0, G4) or its directory
+    name (M000000, G000004).
+
+    In the order of these pairs every M milestone comes before every G milestone. So the milestones
+    up to a G milestone are the lower ones of G and all of M, and those up to an M milestone contain
+    none of G (docs/design/regression-harness.md, "Milestone directories").
+    """
     match = MILESTONE_NAME.fullmatch(name) or MILESTONE_DIRECTORY.fullmatch(name)
     if match is None:
         raise ValueError(f'"{printable(name)}" is not a milestone name: M0, M1, ... or its directory name '
-                         f'M000000, M000001, ...')
-    return int(match.group(1))
+                         f'M000000, M000001, ..., and G in place of M for the gausslet line')
+    return MILESTONE_SERIES.index(match.group(1)), int(match.group(2))
 
 
-def milestone_short_name(number: int) -> str:
-    """The name ROADMAP.md uses: M0, M1, M12."""
-    return f"M{number}"
+def milestone_short_name(milestone: tuple[int, int]) -> str:
+    """The name ROADMAP.md uses: M0, M1, M12, G4."""
+    return f"{MILESTONE_SERIES[milestone[0]]}{milestone[1]}"
 
 
-def milestone_directory_name(number: int) -> str:
-    """The directory of a milestone: M000000, M000001, M000012."""
-    return f"M{number:0{MILESTONE_DIGITS}d}"
+def milestone_directory_name(milestone: tuple[int, int]) -> str:
+    """The directory of a milestone: M000000, M000001, M000012, G000004."""
+    return f"{MILESTONE_SERIES[milestone[0]]}{milestone[1]:0{MILESTONE_DIGITS}d}"
 
 
 def check_molecule_provenance(document: object, where: str, anchors: set[str]) -> list[str]:

@@ -5,7 +5,8 @@ Verifies, under docs/design/regression-harness.md and regressions/README.md:
 
 - the regression directory holds the regular file README.md, the directory
   molecules/, and milestone directories named M and the milestone number
-  padded to six digits (M000000 for M0), nothing else; a milestone directory holds README.md and
+  padded to six digits (M000000 for M0), or G in place of M for the
+  gausslet line, nothing else; a milestone directory holds README.md and
   case directories, nothing else; a case name is unique across all
   milestone directories;
 - every JSON file parses and carries its schema at the current version;

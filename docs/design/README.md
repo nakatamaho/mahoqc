@@ -51,3 +51,14 @@ mathematics in [`../formulation/`](../formulation/README.md).
 - [`cc-gradients.md`](cc-gradients.md): multipliers, densities, derivative of the triples, response, memory plan and
   interfaces for CCSD and CCSD(T) gradients, `mahoqc-cc-gradient`, and both models in `mahoqc-optimize` and
   `mahoqc-frequencies` (M11, part A, reviewed, judged and accepted by the owner on 2026-12-30; parts B and C implemented, reviewed, judged and accepted by the owner on 2026-12-30; part D likewise; part E likewise, accepted on 2026-12-31; part F implemented on 2026-12-31, reviewed and judged on 2027-01-01, acceptance by the owner open; [closure record](../verification/cc-gradients.md#closure-run)).
+- [`gausslet.md`](gausslet.md): uniform one-dimensional basis library,
+  angle solver and precision contract (G0).
+- [`gausslet-integrals.md`](gausslet-integrals.md): map, integrals, pair factors and
+  Coulomb sum in the same module (G1).
+- [`gausslet-product.md`](gausslet-product.md): product basis, factored operators and content of
+  the matrix export in the module `gausslet_product` (G2; parts A, B and D implemented, part C is test code).
+- [`gausslet-rhf.md`](gausslet-rhf.md): closed-shell Hartree–Fock in the module `gausslet_scf` (G3; parts A and B, Fock action, energy, error fields and the solver, implemented; the reference energies of part C, by two routes, the relaxation of part D and the shares of part E are test code).
+- [`gausslet-executable.md`](gausslet-executable.md): `mahoqc-gausslet-scf`, the format of the exported
+  Hamiltonian and the line data (G4, accepted; part A, line data and format, and part B, the program, implemented).
+- [`gausslet-mp2.md`](gausslet-mp2.md): second-order energy in the module `gausslet_mp2` and its program (G5; parts A and B, virtual space, energy in it, step in the whole basis and arrays of the active space, and part C, `mahoqc-gausslet-mp2` with the reader of its reference, implemented; the references and measurements of part D are test code).
+- [`gausslet-cc.md`](gausslet-cc.md): closed-shell CCSD of an active space by the module `cc`, and what the whole gausslet basis adds, in a module `gausslet_cc` with its program (G6, accepted; part A, the module, and part B, `mahoqc-gausslet-cc`, implemented; the references and measurements of part C are test code).
