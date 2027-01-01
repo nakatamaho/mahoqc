@@ -771,7 +771,19 @@ The 18 [energy differences with 512 bits](#part-d-slopes) ran in part D and run 
 *[Installation page](../manual/installation.md).* Run by Claude Code in a new clone of `e354672`, in the same environment but with the kernel that the host selects. The printed commands for the Release build with four types (`-j4`) and `cmake --install` passed without a warning. The 13 installed programs give `20270101-m011-dev (e354672)`. Installed `mahoqc-frequencies` on the sample [`cc-freq-water`](../../samples/M000011/cc-freq-water/README.md), both data variables unset: 1669.75, 3603.15 and 3766.39 cm⁻¹, no imaginary mode. The regression command with `--milestone M11 --enabled-types binary64`: 184 of 184 runs passed. *Not run:* the developer preset, the build of the page with long tests, `ctest` in the clone, `build-mplapack.sh`.
 
 <a id="closure-ci"></a>
-**CI with all long jobs: open.** `CLOSURE-CI`: run, commit and result of each job follow here. The long jobs are `long` and `long-mpfr`.
+**CI of the pushed commit `28f3d2f` with all long jobs.** Started by hand on 2027-01-01, one run, [53082669764](https://github.com/nakatamaho/mahoqc/actions/runs/53082669764). No test failed or was skipped; test times are those that CTest prints. Against `e354672`, the commit of the closure run, only documents differ.
+
+| Job | Result |
+| --- | --- |
+| `checks` | Success, 926 of 926 tests in 728 s |
+| `full` | Success, 1426 of 1426 in 2555 s |
+| `full-release` | Success, 1444 of 1444 in 648 s |
+| `long` | Success, 22 of 22 in 4219 s |
+| `long-mpfr` | Success, 117 of 117 in 3405 s, with the 18 energy differences with 512 bits, the Hessian of NH2 and the bond lengths of F2 |
+
+*Jobs started again.* `full` ran at its second and `long-mpfr` at its seventh start. The earlier starts stopped after about 20 s, before anything was built: GitHub was changing the runner image, and the key of the MPLAPACK installation on the new image differed from that of the job `mplapack`, which ran on the old one. The commit was the same in all.
+
+The [27 long tests without a CI job](#closure-long) are not in this run.
 
 <a id="closure-timing"></a>
 **Times above the target** of [about 30 s](README.md#test-run-time). The exception of M10 held for its closure run only. **The exception for this run is open for the owner.** Three configurations side by side lengthen the time of a test; in M10 three tests took [1.6 to 1.8 times](mp2-gradients.md#closure-timing) as long as alone.
