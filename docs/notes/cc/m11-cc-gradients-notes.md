@@ -61,7 +61,7 @@ We did not find explicit formulas for the following in the pages read: the spin 
 | Salter et al., (17), (18), tables I, II | All terms without triples | Agree **as printed**. The two-particle density there is not symmetrized |
 | Gauss, Stanton and Bartlett, (4)–(9), (15)–(38) | All; by us also with $f_{ia}\ne0$, beyond their assumption of canonical RHF or UHF orbitals (p. 2626) | Agree after the changes [below](#print) |
 | Gauss et al., (3)–(5) | All | Agree as printed; $D_{ai}$ there is our symmetrized element |
-| Scheiner et al., (A1)–(A40) | All, $f$ not diagonal | Multipliers $Z_i^a=2\lambda_i^a$ and, with the diagonal factor of (A3), $\tilde Z_{ij}^{ab}=2\tilde\lambda_{ij}^{ab}$. (A1)–(A24), (A26), (A27) agree |
+| Scheiner et al., (A1)–(A40) | All, $f$ not diagonal | Multipliers $Z_i^a=2\lambda_i^a$ and, with the diagonal factor of (A3), $\tilde Z_{ij}^{ab}=2\tilde\lambda_{ij}^{ab}$. (A1)–(A20), (A22)–(A24), (A26), (A27) agree, (A21) after a [change of labels](../../references/misprints.md#mis-scheiner1987-3) |
 | Rendell and Lee, (14)–(71) | All | The same multipliers. Changes below |
 | Rendell and Lee, (72)–(80) | Algebra only | Weights summed over equivalent index orders, not elements of the symmetric matrix |
 | Halkier et al., (A1)–(A21) | All | The multiplier equations, dressed as here; multipliers $2\lambda$, $2\tilde\lambda$. Their (30), p. 852, is the last term of (A8) and corresponds to the part of [`CCG-EQ-109`](../../derivations/cc/ccsd-multipliers.md#ccg-eq-109) with doubles multipliers; the part with $\lambda_j^a$ is in (A3) |
@@ -73,7 +73,7 @@ We did not find explicit formulas for the following in the pages read: the spin 
 <a id="print"></a>
 ### Printed equations that did not fit
 
-This table is **no list of errata** and says nothing about the results or programs of the authors. Three things are kept apart:
+The [list of misprints](../../references/misprints.md) has an entry with a class for each of these. This table is **no list of errata** and says nothing about the results or programs of the authors. Three things are kept apart:
 
 - *Print:* what stands on the page. It was read again on the page image by the reviewer or the judge where the last column says so.
 - *Conflict:* the printed equation contradicts another equation of the same paper or a symmetry that it must have. This does not depend on our derivation.
@@ -88,9 +88,9 @@ No errata were searched for. The first page of the copy of Hald et al. names a [
 | (18) | $-\tfrac12\sum t_m^e\mathcal F_{ie}$ | $+\tfrac12$ | Confirmed: with (5) and (6); vanishes with $t_1$ |
 | (26) | Sum over $m$ | Sum over $n$ | Confirmed: free index |
 | (32) | $+\tfrac14P_+\mathcal V_{ibja}$ | $-\tfrac14$ with (38) as printed | Confirmed: exchange of the last pair |
-| (33), last bracket | A multiplier inside $\mathcal V$ times a multiplier | $\mathcal V_{jemb}$ of (38) alone | Conflict confirmed: the quantity is linear in the multipliers. The change rests on the author's test |
-| (33), last term | $\tfrac32$ | $\tfrac38$ | Print confirmed; the change rests on the author's test |
-| (34), (35) | $\mathcal V_{kfia}$; $\mathcal V_{meia}$ | $\mathcal V_{ifka}$; $\mathcal V_{icmb}$ | Print confirmed, for (35) also a lost external index; the changes rest on the author's test |
+| (33), last bracket | A multiplier inside $\mathcal V$ times a multiplier | $\mathcal V_{jemb}$ of (38) alone | Conflict confirmed: the quantity is linear in the multipliers. The change rests on the author's test and a [second program](../../references/misprints.md#list-tests) |
+| (33), last term | $\tfrac32$ | $\tfrac38$ | Print confirmed; the change rests on the same two tests |
+| (34), (35) | $\mathcal V_{kfia}$; $\mathcal V_{meia}$ | $\mathcal V_{ifka}$; $\mathcal V_{icmb}$ | Print confirmed, for (35) also a lost external index; the changes rest on the same two tests |
 | Scheiner et al., (A25) | No term with $\delta_{ij}$ | $+2\delta_{ij}Q_{ab}$ inside the braces, as in Rendell and Lee (48) | Confirmed |
 | Scheiner et al., (A28); Rendell and Lee, (51) | $2(\tau_{ij}^{ab}-\tau_{ji}^{ab})Z_j^c$ | $(2\tau_{ij}^{ab}-\tau_{ji}^{ab})Z_j^c$ | Confirmed: the direct term cannot vanish for equal holes |
 | Rendell and Lee, (15), (31), (32), (58), (59) | Sums of products of even with even and odd with odd combinations | Twice these sums, with (33)–(42) and (66)–(71) as printed; in (58), (59) also a plus sign between the two sums, and the left-hand side is read as $[\tau Z]$, the name in (46), (47) and (49)–(51) | Confirmed |
@@ -126,7 +126,7 @@ By algebra against our equations, which were tested element by element.
 | Paper | Result |
 | --- | --- |
 | Scuseria, (8), (9), (12), (14), (17), (18) | Evaluated as printed; agree, (12) in its term with triples |
-| Scuseria, (13), (19) | With the plus sign as printed relative to (14) and (18) they do not agree, with a minus they do. (2) has the minus, and the derivative with respect to the integral and to the amplitude both keep it. (19) has no permutation operator that could hide a sign. For (13) it is assumed that the operator $\mathcal P$ is a symmetrizer with plus signs; it is defined in an earlier paper that was not read. (10), (11) were not tested |
+| Scuseria, (13), (19) | With the plus sign as printed relative to (14) and (18) they do not agree, with a minus they do. (2) has the minus, and the derivative with respect to the integral and to the amplitude both keep it. (19) has no permutation operator that could hide a sign. The operator $\mathcal P$ of (13) is a symmetrizer with plus signs, (A39) of Scheiner et al., to which the paper refers. (10), (11) were not tested |
 | Lee and Rendell, (7), (9), (10), (12)–(14) | Evaluated through their (6); agree with the changes of the next two rows |
 | Lee and Rendell, (11) | Two cyclic terms with the coefficient 1. With 2 the dependent equations agree, and the coefficients then add to zero as they must |
 | Lee and Rendell, (15) | Agrees with $K_{jik}^{bac}$ in the second term, after symmetrization under $(jb)\leftrightarrow(kc)$, which the integral in (6) allows |
@@ -144,6 +144,7 @@ Lee and Rendell, section II B, and Watts, Gauss and Bartlett, (64)–(68), diffe
 
 For close levels the quotient enlarges every error of the numerator, that of the multipliers and of the SCF included. Lee and Rendell name this possible instability and set a pair to zero if the magnitude of the numerator is below $10^{-8}$ (pp. 6231, 6232), because it vanishes for degenerate orbitals. They, and Watts, Gauss and Bartlett (1992, p. 4), who follow them, report no instability in their calculations. The numerator does vanish, but by the factor in front, the difference of the levels; $D_{IJ}$ itself need not vanish then; it does if symmetry demands it, or by accident. In a model of the author with random integrals and one closing gap, $D_{IJ}=1.8\cdot10^{-3}$ stayed constant. The full blocks gave the derivative within $10^{-13}$ at every gap. The quotient with noise of $10^{-10}$ in the numerator had errors of $8\cdot10^{-6}$, $8\cdot10^{-4}$ and $8\cdot10^{-2}$ at gaps of $10^{-5}$, $10^{-7}$ and $10^{-9}$ hartree; with the threshold it had $2.5\cdot10^{-3}$, the neglected term, from $10^{-7}$ on. These are numbers of one model and not of a molecule.
 
+<a id="response-comparison"></a>
 ## Response and gradient
 
 The ROHF response of Gauss et al. and Watts, Gauss and Bartlett was compared in [M10](../mp2/m10-mp2-gradients-notes.md#rohf-gradient-comparison). For RHF and UHF Gauss, Stanton and Bartlett, (27), (41)–(56), use the reduced form without the occupied–virtual block of $D^{(0)}$; Hald et al. keep it for their canonical closed shell, see (27)–(30), (50), (65) and table VI. In (51) of the first $D_{ai}$ stands under a sum over $e,m$, where $D_{em}$ is expected. These equations were read and not evaluated.

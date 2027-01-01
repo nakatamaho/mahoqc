@@ -21,7 +21,8 @@ DOI and ISBN values MUST be verified before commit. Identifiers MUST NOT be gues
 ## Verified references
 
 The following entries record only identifiers checked against publisher or
-authoritative bibliographic records.
+authoritative bibliographic records. Misprints found in the sources are in
+[`misprints.md`](misprints.md).
 
 <a id="helgaker-jorgensen-olsen-mest"></a>
 ### Helgaker, Jørgensen, and Olsen — Molecular Electronic-Structure Theory
@@ -785,7 +786,7 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 - Title: Coupled cluster energy derivatives. Analytic Hessian for the closed-shell coupled cluster singles and doubles wave function: Theory and applications
 - Container: The Journal of Chemical Physics, 92 (8), 4924–4940, 1990
 - DOI: [`10.1063/1.457710`](https://doi.org/10.1063/1.457710) (authors, title, journal, volume, issue, pages and year compared with the Crossref record by an AI agent, 2026-12-26)
-- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 4926; for M11 also 4928, 4930–4932, 4934 on 2026-12-26 and 2026-12-30.
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-26; pages read: 4926; for M11 also 4928, 4930–4932, 4934 on 2026-12-26 and 2026-12-30; reference 32 on p. 4940 on 2027-01-01.
 - Relevance to MahoQC: frozen–active Fock block as a condition with multipliers, (24)–(28); Jacobian and multipliers of CCSD, (71)–(114), for comparison (M11).
 
 <a id="frisch-1990"></a>
@@ -870,7 +871,7 @@ The [comparison](../notes/cc/m11-cc-gradients-notes.md#comparison) is in the not
 - Title: A Lagrangian, integral-density direct formulation and implementation of the analytic CCSD and CCSD(T) gradients
 - Container: The Journal of Chemical Physics, 118 (7), 2985–2998, 2003
 - DOI: [`10.1063/1.1531106`](https://doi.org/10.1063/1.1531106) (checked with the Crossref record by an AI agent, 2026-12-24)
-- Copy consulted: journal PDF supplied by the owner, page images; pages read: 2986–2996.
+- Copy consulted: journal PDF supplied by the owner, page images, a version marked "publisher error corrected 30 April 2003" on p. 2985; pages read: 2986–2998.
 - Publisher's note: The Journal of Chemical Physics, 118, 11335, 2003, DOI `10.1063/1.1580103`, as named on the first page of the copy. **Not at hand and not read**; the DOI was not checked with the registry.
 - Relevance to MahoQC: densities and triples with dressed integrals, (10)–(80), tables I–VI, for comparison.
 
@@ -913,6 +914,53 @@ The [comparison](../notes/cc/m11-cc-gradients-notes.md#comparison) is in the not
 - DOI: [`10.1063/1.1674408`](https://doi.org/10.1063/1.1674408) (checked with the Crossref record by an AI agent, 2026-12-26)
 - Copy consulted: journal PDF supplied by the owner, page images; pages read: 2823, 2831, 2833; 2825, 2826, 2830 and 2831 on 2026-12-31 for the data.
 - Relevance to MahoQC: s and p functions of the published HO2 calculation, tables IV.A and VI.A, p. 2831, taken as a [test input](../../tools/reference/ho2-basis.json) with its [provenance record](../../tools/reference/ho2-basis.provenance.json) (M11); not offered to users. Energy of water, table II, p. 2826, as a check of the typing.
+
+<a id="misprint-references"></a>
+## Papers read for the list of misprints
+
+Read only for [`misprints.md`](misprints.md); no part of MahoQC rests on them so far. Authors, title, journal, volume, first page and year compared with the copies by an AI agent on 2027-01-01.
+
+<a id="lee-kucharski-bartlett-1984"></a>
+### Lee, Kucharski and Bartlett (1984)
+
+- Authors: Yoon S. Lee; Stanislaw A. Kucharski; Rodney J. Bartlett
+- Title: A coupled cluster approach with triple excitations
+- Container: The Journal of Chemical Physics, 81 (12), 5906–5912, 1984
+- DOI: [`10.1063/1.447591`](https://doi.org/10.1063/1.447591) (checked with the Crossref record by an AI agent, 2026-12-27; printed on the cover page of the copy)
+- Erratum: The Journal of Chemical Physics, 82 (12), 5761, 1985, DOI [`10.1063/1.448990`](https://doi.org/10.1063/1.448990) (checked in the same way); read.
+- Copy consulted: journal PDF supplied by the owner, page images, 2027-01-01; pages read: 5909.
+- Relevance to MahoQC: triples equations of CCSDT, table I; corrected by the erratum.
+
+<a id="noga-bartlett-1987"></a>
+### Noga and Bartlett (1987)
+
+- Authors: Jozef Noga; Rodney J. Bartlett
+- Title: The full CCSDT model for molecular electronic structure
+- Container: The Journal of Chemical Physics, 86 (12), 7041–7050, 1987
+- DOI: [`10.1063/1.452353`](https://doi.org/10.1063/1.452353) (checked with the Crossref record by an AI agent, 2026-12-27; printed on the cover page of the copy)
+- Erratum: The Journal of Chemical Physics, 89 (5), 3401, 1988, DOI [`10.1063/1.455742`](https://doi.org/10.1063/1.455742) (checked in the same way); read.
+- Copy consulted: journal PDF supplied by the owner, page images, 2027-01-01; pages read: 7045–7048.
+- Relevance to MahoQC: closed-shell equations and energies of CCSDT; corrected by the erratum.
+
+<a id="kucharski-bartlett-1991"></a>
+### Kucharski and Bartlett (1991)
+
+- Authors: Stanislaw A. Kucharski; Rodney J. Bartlett
+- Title: Recursive intermediate factorization and complete computational linearization of the coupled-cluster single, double, triple, and quadruple excitation equations
+- Container: Theoretica Chimica Acta, 80, 387–405, 1991
+- DOI: [`10.1007/bf01117419`](https://doi.org/10.1007/bf01117419) (checked with the Crossref record by an AI agent, 2026-12-27; not printed on the pages read)
+- Copy consulted: journal PDF supplied by the owner, page images, 2027-01-01; pages read: 387, 395, 398.
+- Relevance to MahoQC: equations of CCSDTQ with intermediates, tables 1 and 2. Note 18 of the paper of 1992 says that several misprints are corrected there, without naming them.
+
+<a id="kucharski-bartlett-1992"></a>
+### Kucharski and Bartlett (1992)
+
+- Authors: Stanislaw A. Kucharski; Rodney J. Bartlett
+- Title: The coupled-cluster single, double, triple, and quadruple excitation method
+- Container: The Journal of Chemical Physics, 97 (6), 4282–4288, 1992
+- DOI: [`10.1063/1.463930`](https://doi.org/10.1063/1.463930) (checked with the Crossref record by an AI agent, 2026-12-27; printed on the cover page of the copy)
+- Copy consulted: journal PDF supplied by the owner, page images, 2027-01-01; pages read: 4283, 4284, 4288.
+- Relevance to MahoQC: tables I and II, compared with those of 1991.
 
 <a id="basis-set-publications"></a>
 ## Original publications of the imported basis sets
@@ -1184,4 +1232,4 @@ records ([`modules/basis/data/bse/README.md`](../../modules/basis/data/bse/READM
 - Container: SIAM Journal on Numerical Analysis, 8 (2), 358–364, 1971
 - DOI: [`10.1137/0708036`](https://doi.org/10.1137/0708036) (checked against the DOI registry by an AI agent, 2026-12-26)
 - Verification: authors, title, journal, volume, issue, month and pages read on the article.
-- Relevance to MahoQC: the correction step of a nearly orthonormal frame. The last coefficient on p. 360 has a misprinted sign; see the [notes](../notes/scf/m3-scf-notes.md#metric-comparison).
+- Relevance to MahoQC: the correction step of a nearly orthonormal frame. The last coefficient on p. 360 has a misprinted sign ([entry](misprints.md#mis-bjorck1971-1)); see the [notes](../notes/scf/m3-scf-notes.md#metric-comparison).

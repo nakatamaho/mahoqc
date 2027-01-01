@@ -194,6 +194,16 @@ verification; if an identifier cannot be verified, omit it rather than
 inventing one. External equation numbers and MahoQC equation IDs are separate
 namespaces and MUST be recorded distinctly.
 
+A misprint or an unsettled difference found in a source MUST be entered in
+[`docs/references/misprints.md`](docs/references/misprints.md) in the same
+commit as the work that found it, with page, place (equation, table,
+reference or text), evidence and class. A correction published for that place
+has class C; every other entry has class B until both the evidence and a
+second reader of the page image meet the definition of class A given there.
+The evidence is the source itself or an independent derivation, never another
+program. The formulation MUST NOT cite that page as authority, and no entry may
+contain a private path.
+
 ## Documentation layers
 
 Documentation directories have distinct roles. A document MUST NOT silently

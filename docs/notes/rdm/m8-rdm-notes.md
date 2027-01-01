@@ -95,7 +95,7 @@ MahoQC: $\Gamma^{PQ}_{RS}=\langle a_P^{\dagger}a_Q^{\dagger}a_Sa_R\rangle$
 
 These comparisons explain our conventions and concern only the displayed
 expressions, not the papers' numerical results. MahoQC uses its own derivation
-throughout.
+throughout. Single places are classified in the [list of misprints](../../references/misprints.md).
 
 - **Partial trace and $Q$.** With the half-normalized pair density of Nakata et
   al. (2001), (2.2) gives a partial-trace factor $(N-1)/2$ rather than its

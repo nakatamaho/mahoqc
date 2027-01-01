@@ -117,8 +117,8 @@ before it was written; this table compares the results.
 | Magnification in the frame | Parlett Sec. 15.4.1, remarks 5 and 6 | An analogy only: he assumes a positive definite operator and metric and discusses the size of the reduced matrix and the accuracy of its small eigenvalues. The magnification by the inverse metric is the same as in [`SYM-EQ-112`](../../derivations/symmetry/point-groups.md#sym-eq-112); there is no statement about an indefinite residual such as $N_g$ |
 | Correction step | Björck and Bowie (4)–(6) for $p=1$ | The same step in the unit metric; with $S^{1/2}X$ in place of their matrix it is [`SCF-EQ-006`](../../formulation/scf/hartree-fock.md#scf-eq-006). By their Thm. 2 and (12) the iteration converges for $p=1$ if all singular values lie strictly between 0 and $\sqrt3$, that is, all eigenvalues of $\Delta_X$ between $-1$ and 2; a singular value 0 stays 0. By their Thm. 1 the limit is the nearest orthonormal frame, here in the Frobenius norm after multiplication by $S^{1/2}$, in the retained space |
 
-**One misprint.** The last coefficient on p. 360 of Björck and Bowie has the wrong sign: for $Q=I-A^HA$ their own equations (5) and (6) give
-$+\tfrac34Q^2$ for $p=1$, not $-\tfrac34Q^2$, in agreement with [`SCF-EQ-006`](../../formulation/scf/hartree-fock.md#scf-eq-006).
+**A misprint in two places.** The last coefficient on p. 360 of Björck and Bowie has the wrong sign: for $Q=I-A^HA$ their own equations (5) and (6) give
+$+\tfrac34Q^2$ for $p=1$, not $-\tfrac34Q^2$, in agreement with [`SCF-EQ-006`](../../formulation/scf/hartree-fock.md#scf-eq-006) ([entry](../../references/misprints.md#mis-bjorck1971-1)); the display before it has the same [fault of sign](../../references/misprints.md#mis-bjorck1971-2).
 
 No source gives the limit $8e$ times the root of the condition number, or $e$ times the
 condition number. They are rules of MahoQC.

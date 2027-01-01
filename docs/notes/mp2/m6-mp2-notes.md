@@ -118,7 +118,7 @@ a quarter. Each nonzero double has four ordered representations, hence
 There is no visible plus between the two right-hand terms in (21), nor
 a visible half on the diagonal subtraction in (33) needed to cancel the
 term in (34). We rely on independent projection and determinant expectation,
-not literal agreement at those steps. Spin is included in the coordinates,
+not literal agreement at those steps ([entries](../../references/misprints.md#moller1934)). Spin is included in the coordinates,
 but the [RHF and UHF spatial reductions](../../derivations/mp2/mp2.md#mp2-eq-107),
 including the same- and opposite-spin weights, are not given in this paper.
 

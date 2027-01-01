@@ -1177,6 +1177,11 @@ No equation changed. No paper and no source, documentation or output of another 
 **2026-12-31, part F: second reading of the sources.** An AI reader (Pi, GPT 6.3 Astra), not a human reader, compared page images of the 13 papers of M11 and of pp. 827–829 of [MEST](../references/bibliography.md#helgaker-jorgensen-olsen-mest) with the documents at `2e26e14` ([pages, result and limits](../verification/cc-gradients.md#source-fidelity)). Pi, Claude Opus 5.6, the model of the authors, judged its 16 findings, opened the pages concerned again and entered the corrections, which have not been reviewed again.
 Statements on papers, conditions and scope changed; no displayed equation, ID, code, test or reference value did. The publisher's note on [Hald et al.](../references/bibliography.md#hald-2003) is not at hand. Neither opened or ran another quantum chemistry program, and nothing was copied. No human has read the sources.
 
+## List of misprints
+
+**2027-01-01.** Pi, Claude Opus 5.6, collected the [list](../references/misprints.md) from the notes and records of M1 to M11, read every place again on the page image, added places of its own and wrote the [list tests](../references/misprints.md#list-tests), which are outside the repository. Pi, GPT 6.3 Astra, read all entries independently on the page images and rejected the first wording: it ascribed our comparison of two papers to the authors, and gave single changes where several equations change together. Pi, Claude Opus 5.6, the model of the first reader, judged the findings in a further session, looked again at the pages where a class or a proposal changed, and made one calculation of its own, for $T2$ of Nakata et al. (2008).
+Sources are the papers named in the entries and the two published errata named there. No formula, code or reference value of MahoQC changed, and no other quantum chemistry program was opened or run. The judged text has not been reviewed again. No human has read the entries.
+
 ## Black-box validation
 
 M4 part D (2026-12-13 JST): [regressions](../../regressions/M000004/README.md),
