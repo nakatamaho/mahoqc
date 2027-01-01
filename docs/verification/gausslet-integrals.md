@@ -35,7 +35,7 @@ The reading found no error in an equation of G1. It corrected what our documents
 - Beylkin and Monzón already have the form for Gaussians and the matching of moments for small exponents. Our claim is now limited to our own bounds and the merger of all small nodes.
 
 Eq. (2) of Qiu and White prints $f(x_j)/w_j$ for the integral of $\chi_jf$ with $w_j=\int\chi_j$. For $f=1$ this would give $1/w_j$ in place of $w_j$, so we take it
-for a misprint. [`GCM-EQ-105`](../derivations/gausslet/mapped-integrals.md#gcm-eq-105) has the factor $w_j$, as has Eq. (16) of White (2017).
+for a misprint ([entry](../references/misprints.md#mis-qiu2021-1)). [`GCM-EQ-105`](../derivations/gausslet/mapped-integrals.md#gcm-eq-105) has the factor $w_j$, as has Eq. (16) of White (2017).
 
 **Mathematics.** A new program `tools/symbolic/verify_mapped_gausslet.py` (part A,
 extended in later parts) checks with exact algebra:

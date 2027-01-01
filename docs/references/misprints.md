@@ -9,10 +9,10 @@ For a reader who has the source open. The page lists the places found so far dur
 
 | Class | Meaning | Entries |
 | --- | --- | ---: |
-| **A**, misprint | The print contradicts itself, a definition beside it, a symmetry or a free label, or our independent derivation with a numerical or symbolic test, and a plain reading leaves no other meaning. At least two readers have looked at the page image | 94 |
-| **B**, not settled | **No claim of an error.** The print differs from our result or from another paper, but another convention, another reading, a change that involves several equations, or an error of ours is not excluded | 19 |
-| **C**, corrected | The authors or the publisher have printed a correction for this place | 4 |
-| All | 33 papers, no book | 117 |
+| **A**, misprint | The print contradicts itself, a definition beside it, a symmetry or a free label, or our independent derivation with a numerical or symbolic test, and a plain reading leaves no other meaning. At least two readers have looked at the page image | 97 |
+| **B**, not settled | **No claim of an error.** The print differs from our result or from another paper, but another convention, another reading, a change that involves several equations, or an error of ours is not excluded | 20 |
+| **C**, corrected | The authors or the publisher have printed a correction for this place | 5 |
+| All | 37 papers, no book | 122 |
 
 *Normally not listed,* though an unresolved reading may be recorded in class B: differences of convention or notation, omissions that the text announces, rounding, faults of text recognition, and wrong statements of ours about a source. Except for the errata of class C, which we have, no errata were searched for.
 
@@ -35,7 +35,7 @@ For a reader who has the source open. The page lists the places found so far dur
 | S | The second reading of this list: Pi, GPT 6.3 Astra, 2027-01-01, every entry on the page image |
 | Pr | No reader: the correction printed by the authors |
 
-D and L are often the same model; S is another one. Every entry has L and S.
+D and L are often the same model; S is another one. Every entry has L and S. For the five entries of the gausslet line (milestones G1, G3 and G8), L is Claude Opus 5.6 without Pi; for the two whose paper we have not seen, both readers saw only the note that reports them.
 
 *To add an entry:* take the next free number of the source, give page, place (equation, table, reference or text), evidence and class, and adjust the counts above. The class is C for a published correction of that place and otherwise B, until the evidence and a second reader of the page image meet the definition of A. The evidence is an independent derivation or the source itself, never another program. IDs are never renumbered or used again; an entry that turns out wrong stays, is marked as withdrawn and is counted in a row of its own. The rule is in [`AGENTS.md`](../../AGENTS.md).
 
@@ -358,6 +358,15 @@ Reader S made small calculations of its own, without these programs, for (32) to
 | <a id="mis-watts1993-11"></a>`MIS-Watts1993-11` | p. 8727, table II, note a | State $2\,{}^1A_1$ | $2\,{}^2A_1$ | A | The head of the column; $\mathrm{CH}_2^+$ has an odd number of electrons | L; S |
 | <a id="mis-watts1993-12"></a>`MIS-Watts1993-12` | p. 8730, table VI | UHF-CCSD(T) energy $-150.612353$; O–O distance 1.3434 Å with ROHF-CCSD(T) | Our values: energy $1.03\cdot10^{-6}$ hartree higher, distance 1.1 units of the last digit longer | B | Just outside the limits of our plan; cause not known, the exponents used are not certain; [result](../verification/cc-gradients.md#part-f-published) | M11: D; R, L, S |
 
+<a id="wang1994"></a>
+### Wang, Chu and Laughlin (1994)
+
+J. Wang, S. I. Chu and C. Laughlin, Phys. Rev. A 50, 3208 (1994), as cited in reference 35 of [Cinal (2020)](bibliography.md#cinal-2020). **We have not seen this paper**; the entry repeats what Cinal reports.
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-wang1994-1"></a>`MIS-Wang1994-1` | Second derivative $g_j^{\prime\prime}(x_i)$ with $i\ne j$; page not known to us | The factor $P_N(x_i)/P_N(x_j)$ is missing | With the factor | B | Note 60 of Cinal (2020). Class B, because the print was not seen and no correction by its own authors is known to us | G3: D; L, S (the note only) |
+
 <a id="koch1996"></a>
 ### Koch et al. (1996)
 
@@ -407,6 +416,16 @@ Reader S made small calculations of its own, without these programs, for (32) to
 | <a id="mis-hald2003-9"></a>`MIS-Hald2003-9` | p. 2992, (68), second and third line | The second sum, over the second and third line, runs over $d,l,e$ | Over $d,l,m$ | A | The summand has $m$ and no $e$; the first sum | L; S |
 | <a id="mis-hald2003-10"></a>`MIS-Hald2003-10` | p. 2998, reference 42 | J. Chem. Phys. 1901, 719 (1984) | 81, 1901 (1984) | A | Volume and page are misplaced; [Koch et al. (1990)](bibliography.md#koch-1990), reference 32, cites the same authors, journal and year so. The article itself was not seen | L; S |
 
+<a id="yanai2004"></a>
+### Yanai et al. (2004)
+
+[Bibliography](bibliography.md#yanai-2004). Both entries concern the energy of H2 at 1.4 bohr taken from reference 26 of the paper, which we have not seen.
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-yanai2004-1"></a>`MIS-Yanai2004-1` | p. 6685, text below table III | $-1.1136295717$ hartree as the most accurate value in the literature | $-1.1336295717$ | A | The authors call their own $-1.133629593$ beside it satisfactory in comparison; our limit by two routes is $-1.1336295714684$ ([record](../verification/gausslet-rhf.md)) | G8: L; S |
+| <a id="mis-yanai2004-2"></a>`MIS-Yanai2004-2` | p. 6685, table II, H2, row "Numerical" | $-1.13362657$ | $-1.13362957$ | A | The value of the same reference in the text, with the entry above, and our limit | G8: L; S |
+
 <a id="zhao2004"></a>
 ### Zhao et al. (2004)
 
@@ -430,6 +449,15 @@ Reader S made small calculations of its own, without these programs, for (32) to
 | <a id="mis-nakata2008-5"></a>`MIS-Nakata2008-5` | p. 164113-4, $T2$, expansion | Upper triple $i$, lower triple $j$; the block layout of $T2^{\prime}$ suggests $j$ as the row, which the text does not say | $j$ as the row, as in ours | B | A question of reading and **not** of the formula: with the change of entry 1 alone the operators give this expansion for complex states too. No effect for real matrices; [notes](../notes/rdm/m8-rdm-notes.md#operator-comparisons) | M8: R; L, S |
 | <a id="mis-nakata2008-6"></a>`MIS-Nakata2008-6` | p. 164113-4, definition of the antisymmetrizer | $(k,i,j)$ | $f(k,i,j)$ | A | The other five terms | L; S |
 
+<a id="cinal2010"></a>
+### Cinal (2010)
+
+M. Cinal, J. Chem. Phys. 132, 014101 (2010), as cited in reference 53 of [Cinal (2020)](bibliography.md#cinal-2020). **We have not seen this paper.**
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-cinal2010-1"></a>`MIS-Cinal2010-1` | The formula that is (6) in Cinal (2020), for the angular coefficient of the exchange; page not known to us | Not known to us | (6) of Cinal (2020) | C | The author, in note 56 of Cinal (2020) | Pr; L, S (the note only) |
+
 <a id="pritchard2019"></a>
 ### Pritchard et al. (2019)
 
@@ -438,3 +466,12 @@ Reader S made small calculations of its own, without these programs, for (32) to
 | ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
 | --- | --- | --- | --- | :---: | --- | --- |
 | <a id="mis-pritchard2019-1"></a>`MIS-Pritchard2019-1` | p. 4820, reference 9 | Volume 43 | 243 | A | First page of [the paper](bibliography.md#hashimoto-1995) and its Crossref record | M2: D; L, S |
+
+<a id="qiu2021"></a>
+### Qiu and White (2021)
+
+[Bibliography](bibliography.md#qiu-white-2021)
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-qiu2021-1"></a>`MIS-Qiu2021-1` | p. 184107-3, (2) | $f(x_0)/w$ for the integral of $G(x-x_0)f(x)$ | $w f(x_0)$ | A | The text below defines $w$ as the integral of $G$, so that $f=1$ must give $w$; [`GCM-EQ-105`](../derivations/gausslet/mapped-integrals.md#gcm-eq-105); [record](../verification/gausslet-integrals.md) | G1: D; L, S |

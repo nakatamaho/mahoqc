@@ -79,6 +79,14 @@ error of the diagonal rule, pp. 234101-2 to 3 and Table IV; screening by a refer
 density, Eqs. (1)–(3), a later option. G2: self-interaction and
 diagonal interaction, Eqs. (4)–(6), and the errors of Table I.
 
+<a id="yanai-2004"></a>
+### Yanai, Fann, Gan, Harrison, and Beylkin — Multiresolution quantum chemistry in multiwavelet bases: Hartree–Fock exchange
+
+Takeshi Yanai, George I. Fann, Zhenting Gan, Robert J. Harrison, and Gregory Beylkin, *The Journal of Chemical Physics*
+**121** (14), 6680–6688 (2004). DOI [10.1063/1.1790931](https://doi.org/10.1063/1.1790931), checked against
+Crossref and the title page on 2027-01-01. Published Hartree–Fock energies of small molecules and benzene, for comparison
+only; the description of the program was not used. Misprints: [entries](misprints.md#yanai2004).
+
 <a id="cinal-2020"></a>
 ### Cinal — Highly accurate numerical solution of Hartree–Fock equation with pseudospectral method for closed-shell atoms
 
