@@ -10,9 +10,9 @@ For a reader who has the source open. The page lists the places found so far dur
 | Class | Meaning | Entries |
 | --- | --- | ---: |
 | **A**, misprint | The print contradicts itself, a definition beside it, a symmetry or a free label, or our independent derivation with a numerical or symbolic test, and a plain reading leaves no other meaning. At least two readers have looked at the page image | 97 |
-| **B**, not settled | **No claim of an error.** The print differs from our result or from another paper, but another convention, another reading, a change that involves several equations, or an error of ours is not excluded | 20 |
+| **B**, not settled | **No claim of an error.** The print differs from our result or from another paper, but another convention, another reading, a change that involves several equations, or an error of ours is not excluded | 21 |
 | **C**, corrected | The authors or the publisher have printed a correction for this place | 5 |
-| All | 37 papers, no book | 122 |
+| All | 37 papers, no book | 123 |
 
 *Normally not listed,* though an unresolved reading may be recorded in class B: differences of convention or notation, omissions that the text announces, rounding, faults of text recognition, and wrong statements of ours about a source. Except for the errata of class C, which we have, no errata were searched for.
 
@@ -35,7 +35,7 @@ For a reader who has the source open. The page lists the places found so far dur
 | S | The second reading of this list: Pi, GPT 6.3 Astra, 2027-01-01, every entry on the page image |
 | Pr | No reader: the correction printed by the authors |
 
-D and L are often the same model; S is another one. Every entry has L and S. For the five entries of the gausslet line (milestones G1, G3 and G8), L is Claude Opus 5.6 without Pi; for the two whose paper we have not seen, both readers saw only the note that reports them.
+D and L are often the same model; S is another one. Every entry has L and S except [`MIS-Yanai2004-3`](#mis-yanai2004-3), which S has not read so far. For the six entries of the gausslet line (milestones G1, G3 and G8), L is Claude Opus 5.6 without Pi; for the two whose paper we have not seen, both readers saw only the note that reports them.
 
 *To add an entry:* take the next free number of the source, give page, place (equation, table, reference or text), evidence and class, and adjust the counts above. The class is C for a published correction of that place and otherwise B, until the evidence and a second reader of the page image meet the definition of A. The evidence is an independent derivation or the source itself, never another program. IDs are never renumbered or used again; an entry that turns out wrong stays, is marked as withdrawn and is counted in a row of its own. The rule is in [`AGENTS.md`](../../AGENTS.md).
 
@@ -419,12 +419,13 @@ J. Wang, S. I. Chu and C. Laughlin, Phys. Rev. A 50, 3208 (1994), as cited in re
 <a id="yanai2004"></a>
 ### Yanai et al. (2004)
 
-[Bibliography](bibliography.md#yanai-2004). Both entries concern the energy of H2 at 1.4 bohr taken from reference 26 of the paper, which we have not seen.
+[Bibliography](bibliography.md#yanai-2004). The first two entries concern the energy of H2 at 1.4 bohr taken from reference 26 of the paper, which we have not seen.
 
 | ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
 | --- | --- | --- | --- | :---: | --- | --- |
 | <a id="mis-yanai2004-1"></a>`MIS-Yanai2004-1` | p. 6685, text below table III | $-1.1136295717$ hartree as the most accurate value in the literature | $-1.1336295717$ | A | The authors call their own $-1.133629593$ beside it satisfactory in comparison; our limit by two routes is $-1.1336295714684$ ([record](../verification/gausslet-rhf.md)) | G8: L; S |
 | <a id="mis-yanai2004-2"></a>`MIS-Yanai2004-2` | p. 6685, table II, H2, row "Numerical" | $-1.13362657$ | $-1.13362957$ | A | The value of the same reference in the text, with the entry above, and our limit | G8: L; S |
+| <a id="mis-yanai2004-3"></a>`MIS-Yanai2004-3` | p. 6686, left column, last paragraph; table IV, rows for $k=7$ | The total energies of the seventh order differ by at most $1\times10^{-4}$ hartree among themselves and by 1 to $2\times10^{-4}$ from the ninth order. In the table they are $-230.798692$, $-230.798479$, $-230.798612$ and $-230.798768$ | Not known. With $-230.798679$ for the second value both statements would hold | B | The table gives 2.1 and up to $2.9\times10^{-4}$. The value for $k=9$, the only one that we compare with, is not concerned | G8: D; L |
 
 <a id="zhao2004"></a>
 ### Zhao et al. (2004)
