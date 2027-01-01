@@ -1,6 +1,6 @@
 # `mahoqc-mp2-gradient`
 
-Verified at M10
+Verified at M11
 
 Run an RHF, UHF or ROHF calculation, add the second-order energy of [`mahoqc-mp2`](mahoqc-mp2.md), and give the analytic nuclear gradient of the sum and its one- and two-particle density matrices, all at one geometry.
 

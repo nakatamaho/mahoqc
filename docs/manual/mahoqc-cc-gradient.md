@@ -1,6 +1,6 @@
 # `mahoqc-cc-gradient`
 
-Verified at M11 part E
+Verified at M11
 
 Run an RHF, UHF or ROHF calculation, add the CCSD or CCSD(T) energy of [`mahoqc-cc`](mahoqc-cc.md), and give the analytic nuclear gradient of the sum and its one- and two-particle density matrices, all at one geometry.
 

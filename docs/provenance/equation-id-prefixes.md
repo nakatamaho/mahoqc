@@ -38,7 +38,7 @@ equation numbers. The prefix meanings are centrally defined here.
 | `PTH` | Correlated energies and gradients of separate calculations along a path of geometries: exchange of frozen and active orbitals, errors that the tests of M5 cover (M10) |
 | `MNR` | Linear solver for symmetric systems by minimum residuals; general numerical mathematics, like `DAV` (M10) |
 | `CC` | Coupled cluster: CCSD energy and residuals, dressing, spin blocks, closed shell, triples correction, reference orbitals for them (M9) |
-| `CCG` | Derivatives of the CCSD and CCSD(T) energies: multipliers, densities, contributions of the triples, hand-over to the response, density matrices (M11, proposed) |
+| `CCG` | Derivatives of the CCSD and CCSD(T) energies: multipliers, densities, contributions of the triples, hand-over to the response, density matrices (M11) |
 
 `MP2` is introduced for M6 (2026-12-17, proposed); see the
 [M6 notes](../notes/mp2/m6-mp2-notes.md). The second-order energy of an ROHF

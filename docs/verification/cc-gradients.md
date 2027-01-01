@@ -1,6 +1,6 @@
 # Verification of the coupled-cluster gradients
 
-M11. Record of part A, plan for parts B to F, and results of [part B](#part-b-results), of [part C](#part-c-results) and of [both together](#part-bc-results), implemented, reviewed and judged on 2026-12-30 by AI agents and accepted by the owner on the same day, of part D ([library](#part-d-results), [measurements](#part-d-measured)), [reviewed and judged](#review-d) on 2026-12-30 and accepted by the owner on the same day, and of [part E](#part-e-results), implemented on 2026-12-30, [reviewed and judged](#review-e) and accepted by the owner on 2026-12-31. [Part F](#part-f-results) was implemented on 2026-12-31 and [reviewed and judged](#review-f) on 2027-01-01, acceptance by the owner open. Record and plan of part A proposed, [reviewed and judged](#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. All limits below were written down **before any C++ code of M11 exists**. [Design](../design/cc-gradients.md), [conventions](../formulation/cc/cc-gradient-conventions.md), [notes with the owner decisions](../notes/cc/m11-cc-gradients-notes.md#scope), [parts](../../ROADMAP.md#m11-parts).
+M11. Record of part A, plan for parts B to F, and results of [part B](#part-b-results), of [part C](#part-c-results) and of [both together](#part-bc-results), implemented, reviewed and judged on 2026-12-30 by AI agents and accepted by the owner on the same day, of part D ([library](#part-d-results), [measurements](#part-d-measured)), [reviewed and judged](#review-d) on 2026-12-30 and accepted by the owner on the same day, and of [part E](#part-e-results), implemented on 2026-12-30, [reviewed and judged](#review-e) and accepted by the owner on 2026-12-31. [Part F](#part-f-results) was implemented on 2026-12-31 and [reviewed and judged](#review-f) on 2027-01-01, acceptance by the owner open. At the end: [closure run](#closure-run), [exit criteria](#exit-criteria) and [what the owner accepts](#owner-acceptance). Record and plan of part A proposed, [reviewed and judged](#review-a) on 2026-12-30 by AI agents; accepted by the owner on 2026-12-30. All limits below were written down **before any C++ code of M11 exists**. [Design](../design/cc-gradients.md), [conventions](../formulation/cc/cc-gradient-conventions.md), [notes with the owner decisions](../notes/cc/m11-cc-gradients-notes.md#scope), [parts](../../ROADMAP.md#m11-parts).
 
 *Three questions.* Source fidelity: the [comparison with the papers](../notes/cc/m11-cc-gradients-notes.md#comparison) was made by AI agents on page images; a [second reading](#source-fidelity) followed in part F. Mathematical correctness: the [exact programs](#symbolic) and the [verifier](#oracle). Implementation correctness: parts B to F.
 
@@ -643,10 +643,10 @@ This is a stricter comparison than that of [M10](mp2-gradients.md#path-lines), w
 *Tolerances of the cases* were written before the runs, with two exceptions: that of the triples of H4 in binary32, since the first run was $1.1\cdot10^{-6}$ hartree from binary128 and my estimate $1\cdot10^{-6}$ (now $5\cdot10^{-6}$), and that of the Hartree–Fock energy at optimized geometries, $4\cdot10^{-7}$ in place of $2\cdot10^{-7}$ hartree, which follows from the slope there.
 
 <a id="part-f-run"></a>
-**Run,** 2026-12-31, kernel Haswell. Release, all types: 466 of 467, the tests of this part, of `mahoqc-cc-gradient`, `mahoqc-mp2-gradient`, both paths with and without MP2, of `io`, samples and the harness. With sanitizers and the default types 358 tests and with all types 235 of the same kinds; three expectations of `io_check_input` were wrong and are corrected, and these tests pass now. The one failure left in every tree is `regression-tools-tests`, since the [self references](../../regressions/M000011/README.md) of the new cases name a tree with changes; in a copy in which they name the commit it passes, and so do all new cases, in Release and with sanitizers, and the eight older cases of both path programs. They are to be made again after the commit.
+**Run,** 2026-12-31, kernel Haswell. Release, all types: 466 of 467, the tests of this part, of `mahoqc-cc-gradient`, `mahoqc-mp2-gradient`, both paths with and without MP2, of `io`, samples and the harness. With sanitizers and the default types 358 tests and with all types 235 of the same kinds; three expectations of `io_check_input` were wrong and are corrected, and these tests pass now. The one failure left in every tree is `regression-tools-tests`, since the [self references](../../regressions/M000011/README.md) of the new cases name a tree with changes; in a copy in which they name the commit it passes, and so do all new cases, in Release and with sanitizers, and the eight older cases of both path programs. They were made again after the commit, with equal numbers, from `64bb648` in `e354672`.
 Longest tests of this part with sanitizers: `cc-frequencies-executable-types-mpfr-rohf` 25 s, `-observed` 22 s. `cc-path-checks-line-water` takes 29 s with four jobs and runs in optimized builds only. The seven sources concerned pass the syntax check of Clang 21 without the wide types.
 
-*Open after this step:* the published values of F2 and HO2, now [compared](#part-f-published); the regression case of F2; no comparison of a geometry or a frequency with another program. The N2 example shows that a user must look at the state.
+*Open after this step:* the published values of F2 and HO2, now [compared](#part-f-published); the regression case of F2, since [decided](#part-f-f2-case); no comparison of a geometry or a frequency with another program. The N2 example shows that a user must look at the state.
 
 <a id="part-f-published"></a>
 ### Results of part F, step 2: published values
@@ -712,7 +712,10 @@ A second agent of the same model read the [manual](../manual/README.md) and ran 
 *Found by the judge:* the weekly job `long-mpfr` required `cc-path-checks-hessian-nh2` to be registered, but its selection left the test out, so that it would not have run; corrected. The gate of the torque warning was still called "under owner review" in the manual, though the owner accepted it with M5.
 *Decided by the owner on 2027-01-01,* as recommended by judge and reviewer: both misses of HO2 accepted as exceptions, F2 as a [long check](#part-f-f2-case), no automatic warning for a doubtful state in M11.
 
-*Run after the changes,* kernel Haswell, Release with all types: the 167 tests of both path programs with MP2 and with coupled cluster, of their regression cases and of the repository tools. 162 pass. The other five, `regression-files`, `regression-tools-tests` and three new cases, fail because the [self references](../../regressions/M000011/README.md) name a tree with changes; in a copy in which they name the commit all five pass. `-harness` and `-special` of both programs also pass with sanitizers. No compiled code changed. The whole suites follow at the closure.
+*Run after the changes,* kernel Haswell, Release with all types: the 167 tests of both path programs with MP2 and with coupled cluster, of their regression cases and of the repository tools. 162 pass. The other five, `regression-files`, `regression-tools-tests` and three new cases, fail because the [self references](../../regressions/M000011/README.md) name a tree with changes; in a copy in which they name the commit all five pass. `-harness` and `-special` of both programs also pass with sanitizers. No compiled code changed. The whole suites ran at the [closure](#closure-run).
+
+<a id="manual-limits"></a>
+*Limits of the reading of the manual.* The reader ran the examples of all 20 pages and all 48 samples, compared what M11 changed with the code, and searched the full text. It did **not** read every older paragraph line by line, force every error, or run the commands that configure, build, install or run whole suites; some of these ran at the [closure](#closure-installation). Seven pages were corrected by the judge and not read again by another agent: installation, input document, `mahoqc-scf-gradient`, `mahoqc-mp2-gradient`, `mahoqc-cc-gradient`, `mahoqc-optimize`, `mahoqc-frequencies`. "Verified at M11" on a page holds within these limits.
 
 <a id="source-fidelity"></a>
 ### Second reading of the sources
@@ -740,17 +743,104 @@ On 2026-12-31 an AI reader (Pi, GPT 6.3 Astra) compared the documents of M11 at 
 
 *Limits.* The [publisher's note](../references/bibliography.md#hald-2003) on Hald et al. is **not at hand**, so that everything said about that paper is provisional. The reader did not evaluate every long formula again. No registry and no errata were searched.
 
+<a id="closure-run"></a>
+## Closure run, 2027-01-01
+
+The whole suites and the long tests were run by Claude Code on `e354672` with a clean tree; a script made the numbers from their logs. This record was written by an AI agent (Pi, Claude Opus 5.6). After `e354672` only documents changed.
+
+**Whole suites.** All default tests with the regressions of M0 to M11, once in each configuration, in the Ubuntu 26.04 environment of the CI: GCC 15.2, OpenBLAS with 64-bit integers, kernel Haswell, one BLAS thread, on a shared host with 64 cores, the three configurations side by side with 12 jobs in all.
+
+| Configuration, all GCC | Types | Passed / total | Regressions | Of these M11 | Elapsed (s) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Debug, `-O1`, address and undefined-behavior sanitizers | binary32, binary64 | 926/926 | 241 | 10 | 957.42 |
+| The same | All four | 1426/1426 | 347 | 12 | 2097.00 |
+| Release, `-O2`, no sanitizers | All four | 1444/1444 | 347 | 12 | 773.11 |
+
+No test failed, was skipped or was repeated. The regressions are 186 distinct cases, 9 of M11.
+
+Not tested: Clang, by owner decision of 2026-12-29, and other kernels than Haswell.
+
+<a id="closure-long"></a>
+**Long tests, run locally.** The [27 tests without a CI job](mp2-gradients.md#closure-long), which run at every closure by owner decision, and two new ones of the weekly job `long-mpfr`: the bond lengths of F2 and the Hessian of NH2.
+
+51 of 51 passed in 2528 s, the longest, `scf-symmetry-benzene-512`, in 1300 s. They are the 27, these two and the 22 of default types, which the weekly job `long` also runs. `cc-published-values-f2`, the bond lengths of F2, took 35 s. `cc-path-checks-hessian-nh2`, the Hessian of NH2, took 270 s.
+
+The 18 [energy differences with 512 bits](#part-d-slopes) ran in part D and run again in the CI below.
+
+<a id="closure-installation"></a>
+*[Installation page](../manual/installation.md).* Run by Claude Code in a new clone of `e354672`, in the same environment but with the kernel that the host selects. The printed commands for the Release build with four types (`-j4`) and `cmake --install` passed without a warning. The 13 installed programs give `20270101-m011-dev (e354672)`. Installed `mahoqc-frequencies` on the sample [`cc-freq-water`](../../samples/M000011/cc-freq-water/README.md), both data variables unset: 1669.75, 3603.15 and 3766.39 cm⁻¹, no imaginary mode. The regression command with `--milestone M11 --enabled-types binary64`: 184 of 184 runs passed. *Not run:* the developer preset, the build of the page with long tests, `ctest` in the clone, `build-mplapack.sh`.
+
+<a id="closure-ci"></a>
+**CI with all long jobs: open.** `CLOSURE-CI`: run, commit and result of each job follow here. The long jobs are `long` and `long-mpfr`.
+
+<a id="closure-timing"></a>
+**Times above the target** of [about 30 s](README.md#test-run-time). The exception of M10 held for its closure run only. **The exception for this run is open for the owner.** Three configurations side by side lengthen the time of a test; in M10 three tests took [1.6 to 1.8 times](mp2-gradients.md#closure-timing) as long as alone.
+
+39 tests are above 30 s in at least one configuration: 7 with sanitizers, two types, 37 with sanitizers, all types, 1 in Release, all types. New tests of M11: 2; older tests that are not in the [table of M10](mp2-gradients.md#closure-timing): 5; in that table: 32. CTest wall seconds, bold above 30 s, a dash for a test not registered there.
+
+| Test | In M10 | Sanitizers, two types | Sanitizers, all types | Release, all types |
+| --- | --- | ---: | ---: | ---: |
+| `cc-frequencies-executable-observed` | **new test** | **32.22** | 23.67 | 2.41 |
+| `cc-path-checks-line-water` | **new test** | – | – | **30.37** |
+| `mp2-gradient-molecules-rhf-256` | **no** | – | **42.56** | 1.18 |
+| `mp2-frequencies-executable-replay-mpfr-rohf` | **no** | – | **34.11** | 1.24 |
+| `symbolic-mp2-densities` | **no** | 6.75 | **31.22** | 8.88 |
+| `mp2-optimize-executable-harness-rohf` | **no** | 10.22 | **31.10** | 8.99 |
+| `mp2-path-symmetry-rohf-256` | **no** | – | **30.80** | 1.02 |
+| `scf-symmetry-molecules-512` | yes | – | **229.23** | 21.83 |
+| `scf-symmetry-split-53` | yes | **194.33** | **196.95** | 17.84 |
+| `scf-symmetry-split-24` | yes | **182.20** | **178.85** | 19.13 |
+| `regression:scf-rhf-water-ccpvdz:mpfr-256` | yes | – | **157.04** | 18.38 |
+| `scf-symmetry-molecules-256` | yes | – | **136.59** | 16.01 |
+| `rdm-ci-calibration` | yes | 20.73 | **126.24** | 20.69 |
+| `rdm-ci-states-mpfr` | yes | – | **124.92** | 15.89 |
+| `rdm-ci-density-mpfr` | yes | – | **113.92** | 15.26 |
+| `scf_gradient-typed-mpfr-512` | yes | – | **108.36** | 11.87 |
+| `regression:sym-rhf-ethylene:mpfr-256` | yes | – | **102.34** | 9.30 |
+| `regression:sym-detect-icosahedron:mpfr-256` | yes | – | **100.87** | 11.32 |
+| `scf_gradient-executable-references-mpfr-256` | yes | – | **94.57** | 8.97 |
+| `scf_gradient-executable-invariance-mpfr-256` | yes | – | **90.09** | 8.51 |
+| `scf_gradient-typed-mpfr-256` | yes | – | **90.07** | 7.88 |
+| `scf-symmetry-benzene-53` | yes | **76.74** | **89.07** | 9.83 |
+| `scf-symmetry-restart-512` | yes | – | **82.06** | 9.91 |
+| `scf-symmetry-benzene-24` | yes | **69.53** | **79.92** | 8.97 |
+| `rdm-ci-density` | yes | **37.97** | **79.88** | 6.61 |
+| `symmetry-focused-512` | yes | – | **65.15** | 7.53 |
+| `rdm-ci-states-oracle` | yes | 28.47 | **64.59** | 28.33 |
+| `optimize-executable-water-binary128-113` | yes | – | **62.16** | 18.15 |
+| `scf_gradient-executable-contract-mpfr-256` | yes | – | **60.80** | 5.81 |
+| `symmetry-focused-256` | yes | – | **60.14** | 6.71 |
+| `rdm-ci-states-memory` | yes | 14.99 | **59.08** | 12.05 |
+| `rdm-ci-states` | yes | 28.38 | **58.33** | 6.96 |
+| `scf-symmetry-restart-256` | yes | – | **55.54** | 5.08 |
+| `rdm-ci-density-memory` | yes | 16.40 | **43.35** | 14.37 |
+| `rdm-ci-calibration-high` | yes | 28.01 | **42.80** | 7.12 |
+| `scf_gradient-executable-references-631g-binary128-113` | yes | – | **34.18** | 10.78 |
+| `regression:ci-fci-water-off:binary64` | yes | **31.25** | **33.96** | 1.28 |
+| `optimize-executable-ammonia-binary64-53` | yes | 23.93 | **33.20** | 2.11 |
+| `optimize-executable-contract-mpfr-256` | yes | – | **31.69** | 2.25 |
+
 <a id="exit-criteria"></a>
 ## Exit criteria
 
-Those of the [roadmap](../../ROADMAP.md#exit-criteria), and for M11:
+Criteria 1 to 8 are those of the [roadmap](../../ROADMAP.md#exit-criteria), a to f those that the plan of M11 added before any code. The table is no acceptance; M11 is **in progress**.
 
-1. Every limit of parts B to F met, or an owner decision for that one number.
-2. Energy differences with 512 bits passed for the six systems and both models; both planted faults found.
-3. $\tau_\lambda$, $c_t$ and $c_\lambda$ decided by the owner on measured numbers.
-4. F2 and HO2 compared, whatever the result. **Done** on 2026-12-31 ([results](#part-f-published)): 17 of 19 numbers within their limits. The owner accepted both misses for these two numbers on 2027-01-01, as point 1 demands.
-5. Outputs of `mahoqc-cc` and of all programs with MP2 unchanged over their inputs.
-6. The manual says what [no run can show](#open).
+| Criterion | Evidence | Limited or open |
+| --- | --- | --- |
+| 1. References, metadata | 13 papers and the textbook in the [bibliography](../references/bibliography.md#m11-references); [second reading](#source-fidelity) on page images | **No human has read the sources or the printed numbers.** The publisher's note on Hald et al. is not at hand. *Triples for ROHF:* the one source of the gradient is [Watts et al. (1993)](../references/bibliography.md#watts-1993); it was compared [by algebra](../notes/cc/m11-cc-gradients-notes.md#triples-comparison), not evaluated as printed, with (66) not tested. For the frozen core of ROHF and the spin blocks no explicit formulas were [found](../notes/cc/m11-cc-gradients-notes.md#sources); these are our own derivation |
+| 2. Derivation, formulation, IDs | [Conventions](../formulation/cc/cc-gradient-conventions.md), [multipliers](../formulation/cc/ccsd-multipliers.md), [triples](../formulation/cc/triples-gradient.md), [response](../formulation/gradients/orbital-response.md#occupied-virtual-block), [gradient and matrices](../formulation/gradients/coupled-cluster-gradients.md), each with a derivation; [exact programs](#symbolic); the check of the equation IDs passes | The exact programs hold for the sizes run |
+| 3. Design | [Coupled-cluster gradients](../design/cc-gradients.md) | – |
+| 4. Implementation, every scalar type | Comparison with the [verifier](#oracle) in the results of parts [B](#part-b-results), [C](#part-c-results) and [E](#part-e-results); builds with all four types, [above](#closure-run) | **One compiler, GCC, and one kernel, Haswell** |
+| 5. Verification recorded | [Energy differences](#part-d-slopes) with 512 bits for three references; density matrices as [derivatives of the energy](#part-e-derivatives); a row of a [Hessian](#part-f-hessian); [published values](#part-f-published) of HO2 and F2 | **Two published numbers missed**, accepted for these two alone. **No forces, density matrices or frequencies were compared with another program**; HO2 tests the forces of ROHF only indirectly. **An optimization can [end on an excited determinant](#part-f-wrong-state)** without an error or a warning of its own. Reviews were made by AI agents; the code, the verifier and the corrections are by one model in separate sessions |
+| 6. Regressions of M0 to M11 | [Whole suites](#closure-run) in three configurations | [CI with all long jobs](#closure-ci) open. The references of M11 are those of MahoQC itself and only detect changes |
+| 7. Provenance | [Derivation map](../provenance/derivation-map.md#m11-documents-provenance) | No human has reviewed it |
+| 8. Manual | [`mahoqc-cc-gradient`](../manual/mahoqc-cc-gradient.md), sections in [`mahoqc-optimize`](../manual/mahoqc-optimize.md#optimization-with-cc) and [`mahoqc-frequencies`](../manual/mahoqc-frequencies.md#frequencies-with-cc); every page records "Verified at M11"; its check passes | Old pages were **not read line by line again**, seven corrected ones not read again ([limits](#manual-limits)) |
+| a. Every limit of parts B to F met, or an owner decision for that one number | [B](#part-b-results), [C](#part-c-results), [D](#part-d-results), [E](#part-e-results), [F](#part-f-results): all met | The two misses of HO2, [decided](#review-f) on 2027-01-01. Two tolerances of regression cases were [set after the first run](#part-f-wrong-state) |
+| b. Energy differences with 512 bits for six systems and both models, both planted faults found | [18 of 18](#part-d-slopes); [fault 1](#part-c-results), [fault 2](#part-d-slopes) | Two small molecules in a minimal basis |
+| c. $\tau_\lambda$, $c_t$, $c_\lambda$ decided by the owner on measured numbers | [$\tau_\lambda$](#part-b-measured), [constants](#part-d-noise), both 2026-12-30 | Largest values of a sample, no bounds |
+| d. F2 and HO2 compared, whatever the result | [17 of 19](#part-f-published) within their limits | The misses have no known cause |
+| e. Outputs of `mahoqc-cc` and of the programs with MP2 unchanged over their inputs | `mahoqc-cc` in [34 runs](#part-bc-results); eleven programs in 358, 358 and 366 runs, in parts [D](#part-d-unchanged), [E](#part-e-results) and [F](#part-f-results) | Regression and sample inputs |
+| f. The manual says what [no run can show](#open) | [Another solution](../manual/mahoqc-cc-gradient.md#another-solution), [a wrong state](../manual/mahoqc-optimize.md#cc-another-solution) | – |
 
 <a id="open"></a>
 ## What this plan does not show
@@ -760,6 +850,23 @@ Those of the [roadmap](../../ROADMAP.md#exit-criteria), and for M11:
 - ROHF forces against another program; HO2 is one molecule in print.
 - Density matrices of order two against anything but the verifier and derivatives of our own energies.
 - Molecules of more than about 60 functions, and times or memory there beyond counts and plans.
+
+<a id="owner-acceptance"></a>
+## What the owner accepts
+
+**Accepted already.** Each decision holds for its point only.
+
+| Date | Decision |
+| --- | --- |
+| 2026-12-30 | [Scope of M11](../notes/cc/m11-cc-gradients-notes.md#scope); [part A](#owner-acceptance-a); parts [B](#part-b-results) and [C](#part-c-results) with the [default of $\tau_\lambda$](#part-b-measured); [part D](#part-d-results) with $c_t=c_\lambda=1$ [per bohr](#part-d-noise) and the factor 1 of the [two passes](#part-d-calibration); the default thresholds and numbers of evaluations of CCSD [stay](#part-d-chain) |
+| 2026-12-31 | [Part E](#part-e-results); no request [loosens](../design/cc-gradients.md#program) the four thresholds of `mahoqc-cc-gradient`; the stretched N2 of part D is [not measured again](#n2-determinant) |
+| 2027-01-01 | The [two misses](#part-f-published) of HO2, for these two numbers; F2 as a [long check](#part-f-f2-case) and no regression case; [no automatic warning](#part-f-wrong-state) for a doubtful state in M11 |
+
+**Open:**
+
+1. **Part F:** [optimization and frequencies](#part-f-results) with CCSD and CCSD(T), nine regression cases, two samples, the [second reading of the sources](#source-fidelity) and the [reading of the manual](#manual-limits). Most important limit: no geometry or frequency was compared with another program, and a run can follow a wrong state without an error.
+2. **Test times:** the exception for the [tests above 30 s](#closure-timing) in this run.
+3. **M11 as a whole,** after the [CI with all long jobs](#closure-ci), with the limits in the [table](#exit-criteria).
 
 <a id="owner-acceptance-a"></a>
 ## What the owner accepted in part A

@@ -1,6 +1,6 @@
 # `mahoqc-optimize`
 
-Verified at M10
+Verified at M11
 
 `mahoqc-optimize` finds a stationary point of the Hartree–Fock energy with
 respect to the nuclear positions, or with `method.correlation` of a

@@ -1,11 +1,11 @@
 # MahoQC user manual
 
-Verified at M10
+Verified at M11
 
 See the
 [worked examples](getting-started.md), the [CI](../../samples/M000007/README.md),
 [density matrix](../../samples/M000008/README.md), [coupled-cluster](../../samples/M000009/README.md), [MP2 gradient](../../samples/M000010/README.md) and [coupled-cluster gradient](../../samples/M000011/README.md) samples, and the verification records of
-[M7](../verification/ci.md#regression-cases), [M8](../verification/rdm.md#record-part-f), [M9](../verification/cc.md#record-part-g) and [M10](../verification/mp2-gradients.md#part-f).
+[M7](../verification/ci.md#regression-cases), [M8](../verification/rdm.md#record-part-f), [M9](../verification/cc.md#record-part-g), [M10](../verification/mp2-gradients.md#part-f) and [M11](../verification/cc-gradients.md#part-f).
 
 This manual is for people who run the MahoQC executables. It describes what
 each executable does, every input key, every output member, the side-car
@@ -23,7 +23,7 @@ through M6 part E, plus [CI](mahoqc-ci.md) and [FCIDUMP export](mahoqc-fcidump.m
 through M7 part G and [CI density matrices](mahoqc-ci.md#reduced-density-matrices)
 of M8 part F, and [coupled cluster](mahoqc-cc.md) through M9 part G and the later change of the [default of `cc_residual`](mahoqc-cc.md#input), and the correction and the limits for
 [nearly dependent bases](mahoqc-scf.md#nearly-dependent-bases) of the [step between M9 and M10](../../ROADMAP.md#metric-step), at whose end the whole manual was read and its examples were
-run again ([record](../verification/scf.md#metric-closure)). Added in M10: [ROHF in `mahoqc-mp2`](mahoqc-mp2.md#rohf-second-order-energy) and [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md), and MP2 in [`mahoqc-optimize`](mahoqc-optimize.md#optimization-with-mp2) and [`mahoqc-frequencies`](mahoqc-frequencies.md#frequencies-with-mp2). Added in M11: [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md) (part E, accepted by the owner on 2026-12-31), and CCSD and CCSD(T) in [`mahoqc-optimize`](mahoqc-optimize.md#optimization-with-cc) and [`mahoqc-frequencies`](mahoqc-frequencies.md#frequencies-with-cc) (part F, reviewed and judged, acceptance by the owner open). Milestone status is tracked in
+run again ([record](../verification/scf.md#metric-closure)). Added in M10: [ROHF in `mahoqc-mp2`](mahoqc-mp2.md#rohf-second-order-energy) and [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md), and MP2 in [`mahoqc-optimize`](mahoqc-optimize.md#optimization-with-mp2) and [`mahoqc-frequencies`](mahoqc-frequencies.md#frequencies-with-mp2). Added in M11: [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md) (part E, accepted by the owner on 2026-12-31), and CCSD and CCSD(T) in [`mahoqc-optimize`](mahoqc-optimize.md#optimization-with-cc) and [`mahoqc-frequencies`](mahoqc-frequencies.md#frequencies-with-cc) (part F, reviewed and judged, acceptance by the owner open). At M11 an AI agent read the manual and ran its examples and all samples again. Older paragraphs were not all read line by line, and seven pages were corrected afterwards and not read again; "Verified at M11" holds within these [limits](../verification/cc-gradients.md#review-f). Milestone status is tracked in
 [`ROADMAP.md`](../../ROADMAP.md), not inferred from manual coverage.
 
 <a id="how-to-read-it"></a>

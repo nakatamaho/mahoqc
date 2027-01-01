@@ -1,6 +1,6 @@
 # Getting started: RHF water from start to end
 
-Verified at M10
+Verified at M11
 
 This page runs a restricted Hartree–Fock calculation on water in the STO-3G
 basis, reads the result, enables point-group symmetry, and restarts from the

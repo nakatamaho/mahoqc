@@ -1,6 +1,6 @@
 # Outputs
 
-Verified at M10
+Verified at M11
 
 With working standard output every executable writes one JSON document, the `mahoqc-output` document,
 version 3, to standard output, and large arrays to side-car files. The one line of
