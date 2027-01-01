@@ -39,7 +39,7 @@ and the Hartree–Fock adapter
 [`optimization_provider.hpp`](../../modules/scf_gradient/include/mahoqc/scf_gradient/optimization_provider.hpp).
 
 **Status of MP2.** `method.correlation` was written in M10 part E by an AI agent (2026-12-29). The gradients that it uses are [accepted](mahoqc-mp2-gradient.md); the owner accepted the optimization itself on 2026-12-30. Final geometries of small molecules have been compared with [energies of 512 bits](../verification/mp2-gradients.md#part-e-step-3), and the gradients there with another program.
-**Status of CCSD and CCSD(T).** Added in M11 part F by an AI agent (2026-12-31); reviewed and judged by AI agents, acceptance by the owner open. The gradients that it uses were tested against [differences of energies](../verification/cc-gradients.md#part-d-slopes); optimized geometries of HO2 (UHF and ROHF) and F2 (RHF) agree with [published ones](../verification/cc-gradients.md#part-f-published) within about one unit of the last printed digit, one of 14 numbers slightly above that limit. There is no comparison with another program.
+**Status of CCSD and CCSD(T).** Added in M11 part F by an AI agent (2026-12-31); reviewed and judged by AI agents; the owner accepted it on 2027-01-01. The gradients that it uses were tested against [differences of energies](../verification/cc-gradients.md#part-d-slopes); optimized geometries of HO2 (UHF and ROHF) and F2 (RHF) agree with [published ones](../verification/cc-gradients.md#part-f-published) within about one unit of the last printed digit, one of 14 numbers slightly above that limit. There is no comparison with another program.
 
 <a id="usage"></a>
 ## Usage
