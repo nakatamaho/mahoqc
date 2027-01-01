@@ -16,7 +16,7 @@ One directory per input: `mahoqc-cc-gradient` (`cc-grad-*`), `mahoqc-optimize` (
 
 The planned optimization of F2 in cc-pVDZ is not here: it takes 41 s in Release and 476 s with sanitizers ([record](../../docs/verification/cc-gradients.md#part-f-f2-case)); by owner decision of 2027-01-01 it is the long check `cc-published-values-f2` instead. Its distances and those of HO2 are compared with [published values](../../docs/verification/cc-gradients.md#part-f-published) by [`cc-published-values.py`](../../tools/reference/cc-published-values.py), outside the suite.
 
-*References.* Self references are change detectors and no evidence. No case has an external reference: the energies of these models have theirs in [M9](../M000009/README.md), and gradients of another program do not exist here ([open points](../../docs/verification/cc-gradients.md#open)).
+*References.* Self references from clean `64bb648`, CODATA2022, kernel Haswell, are change detectors and no evidence. No case has an external reference: the energies of these models have theirs in [M9](../M000009/README.md), and gradients of another program do not exist here ([open points](../../docs/verification/cc-gradients.md#open)).
 
 *Harness.* Besides the tolerances every output is checked [by itself and against the archive](../../docs/design/regression-harness.md#cc-gradient-checks): sums, signs, thresholds in effect, rows, plans, warnings, and the norm of each spin block of the packed files, whose orbitals have free phases. Iteration counts and residuals can change with rounding and are only checked for consistency.
 
