@@ -1,0 +1,15 @@
+{
+  "functions": "cartesian",
+  "shells": [
+    {"atom": 0, "angular_momentum": 0, "exponents": ["7816.5400", "1175.8200", "273.1880", "81.1696", "27.1836", "3.4136"], "coefficients": ["0.002031", "0.015436", "0.073771", "0.247606", "0.611832", "0.241205"]},
+    {"atom": 0, "angular_momentum": 0, "exponents": ["9.5322"], "coefficients": ["1"]},
+    {"atom": 0, "angular_momentum": 0, "exponents": ["0.9398"], "coefficients": ["1"]},
+    {"atom": 0, "angular_momentum": 0, "exponents": ["0.2846"], "coefficients": ["1"]},
+    {"atom": 0, "angular_momentum": 1, "exponents": ["35.1832", "7.9040", "2.3051", "0.7171"], "coefficients": ["0.019580", "0.124189", "0.394727", "0.627375"]},
+    {"atom": 0, "angular_momentum": 1, "exponents": ["0.2137"], "coefficients": ["1"]},
+    {"atom": 0, "angular_momentum": 2, "exponents": ["1.211"], "coefficients": ["1"]},
+    {"atom": 1, "angular_momentum": 0, "exponents": ["13.3615", "2.0133", "0.4538"], "coefficients": ["0.032828", "0.231208", "0.817238"]},
+    {"atom": 1, "angular_momentum": 0, "exponents": ["0.1233"], "coefficients": ["1"]},
+    {"atom": 1, "angular_momentum": 1, "exponents": ["0.7"], "coefficients": ["1"]}
+  ]
+}

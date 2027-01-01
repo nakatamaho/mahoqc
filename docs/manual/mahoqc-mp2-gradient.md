@@ -1,6 +1,6 @@
 # `mahoqc-mp2-gradient`
 
-Verified at M10
+Verified at M11
 
 Run an RHF, UHF or ROHF calculation, add the second-order energy of [`mahoqc-mp2`](mahoqc-mp2.md), and give the analytic nuclear gradient of the sum and its one- and two-particle density matrices, all at one geometry.
 
@@ -187,12 +187,15 @@ For `binary128` a reader of that encoding is needed, for `mpfr` the files are te
 
 | Warning | When |
 | --- | --- |
-| Those of the [SCF](mahoqc-scf.md#warnings-errors-and-exit-status), for ROHF the two of [`mahoqc-mp2`](mahoqc-mp2.md#warnings-errors-and-exit-status), those of the [gradient](mahoqc-scf-gradient.md#warnings-errors-and-exit-status) for the total | As there |
+| Those of the [SCF](mahoqc-scf.md#warnings-errors-and-exit-status), for ROHF the two of [`mahoqc-mp2`](mahoqc-mp2.md#warnings-errors-and-exit-status), those of the [gradient](mahoqc-scf-gradient.md#warnings-errors-and-exit-status) for the total | As there, with [these gates](#force-and-torque-gates) |
 | `stability of the RHF solution was not tested`, `UHF`, `ROHF` likewise | Always |
 | `Negative curvature was observed in the response equation: the Hartree-Fock solution appears not to be a minimum.` | Observed by the solver |
 | `The response appears nearly singular. Relaxed density matrices and natural occupations may be nonunique or inaccurate. A small residual does not establish the accuracy of the forces.` | Observed by the solver |
 
 Occupations outside the range of a state give no warning.
+
+<a id="force-and-torque-gates"></a>
+**Gates of the net force and torque,** with MP2 and with [coupled cluster](mahoqc-cc-gradient.md). $\tau_{\mathrm{sym}}$ in both is the part for rounding alone, the first term of the [gate of the covariance](#covariance-gate), and not the number in `thresholds.gradient_symmetry`. In the gate of the torque $r$ is the sum of the residuals of the last SCF iteration and of the response, with coupled cluster also of the amplitudes (`amplitude_residual`) and of the last evaluation of the multipliers, zero without an excitation.
 
 Exit 0 on success, 1 on [error](outputs.md#error-documents), without results. An error leaves no new file, unless it comes [after the first file has its final name](#files), be it a density file, a copy of the guess or a file of the SCF. Errors come in this order; those of the SCF, of `mahoqc-mp2` and of `mahoqc-scf-gradient` keep their texts.
 

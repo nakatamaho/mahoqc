@@ -653,7 +653,7 @@ The checks are tested with the stored reference of a case of `mahoqc-cc`, whose 
 The [tests of the program](../verification/mp2-gradients.md#part-d-step-2) test the checks on its own outputs and with single changed members; the [cases](../../regressions/M000010/README.md#gradients) use them since M10, part F.
 
 <a id="mp2-gradient-files"></a>
-**Files of MP2 gradients** (M10, part F). A stored output may have files with the [packed layout](side-car-format.md#rdm-spin-blocks) below `results.mp2_gradient.density.side_cars`, as below `results.ci.density`. `check_files` of [`mp2_gradient_checks.py`](../../tools/mahoqc_regression/mp2_gradient_checks.py) reads each packed file of a run and of the archive:
+**Files of MP2 gradients** (M10, part F). A stored output may have files with the [packed layout](side-car-format.md#rdm-spin-blocks) below `results.mp2_gradient.density.side_cars` and since M11 `results.cc_gradient.density.side_cars`, as below `results.ci.density`. `check_files` of [`mp2_gradient_checks.py`](../../tools/mahoqc_regression/mp2_gradient_checks.py) reads each packed file of a run and of the archive:
 
 - type, shape, packing, size and checksum by its description;
 - traces: of order one each spin block against the sum of its natural occupations, for RHF half of the sum over the spins; of order two twice the sum over the three blocks against `whole_trace`. Width $64n^{k}e$ times the trace, for $n$ orbitals and order $k$;
@@ -675,6 +675,26 @@ Matrices over functions (`relaxed_ao`, `energy_weighted_ao`) do not depend on th
 - the two warnings on observations exactly if a flag or a count says so, and never the texts for one determinant.
 
 *Not seen by it:* the size of numbers without a limit, such as `scf_total` of a row that is not the final one, the largest multiplier, `max_condition_residual` or, for RHF and UHF, a gap and `canonical_defect`. The [tests of the programs](../verification/mp2-gradients.md#part-e-step-2) compare these with a second calculation. They also change every member of an output of each method, one at a time, and state which changes the harness accepts. The [cases](../../regressions/M000010/README.md#gradients) use these checks since M10, part F.
+
+<a id="cc-gradient-checks"></a>
+**CC gradient checks** (M11, part F). The echo of `mahoqc-cc-gradient` is that of `mahoqc-cc` with `cc_gradient`, completed like `mp2_gradient`. The four `cc_` thresholds enter it. Their values in effect are the smaller ones of request and default: $8e^{3/4}$, for `cc_residual` and `cc_multipliers` at least $32\,e\,n$ with the retained orbitals $n$ of the output, and $16e^{4/5}$ for `cc_energy_change`, within $2p\,e$. The CC checks run on `results.cc`, for a case against the archive too, and [`cc_gradient_checks.py`](../../tools/mahoqc_regression/cc_gradient_checks.py) checks within one output, for the parts that have the form of MP2 by the functions of the MP2 gradient checks:
+
+- `corrected_energy` as the energy of the model plus both corrections; that of the amplitudes not above the product of the norms of multipliers and residual;
+- the multipliers: rows numbered from one, the threshold met in the last row and in no earlier one, possible numbers of DIIS pairs, forbidden parts below their limit, which follows from the norms;
+- the triples: null for CCSD, the two energies within their limit, the smallest denominator above three gates, null exactly if no triple exists;
+- response, gradient with its ten terms and gate, records of the density checks without `species` and `theta_trace`, occupations, files, memory by phases;
+- the targets of order two, and the whole trace: $N(N-1)$ for CCSD; with the triples the harness knows of $D^{(\mathrm T)}$ only that it is less than $N$ particles;
+- the warnings on stability, observations and the solution, each as often as it must appear.
+
+Of a run against the archive also the norms of the multipliers, within 16 default thresholds, and the [packed files](#mp2-gradient-files), within 64 times the largest of the three residual thresholds. *Not seen:* the size of numbers without a limit, listed in the [test](../../apps/cc_gradient/tests/test_cc_gradient.py) that changes every member of `cc_gradient`.
+
+<a id="cc-path-checks"></a>
+**CC path checks** (M11, part F). With `method.correlation` `"ccsd"` or `"ccsd(t)"` `mahoqc-optimize` and `mahoqc-frequencies` get the echo of `cc` without `model`, `cc_gradient` with `max_iterations` alone, and the thresholds of `mahoqc-cc-gradient` with `gradient_noise` and `energy_resolution`. [`cc_path_checks.py`](../../tools/mahoqc_regression/cc_path_checks.py) brings the final point or the reference into the form of `mahoqc-cc-gradient` and applies its checks, then those of the [MP2 paths](#mp2-path-checks) with these differences:
+
+- `gradient_noise` has `cc_residual` and `cc_multipliers` besides; the bound of `energy_resolution` has four times the product of the norms of multipliers and residual for the terms of $\langle\lambda,\Omega\rangle$;
+- in each row both numbers of evaluations and both residuals against their limits; both numbers are zero, and the residual of the multipliers null, exactly if the active spaces have no excitation; `ccsd_total` equal to `total` for `"ccsd"`; the last accepted row has the numbers and norms of the final point;
+- for displaced points the sums of evaluations, at least one of each kind for every point, and both largest residuals, all zero without an excitation; norms and their changes are not negative, and nothing is known of their size;
+- the text on the solution for a path exactly once, and never that of `mahoqc-cc-gradient`.
 
 Direct `compare-output` has no case input to expand. When `results.final_geometry`
 is selected for a self comparison, the comparator requires nonempty atom
@@ -942,6 +962,7 @@ and `cc_energy_change` in addition, both of which must be positive. `GAUSSLET_CA
 has one more file, `reference-input.json`, the input of `mahoqc-gausslet-scf` that makes its reference, with an inline geometry; the test
 `sample:<sample>:reference` reads it with `--gausslet`. `GAUSSLET_CC_CAPABLE` selects `--gausslet-cc`: the `gausslet_cc` object and no threshold (G6). Such a sample has this file and `space-input.json`, the input of `mahoqc-gausslet-mp2` for its active space, read by `sample:<sample>:space` with `--gausslet-mp2`. In every other sample these files are a problem.
 Since M11, part E, `CC_GRADIENT_CAPABLE` selects `--cc-gradient` (`cc`, `cc_gradient` and the four `cc_` thresholds of `mahoqc-cc-gradient`; `method.correlation` is refused).
+Since part F `CC_OPTIMIZE_CAPABLE` selects `--cc-optimize` and `CC_FREQUENCIES_CAPABLE` `--cc-frequencies`, with `optimization` or `frequencies` besides; `method.correlation` must be `"ccsd"` or `"ccsd(t)"`.
 Since M10, part F, `MP2_GRADIENT_CAPABLE` selects `--mp2-gradient` (`mp2`, `mp2_gradient`; `method.correlation` is refused),
 `MP2_OPTIMIZE_CAPABLE` `--mp2-optimize` and `MP2_FREQUENCIES_CAPABLE` `--mp2-frequencies`: the same sections
 with `optimization` or `frequencies`, and `method.correlation` must be `"mp2"`. Each admits exactly the thresholds of its program, all positive.

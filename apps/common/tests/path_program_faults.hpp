@@ -9,12 +9,16 @@
 //       (the last frozen and the first active orbital of the spin exchanged in what the evaluation
 //       returns, so that the next one from it finds an exchange), raised (the energy, by one
 //       hartree), overlap (that of the occupied spaces, 1/2);
-//   MAHOQC_TEST_BYTES=<n>   the limit of the memory in place of mp2.memory_mib;
+//   MAHOQC_TEST_BYTES=<n>   the limit of the memory in place of mp2.memory_mib or cc.memory_mib;
 //   MAHOQC_TEST_NOISE=<x>   the scale of the noise of the gradient, hartree/bohr;
-//   MAHOQC_TEST_LOG=<file>  a line of JSON for each evaluation: the numbers of a second call of
-//       mp2_gradient_run for the point, and the mixing and the scale S by other formulas;
+//   MAHOQC_TEST_NOISE_FACTOR=<x>  the same with coupled cluster, times this number;
+//   MAHOQC_TEST_LOG=<file>  a line of JSON for each evaluation: the numbers of a second call of the
+//       common run for the point, and the mixing and the scale S by other formulas;
 //   MAHOQC_TEST_QUOTIENTS=<file>  the largest quotient of a check and its limit, appended.
+// With coupled cluster the names of faults are those of cc_path_faults.hpp.
 #include "mp2_path_evaluator.hpp"
+
+#include "cc_path_faults.hpp"
 
 #include "mahoqc/scf_gradient/frequencies_provider.hpp"
 
@@ -69,10 +73,59 @@ R largest_overlap(const linalg::Matrix<R>& a, linalg::ConstMatrixView<R> s,
 
 template <RealScalar R> std::string quoted(const R& x) { return '"' + format_decimal(x) + '"'; }
 
-// One line of the log.
+using Line = std::vector<std::pair<const char*, std::string>>;
+inline std::string truth(bool x) { return x ? "true" : "false"; }
+
+// What a method adds to a line: its controls and energies, and the sum of the magnitudes in S but
+// for those of the determinant and of the correction of the orbitals.
+template <RealScalar R> struct OwnLine {
+    Line controls, energies;
+    R magnitudes;
+};
 template <RealScalar R>
-void write_log(const scf_gradient::MethodPoint<R>& at, const Mp2PathOptions<R>& options,
-               const Mp2GradientRun<R>& own,
+OwnLine<R> own_line(const Mp2PathOptions<R>& options, const Mp2GradientRun<R>& own) {
+    const auto& e = own.energy;
+    return {{{"memory_mib", std::to_string(options.run.memory_mib)},
+             {"steps", std::to_string(options.run.response_iterations)},
+             {"later_without_symmetry", truth(options.later_without_symmetry)}},
+            {},
+            math::abs(e.same_spin) + math::abs(e.opposite_spin) +
+                (e.open_shell ? math::abs(e.open_shell->singles) : R(0))};
+}
+template <RealScalar R>
+OwnLine<R> own_line(const CcGradientOptions<R>& options, const CcGradientRun<R>& own) {
+    const auto norms = [](const auto& x) -> std::string {
+        return "[" + quoted(x.singles_norm) + ", " + quoted(x.doubles_norm) + "]";
+    };
+    const auto& e = own.correlation;
+    R magnitudes = math::abs(e.opposite_spin) + math::abs(e.same_spin) + math::abs(e.singles) +
+                   own.residual.magnitude;
+    if (own.triples)
+        magnitudes += math::abs(own.triples->fock) + math::abs(own.triples->singles) +
+                      math::abs(own.triples->connected);
+    const auto& steps = own.multiplier_history;
+    return {{{"triples", truth(options.model == cc::GradientModel::ccsd_t)},
+             {"memory_bytes", std::to_string(options.amplitudes.memory_limit)},
+             {"steps", std::to_string(options.response_iterations)},
+             {"cc_residual", quoted(options.amplitudes.residual)},
+             {"cc_energy_change", quoted(options.amplitudes.energy_change)},
+             {"cc_multipliers", quoted(options.multiplier_residual)},
+             {"cc_response", quoted(options.response_threshold)},
+             {"peak_bytes", std::to_string(own.plan.largest().bytes)}},
+            {{"ccsd_total", quoted(own.ccsd_total)},
+             {"amplitude_iterations", std::to_string(std::ssize(own.amplitude_history))},
+             {"amplitude_residual", quoted(own.residual.residual)},
+             {"multiplier_iterations", std::to_string(std::ssize(steps))},
+             {"multiplier_residual", steps.empty() ? "null" : quoted(steps.back().residual)},
+             {"amplitude_norms", norms(own.amplitudes)},
+             {"multiplier_norms", norms(own.multipliers)}},
+            magnitudes};
+}
+
+// One line of the log.
+template <RealScalar R, class Model>
+void write_log(const scf_gradient::MethodPoint<R>& at, const typename Model::Options& options,
+               const typename Model::Run& own,
                const std::vector<scf_gradient::OrbitalSets<R>>& sets) {
     const std::string file = from_environment("MAHOQC_TEST_LOG");
     if (file.empty())
@@ -83,16 +136,17 @@ void write_log(const scf_gradient::MethodPoint<R>& at, const Mp2PathOptions<R>& 
     };
     const auto& scf = at.problem.result;
     const auto& response = own.response.response;
+    const OwnLine<R> more = own_line<R>(options, own);
     add("number", std::to_string(at.number));
-    add("memory_mib", std::to_string(options.run.memory_mib));
-    add("steps", std::to_string(options.run.response_iterations));
-    add("later_without_symmetry", options.later_without_symmetry ? "true" : "false");
+    for (const Line& part : {more.controls, more.energies})
+        for (const auto& [name, value] : part)
+            add(name, value);
     add("symmetric", at.adaptation ? "true" : "false");
     add("start", at.start ? std::to_string(*at.start) : "null");
     add("scf_total", quoted(scf.total));
-    add("total", quoted(own.energy.total));
+    add("total", quoted(Model::total(own)));
     add("corrected", quoted(own.corrected_energy));
-    add("energy_correction", quoted(own.response.energy_correction));
+    add("energy_correction", quoted(Model::energy_correction(own)));
     add("condition_residual", quoted(own.response.measured.coupling));
     add("response_iterations", std::to_string(response.iterations));
     add("response_residual", quoted(response.residual));
@@ -105,11 +159,8 @@ void write_log(const scf_gradient::MethodPoint<R>& at, const Mp2PathOptions<R>& 
     const auto& defect = own.gradient.diagnostics.symmetry_defect;
     add("symmetry_defect", at.adaptation && defect ? quoted(*defect) : "null");
     add("correction_magnitude", quoted(own.response.correction_magnitude));
-    const auto& e = own.energy;
-    add("other_magnitudes",
-        quoted(R(math::abs(scf.one_electron) + math::abs(scf.two_electron) + scf.nuclear_repulsion +
-                 math::abs(e.same_spin) + math::abs(e.opposite_spin) +
-                 (e.open_shell ? math::abs(e.open_shell->singles) : R(0)))));
+    add("other_magnitudes", quoted(R(math::abs(scf.one_electron) + math::abs(scf.two_electron) +
+                                     scf.nuclear_repulsion + more.magnitudes)));
     std::string gradient, position, mixing;
     for (Index a = 0; a < own.gradient.total.columns(); ++a)
         for (Index d = 0; d < 3; ++d) {
@@ -145,16 +196,22 @@ template <RealScalar R> R planted_mp2_gradient_noise(const R& orbital_gradient, 
     return x.empty() ? mp2_gradient_noise<R>(orbital_gradient, response) : parse_decimal<R>(x);
 }
 template <RealScalar R>
-scf_gradient::PathMethod<R> planted_mp2_path_method(const Mp2PathOptions<R>& options,
-                                                    std::shared_ptr<Mp2PathStore<R>> store) {
-    return [options, inner = mp2_path_method<R>(options, std::move(store))](
+R planted_cc_gradient_noise(const R& orbital_gradient, const CcGradientOptions<R>& options) {
+    const std::string x = test::from_environment("MAHOQC_TEST_NOISE_FACTOR");
+    const R noise = cc_gradient_noise<R>(orbital_gradient, options);
+    return x.empty() ? noise : R(noise * parse_decimal<R>(x));
+}
+template <RealScalar R, class Model>
+scf_gradient::PathMethod<R> planted_method(const typename Model::Options& options,
+                                           scf_gradient::PathMethod<R> inner) {
+    return [options, inner = std::move(inner)](
                const scf_gradient::MethodPoint<R>& at) -> scf_gradient::MethodEvaluation<R> {
         using test::plants;
         plants.evaluation = at.number;
         auto out = inner(at);
-        const Mp2GradientPoint<R> point{at.problem, at.options, at.reduction, at.adaptation,
-                                        at.catalogue};
-        test::write_log<R>(at, options, mp2_gradient_run<R>(point, options.run), out.sets);
+        const CorrelatedPoint<R> point{at.problem, at.options, at.reduction, at.adaptation,
+                                       at.catalogue};
+        test::write_log<R, Model>(at, options, Model::run(point, options, {}), out.sets);
         for (std::size_t s = 0; s < out.sets.size(); ++s)
             if (plants.has(s == 0 ? "swap-alpha" : "swap-beta")) {
                 auto& [frozen, active] = out.sets[s];
@@ -163,6 +220,19 @@ scf_gradient::PathMethod<R> planted_mp2_path_method(const Mp2PathOptions<R>& opt
             }
         return out;
     };
+}
+template <RealScalar R>
+scf_gradient::PathMethod<R> planted_mp2_path_method(const Mp2PathOptions<R>& options,
+                                                    std::shared_ptr<Mp2PathStore<R>> store) {
+    return planted_method<R, Mp2PathModel<R>>(options,
+                                              mp2_path_method<R>(options, std::move(store)));
+}
+template <RealScalar R>
+scf_gradient::PathMethod<R> planted_cc_path_method(CcGradientOptions<R> options,
+                                                   std::shared_ptr<CcPathStore<R>> store) {
+    if (test::plants.limit_bytes > 0)
+        options.amplitudes.memory_limit = test::plants.limit_bytes;
+    return planted_method<R, CcPathModel<R>>(options, cc_path_method<R>(options, std::move(store)));
 }
 } // namespace mahoqc::app
 
@@ -196,6 +266,8 @@ frequencies::Provider<R> planted_make_frequencies_provider(EvaluatorSettings<R> 
 
 #define mp2_gradient_noise planted_mp2_gradient_noise
 #define mp2_path_method planted_mp2_path_method
+#define cc_gradient_noise planted_cc_gradient_noise
+#define cc_path_method planted_cc_path_method
 #define make_optimization_provider planted_make_optimization_provider
 #define make_frequencies_provider planted_make_frequencies_provider
 

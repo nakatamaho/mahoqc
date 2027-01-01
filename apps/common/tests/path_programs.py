@@ -1,4 +1,4 @@
-"""What the parts of test_path_programs.py share: molecules, runs of the programs with their checks, and the point of
+"""What test_path_programs.py and test_cc_path_programs.py share: molecules, runs of the programs with their checks, and the point of
 an output in one form for both of them."""
 from fractions import Fraction
 from pathlib import Path
@@ -62,7 +62,7 @@ def molecule(atoms, method='rhf', multiplicity=1, scalar='binary64', charge=0, b
     if correlation is not None:
         doc['method']['correlation'] = correlation
     if core is not None:
-        doc['mp2'] = {'frozen_core': core}
+        doc['mp2' if correlation == 'mp2' else 'cc'] = {'frozen_core': core}
     if limits:
         doc['numerics']['thresholds'] = limits
     return doc | more
@@ -84,7 +84,7 @@ def call(doc, folder, program=PROGRAM, env=None):
 
 
 def run(doc, folder, program=PROGRAM, env=None, harness=True):
-    """A success, for a program with MP2 along a path with the checks of the regression harness."""
+    """A success, for a program along a path with the checks of the regression harness."""
     process = call(doc, folder, program, env)
     out = json.loads(process.stdout)
     assert process.returncode == 0 and out['status'] == 'success' and not process.stderr, (
@@ -161,15 +161,16 @@ def spacing(out):
     return Fraction(2)**(1 - out['provenance']['scalar_type']['precision_bits'])
 
 
-def point(out):
-    """The final point of an optimization or the reference of the frequencies."""
+def point(out, method='mp2'):
+    """The final point of an optimization or the reference of the frequencies, with the records of `method`, mp2 or cc."""
     r = out['results']
     if OPTIMIZE:
-        return SimpleNamespace(energy=r['final_energy'], gradient=r['final_gradient'], mp2=r['final_mp2'],
-                               record=r['final_mp2_gradient'], geometry=r['final_geometry'], symmetry=r['symmetry'])
+        return SimpleNamespace(energy=r['final_energy'], gradient=r['final_gradient'], symmetry=r['symmetry'],
+                               record=r[f'final_{method}_gradient'], geometry=r['final_geometry'],
+                               **{method: r[f'final_{method}']})
     r = r['reference']
-    return SimpleNamespace(energy=r['energy'], gradient=r['gradient'], mp2=r['mp2'], record=r['mp2_gradient'],
-                           geometry=r['geometry'], symmetry=r['symmetry'])
+    return SimpleNamespace(energy=r['energy'], gradient=r['gradient'], record=r[f'{method}_gradient'], geometry=r['geometry'],
+                           symmetry=r['symmetry'], **{method: r[method]})
 
 
 def one_geometry(doc, keep=('mp2', 'mp2_gradient')):

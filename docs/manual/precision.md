@@ -1,6 +1,6 @@
 # Precision
 
-Verified at M10
+Verified at M11
 
 Every MahoQC calculation is written once for a generic real type and runs in
 the scalar type chosen by `numerics.scalar_type`. This page states what each

@@ -1,5 +1,5 @@
-// The section `cc` of the input with its two thresholds, for mahoqc-cc and mahoqc-cc-gradient
-// (docs/design/cc.md, "Executable contract"). Included after scf_driver.hpp in the application
+// The section `cc` of the input with its two thresholds, for mahoqc-cc, mahoqc-cc-gradient and the
+// programs along a path (docs/design/cc.md, "Executable contract"). Included after scf_driver.hpp in the application
 // namespace of the program, where `cc` names mahoqc::cc.
 #pragma once
 
@@ -17,9 +17,11 @@ inline std::string_view formulation_name(cc::Formulation formulation) {
 // Reads `cc` and its two thresholds and puts them with their defaults into the echo, except
 // the default of cc_residual, which complete_residual adds after the SCF.
 // Values first, then the combinations with the method and the numbers of electrons.
+// `named_model`: the model, if another key names it; `cc.model` is then refused and not echoed.
 template <mahoqc::RealScalar Real>
 CcRequest<Real> cc_controls(const io::Input<Real>& input, mahoqc::scf::Method method,
-                            io::OutputParts& parts, const mahoqc::system::ElectronCounts& counts) {
+                            io::OutputParts& parts, const mahoqc::system::ElectronCounts& counts,
+                            const std::string& named_model = {}) {
     constexpr Index mib = Index{1} << 20;
     CcRequest<Real> request;
     auto& solver = request.solver;
@@ -37,7 +39,10 @@ CcRequest<Real> cc_controls(const io::Input<Real>& input, mahoqc::scf::Method me
         return value ? read_integer(*value, io::member_location("cc", key)) : fallback;
     };
 
-    const std::string model = choice("model", "ccsd");
+    if (!named_model.empty() && echo.find("model")) {
+        throw_invalid_input("cc.model", "method.correlation names the model");
+    }
+    const std::string model = named_model.empty() ? choice("model", "ccsd") : named_model;
     if (model != "ccsd" && model != "ccsd(t)") {
         throw_invalid_input("cc.model", "Expected ccsd or ccsd(t)");
     }
@@ -87,7 +92,9 @@ CcRequest<Real> cc_controls(const io::Input<Real>& input, mahoqc::scf::Method me
 
     // The formulation that is used replaces `auto`.
     auto complete = JsonValue::object();
-    complete.add("model", JsonValue::string(model));
+    if (named_model.empty()) {
+        complete.add("model", JsonValue::string(model));
+    }
     complete.add("formulation", JsonValue::string(formulation_name(request.formulation)));
     const auto keep = [&](std::string_view key, Index value) {
         const JsonValue* given = echo.find(key);

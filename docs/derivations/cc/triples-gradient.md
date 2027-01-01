@@ -125,7 +125,7 @@ $$
 0=\delta E_{(\mathrm T)}=\sum_{RP}\kappa_{RP}\bigl(\Theta^{(\mathrm T)}+2fD^{(\mathrm T)}+\mathfrak B\bigr)_{RP}.
 $$
 
-The antisymmetric part of the bracket vanishes, [`CCG-EQ-047`](../../formulation/cc/triples-gradient.md#ccg-eq-047), for any amplitudes. In semicanonical orbitals $2(fD)_{IJ}-2(Df)_{IJ}$ contains $2(\epsilon_I-\epsilon_J)D_{IJ}$. The off-diagonal elements could therefore be found by a division with a difference of levels. This is the [published route](../../notes/cc/m11-cc-gradients-notes.md#quotient-route); it loses all digits for nearly equal levels and is not used.
+The antisymmetric part of the bracket vanishes, [`CCG-EQ-047`](../../formulation/cc/triples-gradient.md#ccg-eq-047), for any amplitudes. In semicanonical orbitals $2(fD)_{IJ}-2(Df)_{IJ}$ contains $2(\epsilon_I-\epsilon_J)D_{IJ}$. The off-diagonal elements could therefore be found by a division with a difference of levels. This is the [published route](../../notes/cc/m11-cc-gradients-notes.md#quotient-route); the quotient is undefined for equal levels and can lose digits, up to all of them, for nearly equal ones, and is not used.
 
 $\mathcal L$ of CCSD(T) has the same invariance in all its variables. With $\partial\mathcal L/\partial t=\partial\mathcal L/\partial\lambda=0$ the terms of the amplitudes and multipliers are absent, and [`MPG-EQ-005`](../../formulation/mp2/mp2-densities.md#mpg-eq-005) follows for the total $\Theta$ and $D^{(0)}$.
 

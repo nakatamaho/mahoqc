@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "Four hydrogen atoms near the corners of a distorted square with a side of about 0.95 angstrom, moved out of the plane so that no symmetry is left. Coordinates in angstrom chosen by hand.",
+  "reference": null
+}

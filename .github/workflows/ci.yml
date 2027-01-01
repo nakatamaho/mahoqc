@@ -56,8 +56,10 @@ concurrency:
 # symbolic-cc-gradient-derivative, -matrices and -energy), and the tests of its parts B
 # (cc-gradient-backend, cc-multipliers, cc-densities, cc-gradient-memory), C
 # (cc-triples-gradient), D (response-block, cc-gradient-pairs, cc-gradient-cases, and with
-# binary128 the energy differences cc-gradient-h4) and E (cc-density-matrices,
-# cc-density-derivatives, cc-gradient-executable).
+# binary128 the energy differences cc-gradient-h4), E (cc-density-matrices,
+# cc-density-derivatives, cc-gradient-executable) and F (cc-optimize-executable,
+# cc-frequencies-executable, in the optimized build cc-path-checks-line-water, the M11
+# regressions and samples).
 # SymPy is installed for the symbolic verification, which is skipped,
 # and so fails the job, without it. Every configure step names the interpreter of the apt
 # packages, /usr/bin/python3, so that another python3 first on PATH, without
@@ -72,7 +74,8 @@ concurrency:
 # set it. They run by hand and on the weekly schedule, the other jobs by hand and for
 # pull requests; `mplapack`, which `long-mpfr` needs, runs with either. `long-mpfr` has the
 # scalar type mpfr and runs the long checks of the gradients of MP2 (M10) and of coupled cluster
-# (M11, cc-gradient-slopes): derivatives and differences of energies with 512 bits, and tests
+# (M11, cc-gradient-slopes, cc-path-checks-hessian): derivatives and differences of energies with 512 bits, the
+# printed bond lengths of F2 (cc-published-values-f2, binary64, in this job for its optimized build), and tests
 # with 256 bits whose twins with 512 bits run in full and full-release.
 
 jobs:
@@ -116,6 +119,10 @@ jobs:
           --require io-check-input-cc-gradient-valid
           --require io-check-input-cc-gradient-for-cc
           --require io-check-input-cc-gradient-correlation
+          --require io-check-input-cc-gradient-optimize
+          --require io-check-input-cc-gradient-frequencies
+          --require io-check-input-cc-gradient-path-for-mp2
+          --require io-check-input-cc-gradient-for-path
           --require symbolic-system
           --require mahoqc-system-executable
           --require mahoqc-integrals-executable
@@ -182,6 +189,18 @@ jobs:
             --require sample:mp2-freq-water
             --require sample:cc-grad-water
             --require sample:cc-grad-nh2-density
+            --require sample:cc-opt-water
+            --require sample:cc-freq-water
+            --require regression:cc-freq-rhf-water-core:binary64
+            --require regression:cc-grad-exhausted:binary64
+            --require regression:cc-grad-memory:binary64
+            --require regression:cc-grad-rhf-water-core:binary64
+            --require regression:cc-grad-rohf-nh2-core:binary64
+            --require regression:cc-grad-uhf-nh2:binary64
+            --require regression:cc-opt-rhf-water-core:binary64
+            --require regression:cc-opt-uhf-nh2:binary64
+            --require regression:cc-grad-rhf-h4-types:binary32
+            --require regression:cc-grad-rhf-h4-types:binary64
             --require regression:mp2-rohf-nh2-all:binary64
             --require regression:mp2-rohf-nh2-core:binary64
             --require regression:mp2-rohf-o2-core:binary64
@@ -402,11 +421,48 @@ jobs:
             --require cc-gradient-executable-errors
             --require cc-gradient-executable-response
             --require cc-gradient-executable-memory
+            --require cc-gradient-executable-harness
             --require cc-gradient-executable-m9-h2
             --require cc-gradient-executable-m9-li
             --require cc-gradient-executable-m9-n-rohf
             --require cc-gradient-executable-m9-nh2-all
             --require cc-gradient-executable-m9-nh2-core
+            --require cc-optimize-executable-keys
+            --require cc-optimize-executable-first-rhf
+            --require cc-optimize-executable-first-uhf
+            --require cc-optimize-executable-first-rohf
+            --require cc-optimize-executable-log-rhf
+            --require cc-optimize-executable-log-uhf
+            --require cc-optimize-executable-log-rohf
+            --require cc-optimize-executable-special
+            --require cc-optimize-executable-replay
+            --require cc-optimize-executable-errors-first
+            --require cc-optimize-executable-errors-later
+            --require cc-optimize-executable-observed
+            --require cc-optimize-executable-floors
+            --require cc-optimize-executable-memory
+            --require cc-optimize-executable-harness
+            --require cc-optimize-executable-types-binary32-rhf
+            --require cc-optimize-executable-types-binary32-uhf
+            --require cc-optimize-executable-types-binary32-rohf
+            --require cc-frequencies-executable-keys
+            --require cc-frequencies-executable-first-rhf
+            --require cc-frequencies-executable-first-uhf
+            --require cc-frequencies-executable-first-rohf
+            --require cc-frequencies-executable-log-rhf
+            --require cc-frequencies-executable-log-uhf
+            --require cc-frequencies-executable-log-rohf
+            --require cc-frequencies-executable-special
+            --require cc-frequencies-executable-replay
+            --require cc-frequencies-executable-errors-first
+            --require cc-frequencies-executable-errors-later
+            --require cc-frequencies-executable-observed
+            --require cc-frequencies-executable-floors
+            --require cc-frequencies-executable-memory
+            --require cc-frequencies-executable-harness
+            --require cc-frequencies-executable-types-binary32-rhf
+            --require cc-frequencies-executable-types-binary32-uhf
+            --require cc-frequencies-executable-types-binary32-rohf
             --require cc-executable-schema
             --require cc-executable-hostile
             --require cc-executable-order
@@ -771,6 +827,7 @@ jobs:
               --require cc-gradient-executable-m9-acetylene
               --require cc-gradient-executable-m9-water-r
               --require cc-gradient-executable-m9-water-2r
+              --require cc-path-checks-line-water
               --require mp2-optimize-executable-runs-rhf-0
               --require mp2-optimize-executable-runs-rhf-1
               --require mp2-optimize-executable-runs-uhf-0
@@ -854,6 +911,10 @@ jobs:
           --require io-check-input-cc-gradient-valid
           --require io-check-input-cc-gradient-for-cc
           --require io-check-input-cc-gradient-correlation
+          --require io-check-input-cc-gradient-optimize
+          --require io-check-input-cc-gradient-frequencies
+          --require io-check-input-cc-gradient-path-for-mp2
+          --require io-check-input-cc-gradient-for-path
           --require symbolic-system
           --require mahoqc-system-executable
           --require mahoqc-integrals-executable
@@ -1188,6 +1249,18 @@ jobs:
           --require mp2-gradient-executable-types-mpfr-rhf
           --require mp2-gradient-executable-types-mpfr-uhf
           --require mp2-gradient-executable-types-mpfr-rohf
+          --require cc-optimize-executable-types-binary128-rhf
+          --require cc-optimize-executable-types-binary128-uhf
+          --require cc-optimize-executable-types-binary128-rohf
+          --require cc-optimize-executable-types-mpfr-rhf
+          --require cc-optimize-executable-types-mpfr-uhf
+          --require cc-optimize-executable-types-mpfr-rohf
+          --require cc-frequencies-executable-types-binary128-rhf
+          --require cc-frequencies-executable-types-binary128-uhf
+          --require cc-frequencies-executable-types-binary128-rohf
+          --require cc-frequencies-executable-types-mpfr-rhf
+          --require cc-frequencies-executable-types-mpfr-uhf
+          --require cc-frequencies-executable-types-mpfr-rohf
           --require mp2-optimize-executable-replay-mpfr-rhf
           --require mp2-optimize-executable-replay-mpfr-uhf
           --require mp2-optimize-executable-replay-mpfr-rohf
@@ -1232,6 +1305,8 @@ jobs:
           --require regression:mp2-grad-uhf-nh2-types:binary128
           --require regression:mp2-rohf-li:mpfr-256
           --require regression:mp2-rohf-memory:mpfr-40960
+          --require regression:cc-grad-rhf-h4-types:binary128
+          --require regression:cc-grad-rhf-h4-types:mpfr-256
           --require cc-triples-mpfr
           --require cc-triples-gradient-binary128
           --require cc-triples-gradient-mpfr-fixture
@@ -1287,7 +1362,7 @@ jobs:
   # The gradient of second order against differences of energies with 512 bits, on every molecule
   # of the plan (docs/verification/mp2-gradients.md, "Energy differences"), and its density matrices
   # against derivatives with respect to operators, for the longer cases; Hessian and optimized
-  # geometry with MP2 against energies ("Budgets of part E"). Also the 46 tests with 256 bits that
+  # geometry with MP2 against energies ("Budgets of part E"), and one row of a Hessian with CCSD(T). Also the 46 tests with 256 bits that
   # full and full-release run with 512 bits only ("Time of the tests"). A job of its own, since
   # these tests need MPLAPACK and an optimized build. The tests are independent and run in parallel.
   long-mpfr:
@@ -1349,6 +1424,7 @@ jobs:
           test_response test_response_limits test_response_energies test_rohf_response test_rohf_limits
           test_correlated_gradient test_correlated_kernels
           mahoqc-mp2 mahoqc-mp2-gradient mahoqc-optimize mahoqc-frequencies mahoqc-integrals
+          mahoqc-cc mahoqc-cc-gradient
       - name: Test
         run: >
           tools/ci/run-ctest.sh
@@ -1370,6 +1446,8 @@ jobs:
           --require cc-gradient-slopes-nh2-rohf-core-0x
           --require cc-gradient-slopes-nh2-rohf-core-1z
           --require cc-gradient-slopes-nh2-rohf-core-2y
+          --require cc-path-checks-hessian-nh2
+          --require cc-published-values-f2
           --require mp2-gradient-slopes-h4
           --require mp2-gradient-slopes-h4-cation-uhf
           --require mp2-gradient-slopes-h4-cation-rohf
@@ -1467,4 +1545,4 @@ jobs:
           --require correlated-gradient-reference-256
           --require correlated-gradient-inputs-256
           --require correlated-gradient-limits-256
-          build -L long -R "^(cc-gradient-slopes|mp2-(gradient|density-operator|path-checks))-|^(mp2|response|rohf-response|correlated)-.*-256" -j 4
+          build -L long -R "^(cc-(gradient-slopes|path-checks|published-values)|mp2-(gradient|density-operator|path-checks))-|^(mp2|response|rohf-response|correlated)-.*-256" -j 4

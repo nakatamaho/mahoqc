@@ -1,0 +1,29 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/water-tilted.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": {
+    "name": "sto-3g"
+  },
+  "method": {
+    "name": "rhf"
+  },
+  "numerics": {
+    "scalar_type": "binary64",
+    "thresholds": {
+      "cc_multipliers": 1e-20
+    }
+  },
+  "cc": {
+    "model": "ccsd(t)",
+    "max_iterations": 40
+  }
+}

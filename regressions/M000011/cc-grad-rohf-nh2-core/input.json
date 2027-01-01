@@ -1,0 +1,51 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/nh2-tilted.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 2
+  },
+  "basis": {
+    "name": "6-31g"
+  },
+  "method": {
+    "name": "rohf"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  },
+  "symmetry": {
+    "enabled": true,
+    "occupations": [
+      {
+        "species": "R1.1",
+        "alpha": 1,
+        "beta": 0
+      },
+      {
+        "species": "R1.2",
+        "alpha": 4,
+        "beta": 4
+      }
+    ]
+  },
+  "cc": {
+    "model": "ccsd(t)",
+    "frozen_core": 1
+  },
+  "cc_gradient": {
+    "density": {
+      "max_order": 2,
+      "write": [
+        "relaxed_mo",
+        "relaxed_ao",
+        "two_particle_relaxed"
+      ]
+    }
+  }
+}

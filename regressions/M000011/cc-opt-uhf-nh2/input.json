@@ -1,0 +1,43 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/nh2.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 2
+  },
+  "basis": {
+    "name": "sto-3g"
+  },
+  "method": {
+    "name": "uhf",
+    "correlation": "ccsd"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  },
+  "symmetry": {
+    "enabled": true,
+    "occupations": [
+      {
+        "species": "R1.2",
+        "alpha": 1,
+        "beta": 0
+      },
+      {
+        "species": "R1.3",
+        "alpha": 1,
+        "beta": 1
+      },
+      {
+        "species": "R1.4",
+        "alpha": 3,
+        "beta": 3
+      }
+    ]
+  }
+}

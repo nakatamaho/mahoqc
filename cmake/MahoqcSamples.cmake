@@ -26,13 +26,14 @@
 # that accept a distance override even without a symmetry section.
 # MP2_CAPABLE, CI_CAPABLE, CC_CAPABLE, CC_GRADIENT_CAPABLE, MP2_GRADIENT_CAPABLE, GAUSSLET_CAPABLE, GAUSSLET_MP2_CAPABLE and GAUSSLET_CC_CAPABLE enable their respective
 # executable sections; MP2_OPTIMIZE_CAPABLE and MP2_FREQUENCIES_CAPABLE those of
-# mahoqc-optimize and mahoqc-frequencies with method.correlation "mp2", which they require.
+# mahoqc-optimize and mahoqc-frequencies with method.correlation "mp2", which they require, and
+# CC_OPTIMIZE_CAPABLE and CC_FREQUENCIES_CAPABLE those with "ccsd" or "ccsd(t)".
 # A sample of GAUSSLET_MP2_CAPABLE has a second input, reference-input.json, read by the test
 # sample:<sample>:reference. One of GAUSSLET_CC_CAPABLE has a third one, space-input.json, read by
 # sample:<sample>:space.
 
 function(mahoqc_add_sample_tests)
-    cmake_parse_arguments(PARSE_ARGV 0 arg "" "SAMPLES_DIR" "SYMMETRY_CAPABLE;MP2_CAPABLE;CI_CAPABLE;CC_CAPABLE;CC_GRADIENT_CAPABLE;MP2_GRADIENT_CAPABLE;MP2_OPTIMIZE_CAPABLE;MP2_FREQUENCIES_CAPABLE;GAUSSLET_CAPABLE;GAUSSLET_MP2_CAPABLE;GAUSSLET_CC_CAPABLE")
+    cmake_parse_arguments(PARSE_ARGV 0 arg "" "SAMPLES_DIR" "SYMMETRY_CAPABLE;MP2_CAPABLE;CI_CAPABLE;CC_CAPABLE;CC_GRADIENT_CAPABLE;MP2_GRADIENT_CAPABLE;MP2_OPTIMIZE_CAPABLE;MP2_FREQUENCIES_CAPABLE;CC_OPTIMIZE_CAPABLE;CC_FREQUENCIES_CAPABLE;GAUSSLET_CAPABLE;GAUSSLET_MP2_CAPABLE;GAUSSLET_CC_CAPABLE")
     set(samples_dir ${PROJECT_SOURCE_DIR}/samples)
     if(arg_SAMPLES_DIR)
         set(samples_dir ${arg_SAMPLES_DIR})
@@ -91,6 +92,10 @@ function(mahoqc_add_sample_tests)
             set(reader_options --mp2-optimize)
         elseif(sample_name IN_LIST arg_MP2_FREQUENCIES_CAPABLE)
             set(reader_options --mp2-frequencies)
+        elseif(sample_name IN_LIST arg_CC_OPTIMIZE_CAPABLE)
+            set(reader_options --cc-optimize)
+        elseif(sample_name IN_LIST arg_CC_FREQUENCIES_CAPABLE)
+            set(reader_options --cc-frequencies)
         elseif(sample_name IN_LIST arg_CC_GRADIENT_CAPABLE)
             set(reader_options --cc-gradient)
         elseif(sample_name IN_LIST arg_GAUSSLET_CAPABLE)

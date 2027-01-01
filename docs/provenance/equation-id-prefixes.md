@@ -38,7 +38,7 @@ equation numbers. The prefix meanings are centrally defined here.
 | `PTH` | Correlated energies and gradients of separate calculations along a path of geometries: exchange of frozen and active orbitals, errors that the tests of M5 cover (M10) |
 | `MNR` | Linear solver for symmetric systems by minimum residuals; general numerical mathematics, like `DAV` (M10) |
 | `CC` | Coupled cluster: CCSD energy and residuals, dressing, spin blocks, closed shell, triples correction, reference orbitals for them (M9) |
-| `CCG` | Derivatives of the CCSD and CCSD(T) energies: multipliers, densities, contributions of the triples, hand-over to the response, density matrices (M11, proposed) |
+| `CCG` | Derivatives of the CCSD and CCSD(T) energies: multipliers, densities, contributions of the triples, hand-over to the response, density matrices (M11) |
 | `TWV` | Ternary wavelet circuits, filters and discrete moments (G0) |
 | `GLT` | Uniform one-dimensional gausslets, orthogonalization, refinement and continuous moments, with the error bounds of their measurements (G0) |
 | `GCM` | Gausslet coordinate map, mapped basis, finite domain and their defects (G1) |

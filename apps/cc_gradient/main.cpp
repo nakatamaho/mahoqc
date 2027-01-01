@@ -23,9 +23,15 @@ namespace cc = mahoqc::cc;
 #include "../common/density_files.hpp"
 #include "../common/cc_input.hpp"
 #include "../common/cc_report.hpp"
+#include "../common/cc_gradient_input.hpp"
+#include "../common/cc_gradient_report.hpp"
 #include "input.hpp"
-#include "report.hpp"
 // clang-format on
+
+// Of every run: nothing in it tells one solution of the coupled-cluster equations from another.
+constexpr const char* solution_warning =
+    "The coupled-cluster solution was reached from zero amplitudes; no check identifies it among "
+    "several solutions.";
 
 struct CcGradientExtension {
     static constexpr std::initializer_list<std::string_view> sections{"cc", "cc_gradient"};
@@ -43,8 +49,8 @@ struct CcGradientExtension {
     template <mahoqc::RealScalar R>
     std::function<void(JsonValue&)> operator()(const ScfContext<R>& ctx,
                                                const Request<R>& request) const {
-        const app::CcGradientOptions<R> options =
-            complete_thresholds(ctx.input, ctx.result.coefficients.columns(), request, ctx.parts);
+        const app::CcGradientOptions<R> options = complete_thresholds(
+            ctx.input, ctx.result.coefficients.columns(), request.gradient, ctx.parts);
         const auto [group, enforce] = gradient_group(ctx.spatial);
         const mahoqc::scf_gradient::GradientProblem<R> problem{ctx.molecule,
                                                                ctx.basis,
@@ -76,8 +82,8 @@ struct CcGradientExtension {
         // Every member is made before the first final name.
         auto members = JsonValue::object();
         auto& thresholds = ctx.parts.thresholds;
-        members.add(
-            "cc", cc_record(request.cc, run, {ctx.result.n_alpha, ctx.result.n_beta}, thresholds));
+        members.add("cc", cc_record(request.gradient.cc, run,
+                                    {ctx.result.n_alpha, ctx.result.n_beta}, thresholds));
         const auto& gradient = run.gradient;
         members.add("geometry", geometry_record(ctx.molecule));
         members.add("gradient", gradient_quantity(gradient.total));

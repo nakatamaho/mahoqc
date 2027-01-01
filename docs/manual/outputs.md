@@ -1,6 +1,6 @@
 # Outputs
 
-Verified at M10
+Verified at M11
 
 With working standard output every executable writes one JSON document, the `mahoqc-output` document,
 version 3, to standard output, and large arrays to side-car files. The one line of
@@ -53,6 +53,7 @@ its terms and `results.mp2_gradient`, further `mp2_` thresholds and, on request,
 With `method.correlation` `"mp2"` [`mahoqc-optimize`](mahoqc-optimize.md#output) adds `mp2` to every row, two energies to `final_energy`,
 `final_mp2` and `final_mp2_gradient`; [`mahoqc-frequencies`](mahoqc-frequencies.md#output) adds `mp2_total` and `mp2_corrected` to `results.reference.energy`, the objects `results.reference.mp2` and `results.reference.mp2_gradient`, and `mp2` to `results.displacements`. No file is added.
 `results.final_energy.total` and `results.reference.energy.total` stay at HF: read `mp2_total` there.
+With `"ccsd"` or `"ccsd(t)"` the same members have `cc` in the place of `mp2`: `final_cc`, `final_cc_gradient`, `results.reference.cc`, `results.reference.cc_gradient`, `cc_total`, `cc_corrected`.
 
 [`mahoqc-cc`](mahoqc-cc.md#output) keeps `results.energy.total` at HF and adds
 `results.cc` with `ccsd.total` and, for CCSD(T), `triples.total` (hartree), and `cc_`

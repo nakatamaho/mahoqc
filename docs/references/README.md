@@ -16,6 +16,8 @@ When references are eventually added:
 
 No unverified placeholder references are included. See [`bibliography.md`](bibliography.md) for the initial format and policy.
 
+[`misprints.md`](misprints.md) lists the misprints and unsettled differences found in the sources, with page, evidence and class. It is no source of formulas.
+
 Reference files that are not intended for redistribution belong under the
 ignored path `local/references/`, with `books/`, `papers/`, and `standards/`
 subdirectories. The public repository contains only verified metadata and

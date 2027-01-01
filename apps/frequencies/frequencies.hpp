@@ -1,5 +1,5 @@
 #pragma once
-#include "../common/mp2_path_program.hpp"
+#include "../common/path_programs.hpp"
 #include "mahoqc/scf_gradient/frequencies_provider.hpp"
 
 namespace {
@@ -9,13 +9,19 @@ constexpr std::initializer_list<std::string_view> frequency_threshold_names{
     "overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance",
     "finite_difference_step"};
 constexpr std::initializer_list<std::string_view> frequency_mp2_threshold_names{
-    "overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance",
-    "finite_difference_step", "mp2_response"};
+    "overlap_eigenvalue", "energy_change",          "orbital_gradient",
+    "symmetry_distance",  "finite_difference_step", "mp2_response"};
+constexpr std::initializer_list<std::string_view> frequency_cc_threshold_names{
+    "overlap_eigenvalue", "energy_change",          "orbital_gradient",
+    "symmetry_distance",  "finite_difference_step", "cc_residual",
+    "cc_energy_change",   "cc_multipliers",         "cc_response"};
 
 std::filesystem::path isotope_directory() {
     if (const char* value = std::getenv("MAHOQC_ISOTOPE_DATA_DIR")) {
-        if (std::filesystem::path(value).is_absolute()) return value;
-        throw_invalid_input("frequencies.masses", "MAHOQC_ISOTOPE_DATA_DIR must be an absolute path");
+        if (std::filesystem::path(value).is_absolute())
+            return value;
+        throw_invalid_input("frequencies.masses",
+                            "MAHOQC_ISOTOPE_DATA_DIR must be an absolute path");
     }
     const auto location = data_location();
     if (!location.executable_path)
@@ -28,7 +34,7 @@ std::filesystem::path isotope_directory() {
 template <mahoqc::RealScalar R> struct FrequencyInput {
     R step;
     std::vector<sys::AtomicMass<R>> masses;
-    std::optional<app::Mp2PathOptions<R>> path{}; // with MP2
+    std::shared_ptr<PathProgram<R>> path{}; // null without correlation
 };
 
 template <mahoqc::RealScalar R>
@@ -103,25 +109,11 @@ template <mahoqc::RealScalar R> JsonValue mass_record(const FrequencyInput<R>& i
     return records;
 }
 
-// The member `mp2` of `displacements`: evaluation 1 is not among them.
-template <mahoqc::RealScalar R> JsonValue displaced_record(const app::Mp2PathSummary<R>& later) {
-    auto record = JsonValue::object();
-    record.add("total_response_iterations", JsonValue::integer(later.response_iterations));
-    record.add("max_response_residual", hartree(later.response_residual));
-    record.add("max_multiplier", io::quantity(later.largest_multiplier, dimensionless));
-    record.add("max_energy_correction", hartree(later.energy_correction));
-    record.add("max_condition_residual", hartree(later.condition_residual));
-    record.add("max_frozen_active_mixing", mixing_quantity(later.mixing));
-    record.add("negative_curvature_points", JsonValue::integer(later.negative_curvature_points));
-    record.add("near_singular_points", JsonValue::integer(later.near_singular_points));
-    return record;
-}
-
-// `path`: the store with MP2, null without.
+// `path`: the method of correlation, whose member is the last one of `displacements`; null without.
 template <mahoqc::RealScalar R>
 void write_spectrum(JsonValue& results, const freq::Hessian<R>& h,
                     const freq::Spectrum<R>& spectrum, const io::OutputOptions& output,
-                    const app::Mp2PathStore<R>* path) {
+                    const PathProgram<R>* path) {
     constexpr auto curvature = "hartree_per_bohr_squared";
     constexpr auto weighted = "hartree_per_bohr_squared_per_electron_mass";
     const Index n = h.matrix.rows();
@@ -148,7 +140,7 @@ void write_spectrum(JsonValue& results, const freq::Hessian<R>& h,
     displaced.add("max_slope_ratio", io::quantity(h.max_slope_ratio, "dimensionless"));
     displaced.add("max_curvature_ratio", io::quantity(h.max_curvature_ratio, "dimensionless"));
     if (path)
-        displaced.add("mp2", displaced_record(path->later_evaluations()));
+        displaced.add(path->name(), path->later_evaluations());
     results.add("symmetry_defect",
                 h.symmetry_defect ? io::quantity(*h.symmetry_defect, curvature) : JsonValue());
 }
@@ -160,35 +152,43 @@ struct FrequenciesExtension {
     static constexpr std::initializer_list<std::string_view> sections = {"frequencies"};
     static constexpr std::initializer_list<std::string_view> mp2_sections = {"mp2", "mp2_gradient",
                                                                              "frequencies"};
+    static constexpr std::initializer_list<std::string_view> cc_sections = {"cc", "cc_gradient",
+                                                                            "frequencies"};
     static AcceptedKeys accepted_keys(const JsonValue& document) {
-        return asks_for_mp2(document) ? AcceptedKeys{frequency_mp2_threshold_names, mp2_sections}
-                                      : AcceptedKeys{threshold_names, sections};
+        switch (asked_method(document)) {
+        case PathMethodKind::mp2:
+            return {frequency_mp2_threshold_names, mp2_sections};
+        case PathMethodKind::cc:
+            return {frequency_cc_threshold_names, cc_sections};
+        case PathMethodKind::none:
+            break;
+        }
+        return {threshold_names, sections};
     }
     void check_method_keys(const JsonValue& method) const { check_path_method_keys(method); }
     template <mahoqc::RealScalar R>
-    FrequencyInput<R> before_scf(const io::Input<R>& input, const mahoqc::scf::ScfOptions<R>&,
-                                 io::OutputParts& parts, const sys::Molecule<R>& molecule) const {
-        auto path = read_path_controls(input, parts, molecule);
-        if (path) // the reference refuses a limit that is too small for the displaced points
-            path->later_without_symmetry = true;
+    FrequencyInput<R> before_scf(const io::Input<R>& input,
+                                 const mahoqc::scf::ScfOptions<R>& options, io::OutputParts& parts,
+                                 const sys::Molecule<R>& molecule) const {
+        // The reference refuses a limit that is too small for the displaced points.
+        auto path = read_path_program(input, parts, molecule, options.method, true);
         auto read = read_frequencies(input, parts, molecule);
         read.path = std::move(path);
         return read;
     }
-    void wrap_scf_error(const Error& e) const {
-        first_evaluation_error("reference", e);
-    }
+    void wrap_scf_error(const Error& e) const { first_evaluation_error("reference", e); }
     template <mahoqc::RealScalar R>
     std::function<void(JsonValue&)> operator()(const ScfContext<R>& context,
                                                const FrequencyInput<R>& input) const {
-        // Hartree-Fock or MP2: the gradient of the reference, or the store of all evaluations.
-        std::shared_ptr<grad::Gradient<R>> gradient;
-        std::shared_ptr<app::Mp2PathStore<R>> store;
+        // Null, or the method of correlation, which keeps the evaluations.
+        const std::shared_ptr<PathProgram<R>> path = input.path;
+        if (path)
+            path->complete(context.input, context.result.coefficients.columns(), context.parts);
+        std::shared_ptr<grad::Gradient<R>> gradient; // of Hartree-Fock
         grad::FirstEvaluation<R> first;
         auto settings = gradient_settings(context);
-        if (input.path) {
-            store = std::make_shared<app::Mp2PathStore<R>>();
-            first = first_mp2_evaluation(context, *input.path, store, "reference", settings);
+        if (path) {
+            first = first_correlated_evaluation(context, *path, "reference", settings);
         } else {
             gradient = reference_gradient(context, "reference");
             first = reference_state(context, *gradient);
@@ -214,13 +214,12 @@ struct FrequenciesExtension {
             freq::harmonic_analysis(h->matrix, masses, positions));
         auto& parts = context.parts;
         // Every displacement starts from evaluation 1, so that its record is kept.
-        const app::Mp2GradientRun<R>* run = store ? store->run(1) : nullptr;
-        const auto& diagnostics = run ? run->gradient.diagnostics : gradient->diagnostics;
-        PathRecords records;
-        if (run)
-            records = path_records<R>(*run, {context.result.n_alpha, context.result.n_beta}, {},
-                                      provider.gradient_noise, parts.thresholds);
-        else
+        std::optional<PathPoint<R>> point; // with a method
+        if (path)
+            point = path->point(1, {context.result.n_alpha, context.result.n_beta}, {},
+                                provider.gradient_noise, parts.thresholds);
+        const auto& diagnostics = point ? point->gradient->diagnostics : gradient->diagnostics;
+        if (!point)
             parts.thresholds.add("gradient_symmetry", io::real_value(diagnostics.symmetry_gate));
         parts.thresholds.add("energy_resolution", io::real_value(h->energy_resolution));
         auto& warnings = parts.warnings;
@@ -249,19 +248,20 @@ struct FrequenciesExtension {
                 warnings.push_back(w);
         if (spectrum->imaginary_count)
             warnings.push_back("Imaginary modes: " + std::to_string(spectrum->imaginary_count));
-        return [h, spectrum, store, run, records, &context, &input](JsonValue& results) {
+        return [h, spectrum, path, point, &context, &input](JsonValue& results) {
             auto& reference = results.add("reference", JsonValue::object());
             reference.add("geometry", geometry_record(context.molecule));
-            reference.add("energy", run ? path_energy_record(context.result, *run)
-                                        : energy_record(context.result));
+            reference.add("energy", point ? path_energy_record(context.result, path->name(),
+                                                               point->total, point->corrected)
+                                          : energy_record(context.result));
             reference.add("gradient", gradient_quantity(h->reference.gradient));
-            if (run) {
-                reference.add("mp2", records.mp2);
-                reference.add("mp2_gradient", records.mp2_gradient);
+            if (point) {
+                reference.add(path->name(), point->energy_parts);
+                reference.add(path->name() + "_gradient", point->gradient_record);
             }
             reference.add("symmetry", context.spatial.report(context.result.labels));
             results.add("masses", mass_record(input));
-            write_spectrum(results, *h, *spectrum, context.output, store.get());
+            write_spectrum(results, *h, *spectrum, context.output, path.get());
         };
     }
 };

@@ -812,7 +812,8 @@ def revision_problem(document: object, where: str) -> str | None:
 
 
 # Where the packed layout `rdm_spin_blocks` is admitted (docs/design/side-car-format.md).
-PACKED_FILES = ("results.ci.density.", "results.mp2_gradient.density.side_cars.")
+PACKED_FILES = ("results.ci.density.", "results.mp2_gradient.density.side_cars.",
+                "results.cc_gradient.density.side_cars.")
 
 
 def self_reference_problems(document: object, tag: str, where: str, comparison: Comparison | None,

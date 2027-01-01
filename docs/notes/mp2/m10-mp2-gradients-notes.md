@@ -141,9 +141,9 @@ In these papers $i,j$ and $a,b$ are spin orbitals unless a closed shell is state
 | Handy et al., (12), (13); Simandiras et al., (3) | [`MPG-EQ-009`](../../formulation/mp2/mp2-densities.md#mpg-eq-009) | $t$ there is our $-\tilde t$, with denominators virtual minus occupied. $D^{(0)}_{bc}=2V_{bc}$ and $D^{(0)}_{jk}=-2V_{jk}$ |
 | Handy et al., p. 153, after (8) | [`MPG-EQ-104`](../../derivations/mp2/mp2-densities.md#mpg-eq-104) | Same reason: the energy does not depend on these rotations, if nothing is frozen |
 | Jørgensen and Helgaker, (61), (62), (71)–(74) | [`MPG-EQ-002`](../../formulation/mp2/mp2-densities.md#mpg-eq-002), [`MPG-EQ-005`](../../formulation/mp2/mp2-densities.md#mpg-eq-005) | Their energy is written with orbital energies, so that all canonical conditions need multipliers. For a closed shell and $D^{(0)}$ summed over the spins, $2\zeta_{pp}=D^{(0)}_{pp}$; for two different levels of one space, virtual in (73) and occupied in (74), $\zeta_{pq}=D^{(0)}_{pq}$ with one multiplier for the pair. The latter are a difference of a generalized matrix over a difference of levels; by [`MPG-EQ-005`](../../formulation/mp2/mp2-densities.md#mpg-eq-005) this quotient is $D^{(0)}_{ij}$, whose own sum contains no such divisor and stays defined at equal levels, where the quotient is not |
+| Salter et al., p. 63; Trucks et al., (6), (7), (10) | [`MPG-EQ-010`](../../formulation/mp2/mp2-densities.md#mpg-eq-010) | Their density contains the response of the orbitals. Ours without it is only its first part |
 
 The transpose of a block has no effect after contraction with the symmetric $S^x$. It has one in [`MPG-EQ-005`](../../formulation/mp2/mp2-densities.md#mpg-eq-005).
-| Salter et al., p. 63; Trucks et al., (6), (7), (10) | [`MPG-EQ-010`](../../formulation/mp2/mp2-densities.md#mpg-eq-010) | Their density contains the response of the orbitals. Ours without it is only its first part |
 
 ### Response, energy-weighted density and residuals
 
@@ -187,7 +187,7 @@ Paige and Saunders write $T_k=\bar L_kQ_k$ with lower triangular factors; ours i
 <a id="gradient-misprints"></a>
 ### Printed equations that do not agree
 
-These are statements about the print, not about the results of the authors. Each is conditional: the printed equation was put into a complete gradient, that of the same paper unless another host is named, and compared, at 40 digits on random models, with differences of the energy. The programs are outside the repository; they were run again for these notes.
+Classes and later readings are in the [list of misprints](../../references/misprints.md). These are statements about the print, not about the results of the authors. Each is conditional: the printed equation was put into a complete gradient, that of the same paper unless another host is named, and compared, at 40 digits on random models, with differences of the energy. The programs are outside the repository; they were run again for these notes.
 
 | Equation | In the print | What makes it agree |
 | --- | --- | --- |

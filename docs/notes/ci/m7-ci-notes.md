@@ -208,7 +208,8 @@ was taken over. The verdicts and caveats are summarized in the
 Apparent slips inside the sources, not affecting MahoQC: Knowles and Handy
 (1984), p. 317, (9) prints a half before the opposite-spin Coulomb sum
 (unrestricted sums need a factor one), and the text calls the strings
-ascending while printing a decreasing inequality.
+ascending while printing a decreasing inequality
+([entries](../../references/misprints.md#knowles1984)).
 
 <a id="checks-made-while-drafting"></a>
 ## Checks made while drafting

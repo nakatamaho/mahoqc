@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-cc-gradient",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "not_converged",
+      "location": null,
+      "message_contains": [
+        "CC multipliers did not converge after 40 evaluations"
+      ],
+      "justification": "No sum of numbers of this size in binary64 has a residual of 1e-20 hartree; the amplitudes, with their default, converge within 40 evaluations. Unfinished multipliers would give a wrong gradient."
+    }
+  }
+}

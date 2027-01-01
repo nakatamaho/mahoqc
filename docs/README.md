@@ -14,7 +14,7 @@ verification documents live directly in their respective layers.
 | [`formulation/`](formulation/README.md) | Normative mathematical definitions implemented by MahoQC. |
 | [`design/`](design/README.md) | Software design derived from the formulation. |
 | [`verification/`](verification/README.md) | Source-fidelity, mathematical, and implementation evidence. |
-| [`references/`](references/README.md) | Verified bibliographic metadata and reference policy, not reference files. |
+| [`references/`](references/README.md) | Verified bibliographic metadata and reference policy, not reference files; [misprints found in the sources](references/misprints.md). |
 | [`provenance/`](provenance/README.md) | Traceability from literature through tests and verification. |
 
 [`AGENTS.md`](../AGENTS.md) defines the workflow. The notation authority is

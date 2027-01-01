@@ -410,7 +410,7 @@ $$
 \end{aligned}
 $$
 
-The combinations $2\lambda-\lambda'$ and $2c-c'$, where the prime exchanges the last two indices, belong to the singles; the doubles contain the bare $\lambda$ and $c$. The densities summed over both spins are, with $\mathsf t$ and $\bar d$ of one spin and $\hat c_{pqrs}=2c_{pqrs}-c_{pqsr}$,
+The combinations $2\lambda-\lambda'$ and $2c-c'$, where the prime exchanges the last two indices, occur in the singles; the doubles need the bare $\lambda$ and $c$ too. The densities summed over both spins are, with $\mathsf t$ and $\bar d$ of one spin and $\hat c_{pqrs}=2c_{pqrs}-c_{pqsr}$,
 
 <a id="ccg-eq-032"></a>
 **Equation `CCG-EQ-032`**
@@ -436,7 +436,7 @@ $$
 \mathfrak M_{\mu p}=\sum_{\nu\lambda\kappa}(\mu\nu|\lambda\kappa)\sum_{qrs}C^{(2)}_{\nu q}C^{(3)}_{\lambda r}C^{(4)}_{\kappa s}\,\mathfrak w_{p;qrs}.
 $$
 
-In every such weight of CCSD at most two of the four indices $p,q,r,s$ are virtual. For example
+With the ladders separated and the single multiplier taken out as a factor, as described below, at most two of the four indices $p,q,r,s$ of every such weight of CCSD are virtual. For example
 
 <a id="ccg-eq-034"></a>
 **Equation `CCG-EQ-034`**

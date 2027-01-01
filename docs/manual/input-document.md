@@ -1,6 +1,6 @@
 # The input document
 
-Verified at M10
+Verified at M11
 
 Each calculation reads one `mahoqc-input` JSON document, version 2.
 The [FCIDUMP converter](mahoqc-fcidump.md#input) instead reads a request
@@ -80,8 +80,8 @@ read as `./--version`. For a line that cannot be written see [failed output](out
 | `ci` | object | only for CI | Required `method` and [CI controls](mahoqc-ci.md#input); rejected by other calculations |
 | `mp2` | object | no | `frozen_core` (default 0) and `memory_mib` (default 512); accepted by [`mahoqc-mp2`](mahoqc-mp2.md#input) and [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#input), and with `method.correlation` `"mp2"` by [`mahoqc-optimize`](mahoqc-optimize.md#input) and [`mahoqc-frequencies`](mahoqc-frequencies.md#input) |
 | `mp2_gradient` | object | no | `max_iterations` (default 200) and `density`; accepted by [`mahoqc-mp2-gradient`](mahoqc-mp2-gradient.md#input), as is `numerics.thresholds.mp2_response`, and with `method.correlation` `"mp2"`, without `density`, by `mahoqc-optimize` and `mahoqc-frequencies` |
-| `cc` | object | no | `model`, `formulation`, `frozen_core`, `max_iterations`, `diis_size` and `memory_mib`, all with defaults; accepted by [`mahoqc-cc`](mahoqc-cc.md#input) and [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#input), as are `numerics.thresholds.cc_residual` and `cc_energy_change` |
-| `cc_gradient` | object | no | `max_iterations` (default 200) and `density`; accepted only by [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#input), as are `numerics.thresholds.cc_multipliers` and `cc_response` |
+| `cc` | object | no | `model`, `formulation`, `frozen_core`, `max_iterations`, `diis_size` and `memory_mib`, all with defaults; accepted by [`mahoqc-cc`](mahoqc-cc.md#input) and [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#input), as are `numerics.thresholds.cc_residual` and `cc_energy_change`, and with `method.correlation` `"ccsd"` or `"ccsd(t)"`, without `model`, by [`mahoqc-optimize`](mahoqc-optimize.md#input) and [`mahoqc-frequencies`](mahoqc-frequencies.md#input) |
+| `cc_gradient` | object | no | `max_iterations` (default 200) and `density`; accepted by [`mahoqc-cc-gradient`](mahoqc-cc-gradient.md#input), as are `numerics.thresholds.cc_multipliers` and `cc_response`, and with the same values of `method.correlation`, without `density`, by `mahoqc-optimize` and `mahoqc-frequencies` |
 | `gausslet` | object | only for `mahoqc-gausslet-scf` | Basis, integrals, start and export of [`mahoqc-gausslet-scf`](mahoqc-gausslet-scf.md#input), which alone accepts it, as it does `numerics.thresholds.gausslet_residual`. Its lengths are in bohr |
 | `gausslet_mp2` | object | only for `mahoqc-gausslet-mp2` | Reference, functions, step and active space of [`mahoqc-gausslet-mp2`](mahoqc-gausslet-mp2.md#input), which alone accepts it |
 | `gausslet_cc` | object | only for `mahoqc-gausslet-cc` | Active space, model, random vectors and solver of [`mahoqc-gausslet-cc`](mahoqc-gausslet-cc.md#input), which alone accepts it |
@@ -236,6 +236,7 @@ paths with `atoms` refer to inline input; for XYZ use `system.geometry.file`.
 | Unknown key | `invalid_input` | the key, for example `numerics.thresholds.x` | `Unknown key "x"` |
 | Section of the wrong JSON type | `invalid_input` | the section | `Expected an object, found a number` |
 | Unknown scalar type | `invalid_input` | `numerics.scalar_type` | `Unknown scalar type "<name>"; the scalar types are binary32, binary64, binary128, and mpfr` |
+| <a id="complex-types"></a>CI, `mahoqc-cc`, `mahoqc-cc-gradient`, and optimization or frequencies with `ccsd` or `ccsd(t)`: one of the names `complex`, `complex_binary32`, `complex_binary64`, `complex_binary128`, `complex_mpfr`, `complex64`, `complex128`. Elsewhere they are unknown types | `unsupported` | `numerics.scalar_type` | `CI requires real orbitals`, `Coupled cluster requires real orbitals` |
 | Scalar type not built | `unsupported` | `numerics.scalar_type` | `The scalar type <name> was not built into this program` |
 | `precision_bits` for a type other than `mpfr` | `invalid_input` | `numerics.precision_bits` | `precision_bits is given only for the scalar type mpfr` |
 | `precision_bits` above 65536 | `invalid_input` | `numerics.precision_bits` | `The precision of mpfr must be at most 65536 bits, not <n>` |

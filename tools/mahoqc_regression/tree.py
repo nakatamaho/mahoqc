@@ -27,8 +27,8 @@ import subprocess
 import time
 from pathlib import Path
 
-from . import (cc_checks, density_checks, exact, gausslet_cc_checks, gausslet_checks, gausslet_mp2_checks, mp2_checks,
-               mp2_gradient_checks, mp2_path_checks)
+from . import (cc_checks, cc_gradient_checks, cc_path_checks, density_checks, exact, gausslet_cc_checks,
+               gausslet_checks, gausslet_mp2_checks, mp2_checks, mp2_gradient_checks, mp2_path_checks)
 from .documents import (CURRENT_VERSIONS, MILESTONE_DIRECTORY, SELF_REFERENCE, Comparison,
                         DocumentError, ExpectedError, ExternalQuantity, bibliography_anchors, case_name_problem,
                         check_molecule_provenance, check_schema, check_xyz, external_precision_problems,
@@ -562,7 +562,7 @@ def check_geometry_limits(effective: dict, supplied: dict, scalar: exact.ScalarT
 
 
 EXTENDED_SCF_PROGRAMS = ("mahoqc-scf-gradient", "mahoqc-optimize", "mahoqc-frequencies", "mahoqc-mp2",
-                         "mahoqc-mp2-gradient", "mahoqc-ci", "mahoqc-cc")
+                         "mahoqc-mp2-gradient", "mahoqc-ci", "mahoqc-cc", "mahoqc-cc-gradient")
 MP2_PROGRAMS = ("mahoqc-mp2", "mahoqc-mp2-gradient")
 GAUSSLET_PROGRAMS = (gausslet_checks.PROGRAM, gausslet_mp2_checks.PROGRAM, gausslet_cc_checks.PROGRAM)
 # Programs that read the output of another one: that program, and the section and key with its path.
@@ -606,6 +606,7 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
     diagnostics = {"gradient_symmetry"}
     limits = set()
     path = mp2_path_checks.asks_for_mp2(program, echo)  # optimization or frequencies with MP2
+    cc_path = cc_path_checks.model_of(program, echo) is not None
     if path:
         keys.add("mp2_response")
         diagnostics |= MP2_DIAGNOSTICS | {"mp2_response_resolution", "gradient_noise", "energy_resolution"}
@@ -619,6 +620,11 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
         diagnostics = {'ci_spin_squared', 'ci_cluster', 'ci_resolution', 'ci_gap', 'ci_metric',
                        'ci_angular', 'ci_generator'}
         limits = set(density_checks.RDM_LIMITS) if 'density' in echo['ci'] else set()
+    elif cc_path or program == "mahoqc-cc-gradient":  # the first with CCSD or CCSD(T) along a path
+        keys.update(cc_gradient_checks.THRESHOLDS)
+        diagnostics = set(cc_gradient_checks.DIAGNOSTICS)
+        if cc_path:
+            diagnostics |= {"gradient_noise", "energy_resolution"}
     elif program == "mahoqc-cc":
         keys.update(("cc_residual", "cc_energy_change"))
         diagnostics = {"cc_metric", "cc_forbidden"}
@@ -641,11 +647,13 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
                 positive_threshold("limit", record, scalar)
         density_checks.check_record(output, scalar)
         effective = {key: value for key, value in effective.items() if key not in limits}
-    if (path or program == "mahoqc-mp2-gradient") and isinstance(effective, dict):
+    density = ("mp2_density" if path or program == "mahoqc-mp2-gradient" else
+               "cc_density" if cc_path or program == "mahoqc-cc-gradient" else None)
+    if density and isinstance(effective, dict):
         # The limits of the density checks are compared with their records below.
-        if not isinstance(effective.get("mp2_density"), list):
-            raise DocumentError(["Invalid effective mp2_density"])
-        effective = {key: value for key, value in effective.items() if key != "mp2_density"}
+        if not isinstance(effective.get(density), list):
+            raise DocumentError([f"Invalid effective {density}"])
+        effective = {key: value for key, value in effective.items() if key != density}
     if not isinstance(effective, dict) or effective.keys() != keys | geometry | diagnostics:
         raise DocumentError([f"Invalid effective {program} threshold keys"])
     results = output.get("results")
@@ -672,8 +680,8 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
     inactive = set()
     if program == 'mahoqc-ci' and symmetry.get('working_group') not in ('O(3)', 'Cinfv', 'Dinfh'):
         inactive.update(('ci_angular', 'ci_generator'))
-    if program == "mahoqc-cc" and not enabled:
-        inactive.add("cc_forbidden")
+    if (cc_path or program in ("mahoqc-cc", "mahoqc-cc-gradient")) and not enabled:
+        inactive.update({"cc_forbidden", "cc_multipliers_forbidden"} & diagnostics)
     if path or program in MP2_PROGRAMS:
         try:
             mp2 = mp2_path_checks.mp2_member(program, results) if path else results.get("mp2")
@@ -704,16 +712,24 @@ def extended_thresholds(program: str, echo: dict, supplied: dict, output: dict |
         if key == "mp2_response":
             requested = positive_threshold(key, supplied, scalar) if key in supplied else None
             mp2_gradient_checks.check_response_threshold(value, requested, scalar)
+        elif key in cc_gradient_checks.THRESHOLDS and program != "mahoqc-cc":
+            pass  # a request above the default is not in effect: cc_gradient_checks.check_thresholds
         elif key in supplied and value != positive_threshold(key, supplied, scalar):
             raise DocumentError([f"Effective {key} differs from the override in {scalar.tag}"])
-    if program == "mahoqc-cc":
+    if program in ("mahoqc-cc", "mahoqc-cc-gradient"):
         cc_checks.check_record(output, scalar)
+    if program == "mahoqc-cc-gradient":
+        cc_gradient_checks.check_record(output, scalar)
+        retained = integer_value(results["orthogonalization"]["retained_count"])
+        cc_gradient_checks.check_thresholds(effective, supplied, retained, scalar)
     if program in MP2_PROGRAMS:
         mp2_checks.check_record(output, scalar)
     if program == "mahoqc-mp2-gradient":
         mp2_gradient_checks.check_record(output, scalar)
     if path:
         mp2_path_checks.check_record(program, output, supplied, scalar)
+    if cc_path:
+        cc_path_checks.check_record(program, output, supplied, scalar)
     return {key: effective[key] for key in keys} | supplied
 
 
@@ -795,10 +811,15 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
                 echo["mp2_gradient"] = mp2_gradient_checks.echo(document.get("mp2_gradient", {}))
             elif path:
                 echo["mp2_gradient"] = mp2_path_checks.echo(document.get("mp2_gradient", {}))
+        if cc_path_checks.model_of(program, document) is not None:
+            echo["cc"] = cc_path_checks.cc_echo(document.get("cc", {}), document["method"].get("name"), scalar_type)
+            echo["cc_gradient"] = mp2_path_checks.echo(document.get("cc_gradient", {}), "cc_gradient")
         if program == 'mahoqc-ci':
             echo['ci'] = ci_echo(document.get('ci'), system, output)
-        elif program == "mahoqc-cc":
+        elif program in ("mahoqc-cc", "mahoqc-cc-gradient"):
             echo["cc"] = cc_checks.cc_echo(document.get("cc", {}), document["method"].get("name"), scalar_type)
+            if program == "mahoqc-cc-gradient":
+                echo["cc_gradient"] = cc_gradient_checks.echo(document.get("cc_gradient", {}))
         elif program == "mahoqc-frequencies":
             echo["frequencies"] = {"masses": []} | document.get("frequencies", {})
         elif program == "mahoqc-optimize":

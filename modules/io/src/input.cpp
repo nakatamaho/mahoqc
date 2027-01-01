@@ -249,8 +249,8 @@ OutputOptions read_output(const JsonValue& document, const InputSource& source, 
 // mahoqc-optimize, `frequencies` for mahoqc-frequencies; docs/design/mp2.md
 // for mahoqc-mp2; `mp2` and `mp2_gradient` for mahoqc-mp2-gradient and, with
 // `method.correlation`, for mahoqc-optimize and mahoqc-frequencies, mp2-gradients.md;
-// `ci` for mahoqc-ci; `cc` for mahoqc-cc; `cc` and `cc_gradient` for mahoqc-cc-gradient,
-// cc-gradients.md; `gausslet` for mahoqc-gausslet-scf;
+// `ci` for mahoqc-ci; `cc` for mahoqc-cc; `cc` and `cc_gradient` for mahoqc-cc-gradient and
+// for the same two programs, cc-gradients.md; `gausslet` for mahoqc-gausslet-scf;
 // `gausslet_mp2` for mahoqc-gausslet-mp2; `gausslet_cc` for mahoqc-gausslet-cc). Every other
 // executable refuses them as unknown keys.
 constexpr std::array<std::string_view, 10> owned_section_names{

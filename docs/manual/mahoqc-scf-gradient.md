@@ -1,6 +1,6 @@
 # `mahoqc-scf-gradient`
 
-Verified at M10
+Verified at M11
 
 `mahoqc-scf-gradient` runs the Hartree–Fock calculation of
 [`mahoqc-scf`](mahoqc-scf.md) (RHF, UHF or ROHF, with DIIS, restart and
@@ -249,7 +249,7 @@ applicable gradient warnings follow in table order:
 | Warning | When |
 | --- | --- |
 | `The net force <f> hartree/bohr exceeds the gate <g> (GRD-EQ-006)` | The largest absolute component of `net_force` exceeds $\tau_{\mathrm{sym}}$ |
-| `The net torque <t> hartree exceeds the gate <g> (GRD-EQ-006)` | The largest absolute component of `net_torque` exceeds $\tau_{\mathrm{sym}} \max(1, \max_A \lVert \mathbf R_A - \mathbf o \rVert) + 16 r$, $r$ the residual of the last SCF iteration in hartree (proposed gate, under owner review); checked only when no overlap mode was dropped or the functions are spherical, where the rotational sum rule holds |
+| `The net torque <t> hartree exceeds the gate <g> (GRD-EQ-006)` | The largest absolute component of `net_torque` exceeds $\tau_{\mathrm{sym}} \max(1, \max_A \lVert \mathbf R_A - \mathbf o \rVert) + 16 r$, $r$ the residual of the last SCF iteration in hartree (the factor 16 is measured, not derived); checked only when no overlap mode was dropped or the functions are spherical, where the rotational sum rule holds |
 | `The retained-space complement term (GRD-EQ-004) is nonzero: <n> overlap modes dropped` | Overlap modes were dropped and the `truncation` term has a nonzero component |
 
 Errors exit 1 without results. Validation and calculation failures write no

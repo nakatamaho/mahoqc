@@ -1,12 +1,8 @@
-// The members `cc` and `cc_gradient` of an output of mahoqc-cc-gradient with their thresholds, and
-// its warnings (docs/design/cc-gradients.md, "mahoqc-cc-gradient"). Included in the application
-// namespace after cc_report.hpp and correlated_report.hpp.
+// The members `cc` and `cc_gradient` of an output with the gradient of CCSD or CCSD(T), with their
+// thresholds, for mahoqc-cc-gradient and the programs along a path (docs/design/cc-gradients.md,
+// "mahoqc-cc-gradient"). Included after cc_report.hpp, correlated_report.hpp and cc_gradient.hpp in
+// the application namespace of the program.
 #pragma once
-
-// Of every run: nothing in it tells one solution of the coupled-cluster equations from another.
-constexpr const char* solution_warning =
-    "The coupled-cluster solution was reached from zero amplitudes; no check identifies it among "
-    "several solutions.";
 
 // The member of mahoqc-cc. Its bytes of the triples are those of the phase of this program.
 template <mahoqc::RealScalar R>
