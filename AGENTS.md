@@ -204,6 +204,17 @@ The evidence is the source itself or an independent derivation, never another
 program. The formulation MUST NOT cite that page as authority, and no entry may
 contain a private path.
 
+What the sources do not determine about a method MUST be entered in
+[`UNDECIDABLES.md`](UNDECIDABLES.md) in the same commit as the work that found
+it: a missing number, an undefined rule, a contradiction that no source
+settles. Each entry has a permanent ID, a state (open, inferred or accepted)
+and what MahoQC does about it. A gap MUST NOT be filled silently, from memory,
+or from another program. A reading is inferred only if published numbers exclude
+the others by clearly more than their rounding, and it MUST be named as inferred
+in the manual and in the output. Only the owner accepts an entry. An entry is
+not deleted or renumbered when it is settled; its state changes, with evidence
+and date (owner decision, 2027-01-01).
+
 ## Documentation layers
 
 Documentation directories have distinct roles. A document MUST NOT silently
