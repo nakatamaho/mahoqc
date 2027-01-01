@@ -1,0 +1,504 @@
+# Printed values used as tests of MNDO, AM1, PM3 and PM6 (M14). Plan and use: docs/verification/nddo.md#cases
+# One line for one printed value. Tab-separated; the first line without "#" has the column names. Checked by tools/check-nddo-cases.py.
+# id              permanent; never used again for another value
+# test            tests of docs/verification/nddo.md, M1 to M8 and T0 to T7, separated by commas
+# formula, isomer composition and the species meant; M7 has free atoms
+# multiplicity    with reference RHF always 1; valence electrons only
+# reference       RHF, UHF, half-electron (NDO-EQ-014; reference program only), none (M7)
+# solution        lowest = lowest one from the starts of the plan; otherwise how the other one is recognized
+# printed         the number compared, in the unit given
+# sum_of          "-": the source prints the number itself; "a b": it prints a reference value a and an error b, and printed = a + b
+# source, place   anchor in docs/references/bibliography.md; page or table, and row. Tables S1 and S2 are in the supplement of Stewart 2007
+# geometry        optimized, or the constraint
+# limit           largest difference allowed, in the same unit; from the rounding of the print and the constants
+# status          required; diagnostic (calculated and shown, never counted as passed); holdout (chosen before any calculation)
+# trial           result of the trial calculations of 2027-01-01: met, missed, not_calculated
+# Frozen: lines of MNDO, AM1 and PM3 before part B, those of PM6 before part C. After that no line is added, removed or given another
+# status, limit or solution because of a result; only an error of typing is corrected, with a note in the plan.
+# Holdouts, chosen from the print alone before any calculation of them. A row that cannot be used is replaced by the next one that can.
+#   MNDO, AM1: every tenth of the 138 rows of table II of Dewar et al. 1985, left column first. Not used: rows calculated in the trials, errors
+#     printed without a decimal, names that leave the constitution open (acetylacetone: keto or enol).
+#   PM3: every twentieth of the 312 rows with at most five atoms in tables I and II of Stewart 1989 II. Not used: atoms, rows calculated in the
+#     trials, odd numbers of electrons, Al (printed values of higher solutions), names that leave isomer or state open, rows drawn already.
+#   PM6: every fortieth of the 554 rows of table S1 with 2 to 12 atoms, elements of part C only and numbers for all pairs in table 4. Not used:
+#     rows calculated in the trials, odd numbers of electrons, names that leave the constitution open.
+id	method	test	formula	isomer	charge	multiplicity	reference	solution	observable	printed	sum_of	unit	source	place	geometry	limit	status	trial	note
+MNDO-001	MNDO	M1	H2	hydrogen	0	1	RHF	lowest	heat_of_formation	0.7	0.0 0.7	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row hydrogen	optimized	0.15	required	met	-
+MNDO-002	MNDO	M1	CH4	methane	0	1	RHF	lowest	heat_of_formation	-11.9	-17.8 5.9	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row methane	optimized	0.15	required	met	-
+MNDO-003	MNDO	M1	C2H2	acetylene	0	1	RHF	lowest	heat_of_formation	57.9	54.5 3.4	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row acetylene	optimized	0.15	required	met	-
+MNDO-004	MNDO	M1	C4H2	diacetylene	0	1	RHF	lowest	heat_of_formation	103.2	113.0 -9.8	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row diacetylene	optimized	0.15	required	met	-
+MNDO-005	MNDO	M1	N2	nitrogen	0	1	RHF	lowest	heat_of_formation	8.3	0.0 8.3	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row nitrogen	optimized	0.15	required	met	-
+MNDO-006	MNDO	M1,M4	NH3	ammonia	0	1	RHF	lowest	heat_of_formation	-6.4	-11.0 4.6	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row ammonia	optimized	0.15	required	met	-
+MNDO-007	MNDO	M1	CHN	hydrogen cyanide	0	1	RHF	lowest	heat_of_formation	35.3	32.3 3.0	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row hydrogen cyanide	optimized	0.15	required	met	-
+MNDO-008	MNDO	M1	C2N2	cyanogen	0	1	RHF	lowest	heat_of_formation	66.6	73.3 -6.7	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row cyanogen	optimized	0.15	required	met	-
+MNDO-009	MNDO	M1	N2H4	hydrazine	0	1	RHF	lowest	heat_of_formation	14.2	22.8 -8.6	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row hydrazine	optimized	0.15	required	met	-
+MNDO-010	MNDO	M1	N2H2	cis-diimine	0	1	RHF	lowest	heat_of_formation	33.7	50.9 -17.2	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row cis-diimine	optimized	0.15	required	met	-
+MNDO-011	MNDO	M1	CH2N2	diazomethane	0	1	RHF	lowest	heat_of_formation	67.3	71.0 -3.7	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row diazomethane	optimized	0.15	required	met	-
+MNDO-012	MNDO	M1	CH2N2	diazirene	0	1	RHF	lowest	heat_of_formation	72.4	79.0 -6.6	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row diazirene	optimized	0.15	required	met	-
+MNDO-013	MNDO	M1	HN3	hydrogen azide	0	1	RHF	lowest	heat_of_formation	73.1	70.3 2.8	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row hydrogen azide	optimized	0.15	required	met	-
+MNDO-014	MNDO	M1	O2	oxygen, singlet	0	1	RHF	lowest	heat_of_formation	12.1	22.0 -9.9	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row oxygen	optimized	0.15	required	met	-
+MNDO-015	MNDO	M1	O3	ozone	0	1	RHF	lowest	heat_of_formation	48.5	34.2 14.3	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row ozone	optimized	0.15	required	met	-
+MNDO-016	MNDO	M1,M4	H2O	water	0	1	RHF	lowest	heat_of_formation	-60.9	-57.8 -3.1	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row water	optimized	0.15	required	met	-
+MNDO-017	MNDO	M1	CH4O	methanol	0	1	RHF	lowest	heat_of_formation	-57.36	-48.16 -9.2	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row methanol	optimized	0.15	required	met	-
+MNDO-018	MNDO	M1	H2O2	hydrogen peroxide	0	1	RHF	lowest	heat_of_formation	-38.2	-32.5 -5.7	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row hydrogen peroxide	optimized	0.15	required	met	-
+MNDO-019	MNDO	M1	CO	carbon monoxide	0	1	RHF	lowest	heat_of_formation	-5.9	-26.4 20.5	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row carbon monoxide	optimized	0.15	required	met	-
+MNDO-020	MNDO	M1	CO2	carbon dioxide	0	1	RHF	lowest	heat_of_formation	-75.1	-94.1 19.0	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row carbon dioxide	optimized	0.15	required	met	-
+MNDO-021	MNDO	M1	C3O2	carbon suboxide	0	1	RHF	lowest	heat_of_formation	-23.5	-22.4 -1.1	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row carbon suboxide	optimized	0.15	required	met	-
+MNDO-022	MNDO	M1	CH2O	formaldehyde	0	1	RHF	lowest	heat_of_formation	-32.9	-25.9 -7.0	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row formaldehyde	optimized	0.15	required	met	-
+MNDO-023	MNDO	M1	C2H2O	ketene	0	1	RHF	lowest	heat_of_formation	-6.8	-11.4 4.6	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row ketene	optimized	0.15	required	met	-
+MNDO-024	MNDO	M1	C2H2O2	glyoxal, trans	0	1	RHF	lowest	heat_of_formation	-61.4	-50.7 -10.7	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row glyoxal	optimized	0.15	required	met	-
+MNDO-025	MNDO	M1	CH2O2	formic acid	0	1	RHF	lowest	heat_of_formation	-92.6	-90.5 -2.1	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row formic acid	optimized	0.15	required	met	-
+MNDO-026	MNDO	M1	N2O	nitrous oxide	0	1	RHF	lowest	heat_of_formation	31.0	19.6 11.4	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row nitrous oxide	optimized	0.15	required	met	-
+MNDO-027	MNDO	M1	HNO2	nitrous acid, trans	0	1	RHF	lowest	heat_of_formation	-40.7	-18.8 -21.9	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row nitrous acid	optimized	0.15	required	met	-
+MNDO-028	MNDO	M1	C2H6	ethane	0	1	RHF	lowest	heat_of_formation	-19.74	-20.04 0.3	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row ethane	optimized	0.15	required	met	-
+MNDO-029	MNDO	M1	C2H4	ethylene	0	1	RHF	lowest	heat_of_formation	15.3	12.4 2.9	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Ethylene	optimized	0.15	required	met	-
+MNDO-030	MNDO	M1	C2H3N	acetonitrile	0	1	RHF	lowest	heat_of_formation	19.2	20.9 -1.7	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Acetonitrile	optimized	0.15	required	met	-
+MNDO-031	MNDO	M1	C2H3N	methyl isocyanide	0	1	RHF	lowest	heat_of_formation	60.4	35.6 24.8	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Methyl isocyanide	optimized	0.15	required	met	-
+MNDO-032	MNDO	M1	HNO3	nitric acid	0	1	RHF	lowest	heat_of_formation	-17.5	-32.1 14.6	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Nitric acid	optimized	0.15	required	met	-
+MNDO-033	MNDO	M1	CHNO	isocyanic acid, HNCO	0	1	RHF	lowest	heat_of_formation	-10.8	-24.3 13.5	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Hydrogen isocyanate	optimized	0.15	required	met	-
+MNDO-034	MNDO	M1	CH3NO	formamide	0	1	RHF	lowest	heat_of_formation	-40.2	-44.5 4.3	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Formamide	optimized	0.15	required	met	-
+AM1-001	AM1	M2	H2	hydrogen	0	1	RHF	lowest	heat_of_formation	-5.2	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row hydrogen	optimized	0.1	required	met	-
+AM1-002	AM1	M2	CH4	methane	0	1	RHF	lowest	heat_of_formation	-8.8	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row methane	optimized	0.1	required	met	-
+AM1-003	AM1	M2	C2H2	acetylene	0	1	RHF	lowest	heat_of_formation	54.8	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row acetylene	optimized	0.1	required	met	-
+AM1-004	AM1	M2	C4H2	diacetylene	0	1	RHF	lowest	heat_of_formation	106.1	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row diacetylene	optimized	0.1	required	met	-
+AM1-005	AM1	M2	N2	nitrogen	0	1	RHF	lowest	heat_of_formation	11.2	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row nitrogen	optimized	0.1	required	met	-
+AM1-006	AM1	M2,M4	NH3	ammonia	0	1	RHF	lowest	heat_of_formation	-7.3	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row ammonia	optimized	0.1	required	met	-
+AM1-007	AM1	M2	CHN	hydrogen cyanide	0	1	RHF	lowest	heat_of_formation	31.0	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row hydrogen cyanide	optimized	0.1	required	met	-
+AM1-008	AM1	M2	C2N2	cyanogen	0	1	RHF	lowest	heat_of_formation	67.9	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row cyanogen	optimized	0.1	required	met	-
+AM1-009	AM1	M2	N2H4	hydrazine	0	1	RHF	lowest	heat_of_formation	13.7	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row hydrazine	optimized	0.1	required	met	-
+AM1-010	AM1	M2	N2H2	cis-diimine	0	1	RHF	lowest	heat_of_formation	32.4	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row cis-diimine	optimized	0.1	required	met	-
+AM1-011	AM1	M2	CH2N2	diazomethane	0	1	RHF	lowest	heat_of_formation	62.7	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row diazomethane	optimized	0.1	required	met	-
+AM1-012	AM1	M2	CH2N2	diazirene	0	1	RHF	lowest	heat_of_formation	86.8	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row diazirene	optimized	0.1	required	met	-
+AM1-013	AM1	M2	HN3	hydrogen azide	0	1	RHF	lowest	heat_of_formation	75.9	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row hydrogen azide	optimized	0.1	required	met	-
+AM1-014	AM1	M2	O2	oxygen, singlet	0	1	RHF	lowest	heat_of_formation	0.7	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row oxygen	optimized	0.1	required	met	-
+AM1-015	AM1	M2	O3	ozone	0	1	RHF	lowest	heat_of_formation	37.8	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row ozone	optimized	0.1	required	met	-
+AM1-016	AM1	M2,M4	H2O	water	0	1	RHF	lowest	heat_of_formation	-59.2	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row water	optimized	0.1	required	met	-
+AM1-017	AM1	M2	CH4O	methanol	0	1	RHF	lowest	heat_of_formation	-57.0	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row methanol	optimized	0.1	required	met	-
+AM1-018	AM1	M2	H2O2	hydrogen peroxide	0	1	RHF	lowest	heat_of_formation	-35.3	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row hydrogen peroxide	optimized	0.1	required	met	-
+AM1-019	AM1	M2	CO	carbon monoxide	0	1	RHF	lowest	heat_of_formation	-5.7	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row carbon monoxide	optimized	0.1	required	met	-
+AM1-020	AM1	M2	CO2	carbon dioxide	0	1	RHF	lowest	heat_of_formation	-79.8	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row carbon dioxide	optimized	0.1	required	met	-
+AM1-021	AM1	M2	C3O2	carbon suboxide	0	1	RHF	lowest	heat_of_formation	-14.6	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row carbon suboxide	optimized	0.1	required	met	-
+AM1-022	AM1	M2	CH2O	formaldehyde	0	1	RHF	lowest	heat_of_formation	-31.5	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row formaldehyde	optimized	0.1	required	met	-
+AM1-023	AM1	M2	C2H2O	ketene	0	1	RHF	lowest	heat_of_formation	-5.7	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row ketene	optimized	0.1	required	met	-
+AM1-024	AM1	M2	C2H2O2	glyoxal, trans	0	1	RHF	lowest	heat_of_formation	-58.7	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row glyoxal	optimized	0.1	required	met	-
+AM1-025	AM1	M2	CH2O2	formic acid	0	1	RHF	lowest	heat_of_formation	-97.4	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row formic acid	optimized	0.1	required	met	-
+AM1-026	AM1	M2	N2O	nitrous oxide	0	1	RHF	lowest	heat_of_formation	28.5	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row nitrous oxide	optimized	0.1	required	met	-
+AM1-027	AM1	M2	HNO2	nitrous acid, trans	0	1	RHF	lowest	heat_of_formation	-39.4	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row nitrous acid	optimized	0.1	required	met	-
+AM1-028	AM1	M2	C2H6	ethane	0	1	RHF	lowest	heat_of_formation	-17.4	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row ethane	optimized	0.1	required	met	-
+AM1-029	AM1	M2	C2H4	ethylene	0	1	RHF	lowest	heat_of_formation	16.4	12.4 4.0	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Ethylene	optimized	0.1	required	met	-
+AM1-030	AM1	M2	C2H3N	acetonitrile	0	1	RHF	lowest	heat_of_formation	19.3	20.9 -1.6	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Acetonitrile	optimized	0.1	required	met	-
+AM1-031	AM1	M2	C2H3N	methyl isocyanide	0	1	RHF	lowest	heat_of_formation	50.4	35.6 14.8	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Methyl isocyanide	optimized	0.1	required	met	-
+AM1-032	AM1	M2	HNO3	nitric acid	0	1	RHF	lowest	heat_of_formation	-37.5	-32.1 -5.4	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Nitric acid	optimized	0.1	required	met	-
+AM1-033	AM1	M2	CHNO	isocyanic acid, HNCO	0	1	RHF	lowest	heat_of_formation	-15.2	-24.3 9.1	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Hydrogen isocyanate	optimized	0.1	required	met	-
+AM1-034	AM1	M2	CH3NO	formamide	0	1	RHF	lowest	heat_of_formation	-44.8	-44.5 -0.3	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Formamide	optimized	0.1	required	met	-
+MNDO-035	MNDO	M1	C2H4	ethylene	0	1	RHF	lowest	heat_of_formation	15.64	12.54 3.1	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row ethylene	optimized	0.15	diagnostic	missed	error of 1985, that of 1989 is met
+MNDO-036	MNDO	M1	HNO3	nitric acid	0	1	RHF	lowest	heat_of_formation	-17.3	-32.1 14.8	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row nitric acid	optimized	0.15	diagnostic	missed	error of 1985, that of 1989 is met
+MNDO-037	MNDO	M1	CH3NO	formamide	0	1	RHF	lowest	heat_of_formation	-39.4	-44.5 5.1	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row formamide	optimized	0.15	diagnostic	missed	error of 1985, that of 1989 is met
+AM1-035	AM1	M2	HNO3	nitric acid	0	1	RHF	lowest	heat_of_formation	-37.3	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row nitric acid	optimized	0.1	diagnostic	missed	value of 1985, that of 1989 is met
+MNDO-038	MNDO	M1	HF	hydrogen fluoride	0	1	RHF	lowest	heat_of_formation	-59.7	-65.1 5.4	kilocalorie_per_mole	stewart-1989-ii	p. 228, table I, row Hydrogen fluoride	optimized	0.15	required	met	-
+MNDO-039	MNDO	M1	F2	fluorine	0	1	RHF	lowest	heat_of_formation	7.3	0.0 7.3	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Fluorine	optimized	0.15	required	met	-
+MNDO-040	MNDO	M1	CH3F	fluoromethane	0	1	RHF	lowest	heat_of_formation	-60.9	-56.8 -4.1	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Fluoromethane	optimized	0.15	required	met	-
+MNDO-041	MNDO	M1	CH2F2	difluoromethane	0	1	RHF	lowest	heat_of_formation	-111.7	-108.1 -3.6	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Difluoromethane	optimized	0.15	required	met	-
+MNDO-042	MNDO	M1	CHF3	trifluoromethane	0	1	RHF	lowest	heat_of_formation	-163.8	-166.3 2.5	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Trifluoromethane	optimized	0.15	required	met	-
+MNDO-043	MNDO	M1	CF4	tetrafluoromethane	0	1	RHF	lowest	heat_of_formation	-214.2	-223.3 9.1	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Carbon tetrafluoride	optimized	0.15	required	met	-
+MNDO-044	MNDO	M1	OF2	oxygen difluoride	0	1	RHF	lowest	heat_of_formation	18.2	5.9 12.3	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Difluorine oxide	optimized	0.15	required	met	-
+MNDO-045	MNDO	M1	NF3	nitrogen trifluoride	0	1	RHF	lowest	heat_of_formation	-34.2	-31.6 -2.6	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Nitrogen trifluoride	optimized	0.15	required	met	-
+MNDO-046	MNDO	M1	COF2	carbonyl fluoride	0	1	RHF	lowest	heat_of_formation	-138.6	-152.7 14.1	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Carbonyl fluoride	optimized	0.15	required	met	-
+MNDO-047	MNDO	M1	CNF	cyanogen fluoride, FCN	0	1	RHF	lowest	heat_of_formation	-2.3	8.6 -10.9	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Cyanogen fluoride	optimized	0.15	required	met	-
+MNDO-048	MNDO	M1	C2HF	fluoroacetylene	0	1	RHF	lowest	heat_of_formation	15.7	30.0 -14.3	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Fluoroacetylene	optimized	0.15	required	met	-
+MNDO-049	MNDO	M1	C2F2	difluoroacetylene	0	1	RHF	lowest	heat_of_formation	-21.0	5.0 -26.0	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Difluoroacetylene	optimized	0.15	required	met	-
+MNDO-050	MNDO	M8	CH3	methyl	0	2	half-electron	lowest	heat_of_formation	25.8	34.8 -9.0	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Methyl radical	optimized	0.15	required	met	-
+MNDO-051	MNDO	M8	C2H3	vinyl	0	2	half-electron	lowest	heat_of_formation	63.8	59.6 4.2	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Vinyl	optimized	0.15	required	met	-
+MNDO-052	MNDO	M8	C2H5	ethyl	0	2	half-electron	lowest	heat_of_formation	12.8	25.0 -12.2	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Ethyl radical	optimized	0.15	required	met	-
+MNDO-053	MNDO	M8	NH2	amidogen	0	2	half-electron	lowest	heat_of_formation	37.0	45.5 -8.5	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Amidogen	optimized	0.15	required	met	-
+MNDO-054	MNDO	M8	CH4N	methylaminyl, CH3NH	0	2	half-electron	lowest	heat_of_formation	32.7	37.0 -4.3	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row CH3-NH	optimized	0.15	required	met	-
+MNDO-055	MNDO	M8	HO	hydroxyl	0	2	half-electron	lowest	heat_of_formation	0.5	9.5 -9.0	kilocalorie_per_mole	stewart-1989-ii	p. 225, table I, row Hydroxyl radical	optimized	0.15	required	met	-
+MNDO-056	MNDO	M8	CH3O	methoxy	0	2	half-electron	lowest	heat_of_formation	-0.2	-0.5 0.3	kilocalorie_per_mole	stewart-1989-ii	p. 225, table I, row Methoxy	optimized	0.15	required	met	-
+MNDO-057	MNDO	M8	CHO	formyl, HCO	0	2	half-electron	lowest	heat_of_formation	-0.4	10.4 -10.8	kilocalorie_per_mole	stewart-1989-ii	p. 225, table I, row HCO	optimized	0.15	required	met	-
+MNDO-058	MNDO	M8	NO	nitric oxide	0	2	half-electron	lowest	heat_of_formation	-0.1	21.6 -21.7	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Nitrogen oxide	optimized	0.15	required	met	-
+MNDO-059	MNDO	M8	NO2	nitrogen dioxide	0	2	half-electron	lowest	heat_of_formation	-4.6	7.9 -12.5	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Nitrogen dioxide	optimized	0.15	required	met	-
+MNDO-060	MNDO	M8	N3	azide, N3	0	2	half-electron	lowest	heat_of_formation	102.4	99.0 3.4	kilocalorie_per_mole	stewart-1989-ii	p. 228, table I, row Azide	optimized	0.15	required	met	-
+MNDO-061	MNDO	M8	CN	cyano, CN	0	2	half-electron	lowest	heat_of_formation	129.3	104.0 25.3	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Cyanide	optimized	0.15	required	met	-
+MNDO-062	MNDO	M8	CH2	methylene, triplet	0	3	half-electron	lowest	heat_of_formation	77.3	92.3 -15.0	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Methylene, triplet	optimized	0.15	required	met	-
+MNDO-063	MNDO	M8	O2	oxygen, triplet	0	3	half-electron	lowest	heat_of_formation	-15.3	0.0 -15.3	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Oxygen (triplet)	optimized	0.15	required	met	-
+AM1-036	AM1	M8	CH3	methyl	0	2	half-electron	lowest	heat_of_formation	31.25	-	kilocalorie_per_mole	dewar-1985	p. 3905, table V, row CH3 radical	optimized	0.15	required	met	-
+AM1-037	AM1	M8	C2H3	vinyl	0	2	half-electron	lowest	heat_of_formation	64.78	-	kilocalorie_per_mole	dewar-1985	p. 3905, table V, row C2H3 radical	optimized	0.15	required	met	-
+AM1-038	AM1	M8	C2H5	ethyl	0	2	half-electron	lowest	heat_of_formation	18.1	25.0 -6.9	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Ethyl radical	optimized	0.15	required	met	-
+AM1-039	AM1	M8	NH2	amidogen	0	2	half-electron	lowest	heat_of_formation	38.41	-	kilocalorie_per_mole	dewar-1985	p. 3905, table V, row NH2 radical	optimized	0.15	required	met	-
+AM1-040	AM1	M8	CH4N	methylaminyl, CH3NH	0	2	half-electron	lowest	heat_of_formation	34.12	-	kilocalorie_per_mole	dewar-1985	p. 3905, table V, row CH3NH radical	optimized	0.15	required	met	-
+AM1-041	AM1	M8	HO	hydroxyl	0	2	half-electron	lowest	heat_of_formation	0.9	9.5 -8.6	kilocalorie_per_mole	stewart-1989-ii	p. 225, table I, row Hydroxyl radical	optimized	0.15	required	met	-
+AM1-042	AM1	M8	CH3O	methoxy	0	2	half-electron	lowest	heat_of_formation	-3.7	-0.5 -3.2	kilocalorie_per_mole	stewart-1989-ii	p. 225, table I, row Methoxy	optimized	0.15	required	met	-
+AM1-043	AM1	M8	CHO	formyl, HCO	0	2	half-electron	lowest	heat_of_formation	-1.0	10.4 -11.4	kilocalorie_per_mole	stewart-1989-ii	p. 225, table I, row HCO	optimized	0.15	required	met	-
+AM1-044	AM1	M8	NO	nitric oxide	0	2	half-electron	lowest	heat_of_formation	1.2	21.6 -20.4	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Nitrogen oxide	optimized	0.15	required	met	-
+AM1-045	AM1	M8	NO2	nitrogen dioxide	0	2	half-electron	lowest	heat_of_formation	-15.0	7.9 -22.9	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Nitrogen dioxide	optimized	0.15	required	met	-
+AM1-046	AM1	M8	N3	azide, N3	0	2	half-electron	lowest	heat_of_formation	107.4	-	kilocalorie_per_mole	dewar-1985	p. 3905, table V, row N3 radical	optimized	0.15	required	met	-
+AM1-047	AM1	M8	CN	cyano, CN	0	2	half-electron	lowest	heat_of_formation	114.4	104.0 10.4	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Cyanide	optimized	0.15	required	met	-
+AM1-048	AM1	M8	CH2	methylene, triplet	0	3	half-electron	lowest	heat_of_formation	80.8	92.3 -11.5	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Methylene, triplet	optimized	0.15	required	met	-
+AM1-049	AM1	M8	O2	oxygen, triplet	0	3	half-electron	lowest	heat_of_formation	-27.0	0.0 -27.0	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Oxygen (triplet)	optimized	0.15	required	met	-
+AM1-050	AM1	M8	HO	hydroxyl	0	2	half-electron	lowest	heat_of_formation	1.07	-	kilocalorie_per_mole	dewar-1985	p. 3905, table V, row OH radical	optimized	0.15	diagnostic	met	value of 1985, that of 1989 is met
+AM1-051	AM1	M8	CH3O	methoxy	0	2	half-electron	lowest	heat_of_formation	-3.54	-	kilocalorie_per_mole	dewar-1985	p. 3905, table V, row CH3O radical	optimized	0.15	diagnostic	met	value of 1985, that of 1989 is met
+AM1-052	AM1	M8	CHO	formyl, HCO	0	2	half-electron	lowest	heat_of_formation	-0.72	-	kilocalorie_per_mole	dewar-1985	p. 3905, table V, row HCO radical	optimized	0.15	diagnostic	missed	value of 1985, that of 1989 is met
+AM1-053	AM1	M8	NO	nitric oxide	0	2	half-electron	lowest	heat_of_formation	1.38	-	kilocalorie_per_mole	dewar-1985	p. 3905, table V, row NO radical	optimized	0.15	diagnostic	missed	value of 1985, that of 1989 is met
+AM1-054	AM1	M8	NO2	nitrogen dioxide	0	2	half-electron	lowest	heat_of_formation	-14.68	-	kilocalorie_per_mole	dewar-1985	p. 3905, table V, row NO2 radical	optimized	0.15	diagnostic	missed	value of 1985, that of 1989 is met
+AM1-055	AM1	M8	C2H5	ethyl	0	2	UHF	lowest	heat_of_formation	15.48	-	kilocalorie_per_mole	dewar-1985	p. 3905, table V, row C2H5 radical	optimized	0.15	required	met	exception, a UHF value
+MNDO-064	MNDO	M7	H	atom	0	2	none	none	rho0	0.560345	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column H	none	0.0000005	required	met	-
+MNDO-065	MNDO	M7	B	atom	0	2	none	none	rho0	0.679822	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column B	none	0.0000005	required	met	-
+MNDO-066	MNDO	M7	B	atom	0	2	none	none	rho1	0.539446	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column B	none	0.0000005	required	met	-
+MNDO-067	MNDO	M7	B	atom	0	2	none	none	rho2	0.476128	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column B	none	0.0000005	required	met	-
+MNDO-068	MNDO	M7	B	atom	0	2	none	none	u_s	-34.547130	-	electronvolt	dewar-thiel-1977a	p. 4905, table III, column B	none	0.0000005	required	met	-
+MNDO-069	MNDO	M7	C	atom	0	3	none	none	rho0	0.588660	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column C	none	0.0000005	required	met	-
+MNDO-070	MNDO	M7	C	atom	0	3	none	none	rho1	0.430254	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column C	none	0.0000005	required	met	-
+MNDO-071	MNDO	M7	C	atom	0	3	none	none	rho2	0.395734	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column C	none	0.0000005	required	met	-
+MNDO-072	MNDO	M7	C	atom	0	3	none	none	u_s	-52.279745	-	electronvolt	dewar-thiel-1977a	p. 4905, table III, column C	none	0.0000005	required	met	-
+MNDO-073	MNDO	M7	N	atom	0	4	none	none	rho0	0.529751	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column N	none	0.0000005	required	met	-
+MNDO-074	MNDO	M7	N	atom	0	4	none	none	rho1	0.337322	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column N	none	0.0000005	required	met	-
+MNDO-075	MNDO	M7	N	atom	0	4	none	none	rho2	0.324853	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column N	none	0.0000005	required	met	historical, h_pp = 0.70 eV; not the production value
+MNDO-076	MNDO	M7	N	atom	0	4	none	none	u_s	-71.932122	-	electronvolt	dewar-thiel-1977a	p. 4905, table III, column N	none	0.0000005	required	met	historical, h_pp = 0.70 eV; not the production value
+MNDO-077	MNDO	M7	O	atom	0	3	none	none	rho0	0.466882	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column O	none	0.0000005	required	met	-
+MNDO-078	MNDO	M7	O	atom	0	3	none	none	rho1	0.275822	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column O	none	0.0000005	required	met	-
+MNDO-079	MNDO	M7	O	atom	0	3	none	none	rho2	0.278628	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column O	none	0.0000005	required	met	-
+MNDO-080	MNDO	M7	F	atom	0	2	none	none	rho0	0.425492	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column F	none	0.0000005	required	met	-
+MNDO-081	MNDO	M7	F	atom	0	2	none	none	rho1	0.243849	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column F	none	0.0000005	required	met	-
+MNDO-082	MNDO	M7	F	atom	0	2	none	none	rho2	0.255793	-	angstrom	dewar-thiel-1977a	p. 4905, table IV, column F	none	0.0000005	required	met	-
+MNDO-083	MNDO	M7	F	atom	0	2	none	none	u_s	-131.071548	-	electronvolt	dewar-thiel-1977a	p. 4905, table III, column F	none	0.0000005	required	met	-
+PM3-001	PM3	M3	H2	hydrogen	0	1	RHF	lowest	heat_of_formation	-13.4	-	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Hydrogen	optimized	0.15	required	met	-
+PM3-002	PM3	M3	CH4	methane	0	1	RHF	lowest	heat_of_formation	-13.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Methane	optimized	0.15	required	met	-
+PM3-003	PM3	M3	C2H2	acetylene	0	1	RHF	lowest	heat_of_formation	50.7	-	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Acetylene	optimized	0.15	required	met	-
+PM3-004	PM3	M3	CO	carbon monoxide	0	1	RHF	lowest	heat_of_formation	-19.7	-	kilocalorie_per_mole	stewart-1989-ii	p. 225, table I, row Carbon monoxide	optimized	0.15	required	met	-
+PM3-005	PM3	M3	CO2	carbon dioxide	0	1	RHF	lowest	heat_of_formation	-85.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Carbon dioxide	optimized	0.15	required	met	-
+PM3-006	PM3	M3,M4	H2O	water	0	1	RHF	lowest	heat_of_formation	-53.4	-	kilocalorie_per_mole	stewart-1989-ii	p. 225, table I, row Water	optimized	0.15	required	met	-
+PM3-007	PM3	M3,M4	NH3	ammonia	0	1	RHF	lowest	heat_of_formation	-3.1	-	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Ammonia	optimized	0.15	required	met	-
+PM3-008	PM3	M3	CHN	hydrogen cyanide	0	1	RHF	lowest	heat_of_formation	33.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Hydrogen cyanide	optimized	0.15	required	met	-
+PM3-009	PM3	M3	N2	nitrogen	0	1	RHF	lowest	heat_of_formation	17.6	-	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Nitrogen	optimized	0.15	required	met	-
+PM3-010	PM3	M3	N2O	nitrous oxide	0	1	RHF	lowest	heat_of_formation	25.4	-	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Nitrous oxide	optimized	0.15	required	met	-
+PM3-011	PM3	M3	CH2O	formaldehyde	0	1	RHF	lowest	heat_of_formation	-34.1	-	kilocalorie_per_mole	stewart-1989-ii	p. 225, table I, row Formaldehyde	optimized	0.15	required	met	-
+PM3-012	PM3	M3	CH2O2	formic acid	0	1	RHF	lowest	heat_of_formation	-94.4	-	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Formic acid	optimized	0.15	required	met	-
+PM3-013	PM3	M3	H2O2	hydrogen peroxide	0	1	RHF	lowest	heat_of_formation	-40.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Hydrogen peroxide	optimized	0.15	required	met	-
+PM3-014	PM3	M3	O3	ozone	0	1	RHF	lowest	heat_of_formation	51.1	-	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Ozone	optimized	0.15	required	met	-
+PM3-015	PM3	M3	C3O2	carbon suboxide	0	1	RHF	lowest	heat_of_formation	-24.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Carbon suboxide	optimized	0.15	required	met	-
+PM3-016	PM3	M3	HNO2	nitrous acid, trans	0	1	RHF	lowest	heat_of_formation	-14.9	-	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Nitrous acid, trans	optimized	0.15	required	met	-
+PM3-017	PM3	M3	HNO3	nitric acid	0	1	RHF	lowest	heat_of_formation	-38.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Nitric acid	optimized	0.15	required	met	-
+PM3-018	PM3	M3	CH2N2	diazomethane	0	1	RHF	lowest	heat_of_formation	61.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Diazomethane	optimized	0.15	required	met	-
+PM3-019	PM3	M3	HN3	hydrogen azide	0	1	RHF	lowest	heat_of_formation	75.3	-	kilocalorie_per_mole	stewart-1989-ii	p. 228, table I, row Hydrazoic acid	optimized	0.15	required	met	-
+PM3-020	PM3	M3	C2N2	cyanogen	0	1	RHF	lowest	heat_of_formation	77.5	-	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Cyanogen	optimized	0.15	required	met	-
+PM3-021	PM3	M3	C2H2O	ketene	0	1	RHF	lowest	heat_of_formation	-9.2	-	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Ketene	optimized	0.15	required	met	-
+PM3-022	PM3	M3	CHNO	isocyanic acid, HNCO	0	1	RHF	lowest	heat_of_formation	-15.3	-	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Hydrogen isocyanate	optimized	0.15	required	met	-
+PM3-023	PM3	M3	HF	hydrogen fluoride	0	1	RHF	lowest	heat_of_formation	-62.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 228, table I, row Hydrogen fluoride	optimized	0.15	required	met	-
+PM3-024	PM3	M3	F2	fluorine	0	1	RHF	lowest	heat_of_formation	-21.7	-	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Fluorine	optimized	0.15	required	met	-
+PM3-025	PM3	M3	CH3F	fluoromethane	0	1	RHF	lowest	heat_of_formation	-53.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Fluoromethane	optimized	0.15	required	met	-
+PM3-026	PM3	M3	CH2F2	difluoromethane	0	1	RHF	lowest	heat_of_formation	-103.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Difluoromethane	optimized	0.15	required	met	-
+PM3-027	PM3	M3	CHF3	trifluoromethane	0	1	RHF	lowest	heat_of_formation	-162.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Trifluoromethane	optimized	0.15	required	met	-
+PM3-028	PM3	M3	CF4	tetrafluoromethane	0	1	RHF	lowest	heat_of_formation	-225.1	-	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Carbon tetrafluoride	optimized	0.15	required	met	-
+PM3-029	PM3	M3	OF2	oxygen difluoride	0	1	RHF	lowest	heat_of_formation	-4.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Difluorine oxide	optimized	0.15	required	met	-
+PM3-030	PM3	M3	NF3	nitrogen trifluoride	0	1	RHF	lowest	heat_of_formation	-24.4	-	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Nitrogen trifluoride	optimized	0.15	required	met	-
+PM3-031	PM3	M3	COF2	carbonyl fluoride	0	1	RHF	lowest	heat_of_formation	-141.6	-	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Carbonyl fluoride	optimized	0.15	required	met	-
+PM3-032	PM3	M3	CNF	cyanogen fluoride, FCN	0	1	RHF	lowest	heat_of_formation	6.5	-	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Cyanogen fluoride	optimized	0.15	required	met	-
+PM3-033	PM3	M3	C2HF	fluoroacetylene	0	1	RHF	lowest	heat_of_formation	18.1	-	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Fluoroacetylene	optimized	0.15	required	met	-
+PM3-034	PM3	M3	C2F2	difluoroacetylene	0	1	RHF	lowest	heat_of_formation	-11.6	-	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Difluoroacetylene	optimized	0.15	required	met	-
+PM3-035	PM3	M3,M5	HCl	hydrogen chloride	0	1	RHF	lowest	heat_of_formation	-20.5	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Hydrogen chloride	optimized	0.15	required	met	-
+PM3-036	PM3	M3,M5	Cl2	chlorine	0	1	RHF	lowest	heat_of_formation	-11.6	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Chlorine	optimized	0.15	required	met	-
+PM3-037	PM3	M3,M5	CCl4	tetrachloromethane	0	1	RHF	lowest	heat_of_formation	-26.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Carbon tetrachloride	optimized	0.15	required	met	-
+PM3-038	PM3	M3,M5	CH3Cl	chloromethane	0	1	RHF	lowest	heat_of_formation	-14.7	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Methyl chloride	optimized	0.15	required	met	-
+PM3-039	PM3	M3,M5	FCl	chlorine fluoride	0	1	RHF	lowest	heat_of_formation	-21.7	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Chlorine fluoride	optimized	0.15	required	met	-
+PM3-040	PM3	M3,M5	HOCl	hypochlorous acid	0	1	RHF	lowest	heat_of_formation	-34.3	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Hypochlorous acid	optimized	0.15	required	met	-
+PM3-041	PM3	M3,M5	CNCl	cyanogen chloride, ClCN	0	1	RHF	lowest	heat_of_formation	31.6	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Cyanogen chloride	optimized	0.15	required	met	-
+PM3-042	PM3	M3,M5	COCl2	carbonyl chloride	0	1	RHF	lowest	heat_of_formation	-49.1	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Carbonyl chloride	optimized	0.15	required	met	-
+PM3-043	PM3	M3,M5	OCl2	oxygen dichloride	0	1	RHF	lowest	heat_of_formation	-16.2	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Chlorine monoxide	optimized	0.15	required	met	-
+PM3-044	PM3	M3,M5	SCl2	sulfur dichloride	0	1	RHF	lowest	heat_of_formation	-10.9	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Sulfur dichloride	optimized	0.15	required	met	-
+PM3-045	PM3	M3,M5	PCl3	phosphorus trichloride	0	1	RHF	lowest	heat_of_formation	-88.5	-	kilocalorie_per_mole	stewart-1989-ii	p. 234, table I, row Phosphorus trichloride	optimized	0.15	required	met	-
+PM3-046	PM3	M3,M5	SiCl4	tetrachlorosilane	0	1	RHF	lowest	heat_of_formation	-156.4	-	kilocalorie_per_mole	stewart-1989-ii	p. 233, table I, row Silicon tetrachloride	optimized	0.15	required	met	-
+PM3-047	PM3	M3,M5	H3SiCl	chlorosilane	0	1	RHF	lowest	heat_of_formation	-27.6	-	kilocalorie_per_mole	stewart-1989-ii	p. 233, table I, row Chlorosilane	optimized	0.15	required	met	-
+PM3-048	PM3	M3	SO2	sulfur dioxide	0	1	RHF	lowest	heat_of_formation	-50.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 236, table II, row Sulfur dioxide	optimized	0.15	required	met	-
+PM3-049	PM3	M3	SO3	sulfur trioxide	0	1	RHF	lowest	heat_of_formation	-104.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 236, table II, row Sulfur trioxide	optimized	0.15	required	met	-
+PM3-050	PM3	M3	COS	carbonyl sulfide	0	1	RHF	lowest	heat_of_formation	-23.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 228, table I, row Carbon oxysulfide	optimized	0.15	required	met	-
+PM3-051	PM3	M3	SO2F2	sulfuryl fluoride	0	1	RHF	lowest	heat_of_formation	-184.3	-	kilocalorie_per_mole	stewart-1989-ii	p. 236, table II, row Sulfuryl fluoride	optimized	0.15	required	met	-
+PM3-052	PM3	M3	PF3	phosphorus trifluoride	0	1	RHF	lowest	heat_of_formation	-252.2	-	kilocalorie_per_mole	stewart-1989-ii	p. 234, table I, row Phosphorus trifluoride	optimized	0.15	required	met	-
+PM3-053	PM3	M3	POF3	phosphoryl fluoride	0	1	RHF	lowest	heat_of_formation	-297.7	-	kilocalorie_per_mole	stewart-1989-ii	p. 237, table II, row Phosphorus oxyfluoride	optimized	0.15	required	met	-
+PM3-054	PM3	M3	SF4	sulfur tetrafluoride	0	1	RHF	lowest	heat_of_formation	-185.3	-	kilocalorie_per_mole	stewart-1989-ii	p. 236, table II, row Sulfur tetrafluoride	optimized	0.15	diagnostic	missed	-
+PM3-055	PM3	M3	CH3Br	bromomethane	0	1	RHF	lowest	heat_of_formation	-2.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Bromomethane	optimized	0.15	required	met	-
+PM3-056	PM3	M3	CH3I	iodomethane	0	1	RHF	lowest	heat_of_formation	9.4	-	kilocalorie_per_mole	stewart-1989-ii	p. 231, table I, row Methyl iodide	optimized	0.15	required	met	-
+PM3-057	PM3	M3	SiO	silicon monoxide	0	1	RHF	lowest	heat_of_formation	-26.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 233, table I, row Silicon monoxide	optimized	0.15	required	met	-
+PM3-058	PM3	M3	C2H4	ethylene	0	1	RHF	lowest	heat_of_formation	16.6	-	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Ethylene	optimized	0.15	required	met	-
+PM3-059	PM3	M3	C4H2	diacetylene	0	1	RHF	lowest	heat_of_formation	102.5	-	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Diacetylene	optimized	0.15	required	met	-
+PM3-060	PM3	M3	CH4O	methanol	0	1	RHF	lowest	heat_of_formation	-51.9	-	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Methanol	optimized	0.15	required	met	-
+PM3-061	PM3	M3	N2H4	hydrazine	0	1	RHF	lowest	heat_of_formation	20.6	-	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Hydrazine	optimized	0.15	required	met	-
+PM3-062	PM3	M3	SiH4	silane	0	1	RHF	lowest	heat_of_formation	12.5	-	kilocalorie_per_mole	stewart-1989-ii	p. 232, table I, row Silane	optimized	0.15	required	met	-
+PM3-063	PM3	M3	SiF4	tetrafluorosilane	0	1	RHF	lowest	heat_of_formation	-390.6	-	kilocalorie_per_mole	stewart-1989-ii	p. 233, table I, row Silicon tetrafluoride	optimized	0.15	required	met	-
+PM3-064	PM3	M3	PH3	phosphine	0	1	RHF	lowest	heat_of_formation	0.2	-	kilocalorie_per_mole	stewart-1989-ii	p. 234, table I, row Phosphine	optimized	0.15	required	met	-
+PM3-065	PM3	M3	P2	diphosphorus	0	1	RHF	lowest	heat_of_formation	32.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 234, table I, row Phosphorus dimer	optimized	0.15	required	met	only the start from atoms finds it
+PM3-066	PM3	M3	PN	phosphorus nitride	0	1	RHF	lowest	heat_of_formation	32.9	-	kilocalorie_per_mole	stewart-1989-ii	p. 234, table I, row Phosphorus nitride	optimized	0.15	required	met	-
+PM3-067	PM3	M3	CS	carbon monosulfide	0	1	RHF	lowest	heat_of_formation	97.3	-	kilocalorie_per_mole	stewart-1989-ii	p. 228, table I, row Carbon sulfide	optimized	0.15	required	met	-
+PM3-068	PM3	M3	CS2	carbon disulfide	0	1	RHF	lowest	heat_of_formation	36.9	-	kilocalorie_per_mole	stewart-1989-ii	p. 228, table I, row Carbon disulfide	optimized	0.15	required	met	-
+PM3-069	PM3	M3	HBr	hydrogen bromide	0	1	RHF	lowest	heat_of_formation	5.3	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Hydrogen bromide	optimized	0.15	required	met	-
+PM3-070	PM3	M3	Br2	bromine	0	1	RHF	lowest	heat_of_formation	4.9	-	kilocalorie_per_mole	stewart-1989-ii	p. 231, table I, row Bromine	optimized	0.15	required	met	only the start from atoms finds it
+PM3-071	PM3	M3	HI	hydrogen iodide	0	1	RHF	lowest	heat_of_formation	28.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 231, table I, row Hydrogen iodide	optimized	0.15	required	met	-
+PM3-072	PM3	M3	BrI	iodine bromide	0	1	RHF	lowest	heat_of_formation	15.6	-	kilocalorie_per_mole	stewart-1989-ii	p. 231, table I, row Iodine bromide	optimized	0.15	required	met	-
+PM3-073	PM3	M3	AlF3	aluminium trifluoride	0	1	RHF	lowest	heat_of_formation	-291.5	-	kilocalorie_per_mole	stewart-1989-ii	p. 232, table I, row Aluminum trifluoride	optimized	0.15	required	met	-
+PM3-074	PM3	M3	AlN	aluminium nitride	0	1	RHF	lowest	heat_of_formation	75.5	-	kilocalorie_per_mole	stewart-1989-ii	p. 232, table I, row Aluminum nitride	optimized	0.15	required	met	-
+PM3-075	PM3	M3	AlBr3	aluminium tribromide	0	1	RHF	lowest	heat_of_formation	-85.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 232, table I, row Aluminum tribromide	optimized	0.15	diagnostic	missed	-
+PM3-076	PM3	M5	AlCl3	aluminium trichloride	0	1	RHF	lowest	heat_of_formation	-122.1	-	kilocalorie_per_mole	stewart-1989-ii	p. 232, table I, row Aluminum trichloride	optimized	0.15	required	met	-
+PM3-077	PM3	M5	ClBr	bromine chloride	0	1	RHF	lowest	heat_of_formation	-3.2	-	kilocalorie_per_mole	stewart-1989-ii	p. 231, table I, row Bromine chloride	optimized	0.15	required	met	-
+PM3-078	PM3	M5	ClI	iodine chloride	0	1	RHF	lowest	heat_of_formation	10.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 231, table I, row Iodine chloride	optimized	0.15	required	met	-
+PM3-079	PM3	M3	H2S	hydrogen sulfide	0	1	RHF	lowest	heat_of_formation	-0.9	-	kilocalorie_per_mole	stewart-1989-ii	p. 228, table I, row Hydrogen sulfide (H2S)	optimized	0.15	required	met	-
+PM3-080	PM3	M6	AlF	aluminium monofluoride	0	1	RHF	second RHF solution: Al 3s population near 0.1 (2 in the lowest one)	heat_of_formation	-50.1	-	kilocalorie_per_mole	stewart-1989-ii	p. 232, table I, row Aluminum fluoride	optimized	0.15	required	met	-
+PM3-081	PM3	M6	AlF	aluminium monofluoride	0	1	RHF	second RHF solution: Al 3s population near 0.1 (2 in the lowest one)	bond_length Al-F	1.65	1.65 0.00	angstrom	stewart-2007	table S2, row Aluminum fluoride	optimized	0.01	required	met	-
+PM3-082	PM3	M5,M6	AlCl	aluminium monochloride	0	1	RHF	second RHF solution: Al 3s population near 0.1 (2 in the lowest one)	heat_of_formation	-5.5	-	kilocalorie_per_mole	stewart-1989-ii	p. 232, table I, row Aluminum chloride	optimized	0.15	required	met	-
+PM3-083	PM3	M5,M6	AlCl	aluminium monochloride	0	1	RHF	second RHF solution: Al 3s population near 0.1 (2 in the lowest one)	bond_length Al-Cl	1.95	2.13 -0.18	angstrom	stewart-2007	table S2, row Aluminum chloride	optimized	0.01	required	met	-
+PM3-084	PM3	M6	HAl	aluminium monohydride	0	1	RHF	second RHF solution: Al 3s population near 0.05 (2 in the lowest one)	heat_of_formation	70.1	-	kilocalorie_per_mole	stewart-1989-ii	p. 232, table I, row AlH	optimized	0.15	required	met	-
+PM3-085	PM3	M6	Al	cation	1	1	RHF	3p2 in one orbital (the lowest is 3s2)	heat_of_formation	279.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 232, table I, row Al (+)	none	0.15	required	met	-
+PM3-086	PM3	M3	AlI	aluminium monoiodide	0	1	RHF	not settled, several close solutions	heat_of_formation	49.3	-	kilocalorie_per_mole	stewart-1989-ii	p. 232, table I, row AlI	optimized	0.15	diagnostic	missed	-
+PM3-087	PM3	M3	AlI3	aluminium triiodide	0	1	RHF	not settled, several close solutions	heat_of_formation	-39.9	-	kilocalorie_per_mole	stewart-1989-ii	p. 232, table I, row Aluminum triiodide	optimized	0.15	diagnostic	missed	-
+PM3-088	PM3	M3	I2	iodine	0	1	RHF	not settled, several close solutions	heat_of_formation	20.7	-	kilocalorie_per_mole	stewart-1989-ii	p. 231, table I, row Iodine	optimized	0.15	diagnostic	met	-
+PM3-089	PM3	M8	CH3	methyl	0	2	half-electron	lowest	heat_of_formation	29.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Methyl radical	optimized	0.15	required	met	-
+PM3-090	PM3	M8	C2H3	vinyl	0	2	half-electron	lowest	heat_of_formation	63.3	-	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Vinyl	optimized	0.15	diagnostic	missed	-
+PM3-091	PM3	M8	C2H5	ethyl	0	2	half-electron	lowest	heat_of_formation	17.3	-	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Ethyl radical	optimized	0.15	required	met	-
+PM3-092	PM3	M8	NH2	amidogen	0	2	half-electron	lowest	heat_of_formation	35.4	-	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Amidogen	optimized	0.15	required	met	-
+PM3-093	PM3	M8	CH4N	methylaminyl, CH3NH	0	2	half-electron	lowest	heat_of_formation	27.3	-	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row CH3-NH	optimized	0.15	required	met	-
+PM3-094	PM3	M8	HO	hydroxyl	0	2	half-electron	lowest	heat_of_formation	3.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 225, table I, row Hydroxyl radical	optimized	0.15	required	met	-
+PM3-095	PM3	M8	CH3O	methoxy	0	2	half-electron	lowest	heat_of_formation	-6.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 225, table I, row Methoxy	optimized	0.15	required	met	-
+PM3-096	PM3	M8	CHO	formyl, HCO	0	2	half-electron	lowest	heat_of_formation	-9.3	-	kilocalorie_per_mole	stewart-1989-ii	p. 225, table I, row HCO	optimized	0.15	required	met	-
+PM3-097	PM3	M8	NO	nitric oxide	0	2	half-electron	lowest	heat_of_formation	14.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Nitrogen oxide	optimized	0.15	required	met	-
+PM3-098	PM3	M8	NO2	nitrogen dioxide	0	2	half-electron	lowest	heat_of_formation	-1.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row Nitrogen dioxide	optimized	0.15	required	met	-
+PM3-099	PM3	M8	N3	azide, N3	0	2	half-electron	lowest	heat_of_formation	106.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 228, table I, row Azide	optimized	0.15	required	met	-
+PM3-100	PM3	M8	CN	cyano, CN	0	2	half-electron	lowest	heat_of_formation	128.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Cyanide	optimized	0.15	required	met	-
+PM3-101	PM3	M8	CH2	methylene, triplet	0	3	half-electron	lowest	heat_of_formation	75.6	-	kilocalorie_per_mole	stewart-1989-ii	p. 224, table I, row Methylene, triplet	optimized	0.15	required	met	-
+PM3-102	PM3	M8	O2	oxygen, triplet	0	3	half-electron	lowest	heat_of_formation	-4.2	-	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row Oxygen (triplet)	optimized	0.15	required	met	-
+PM6-001	PM6	T0,T5	H2	hydrogen	0	1	RHF	lowest	heat_of_formation	-25.7	0.0 -25.7	kilocalorie_per_mole	stewart-2007	table S1, row Hydrogen	optimized	0.15	required	met	-
+PM6-002	PM6	T1,T5	CH4	methane	0	1	RHF	lowest	heat_of_formation	-12.2	-17.9 5.7	kilocalorie_per_mole	stewart-2007	table S1, row Methane	optimized	0.15	required	met	-
+PM6-003	PM6	T1,T5	C2H6	ethane	0	1	RHF	lowest	heat_of_formation	-15.8	-20.0 4.2	kilocalorie_per_mole	stewart-2007	table S1, row Ethane	optimized	0.15	required	met	-
+PM6-004	PM6	T1,T5	C2H4	ethylene	0	1	RHF	lowest	heat_of_formation	15.8	12.5 3.3	kilocalorie_per_mole	stewart-2007	table S1, row Ethylene	optimized	0.15	required	met	-
+PM6-005	PM6	T6	C2H2	acetylene	0	1	RHF	lowest	heat_of_formation	56.7	54.3 2.4	kilocalorie_per_mole	stewart-2007	table S1, row Acetylene	optimized	0.15	diagnostic	missed	-
+PM6-006	PM6	T5	C3H4	allene	0	1	RHF	lowest	heat_of_formation	37.5	45.6 -8.1	kilocalorie_per_mole	stewart-2007	table S1, row Allene	optimized	0.15	diagnostic	missed	-
+PM6-007	PM6	T6	C3H4	propyne	0	1	RHF	lowest	heat_of_formation	45.4	44.4 1.0	kilocalorie_per_mole	stewart-2007	table S1, row Propyne	optimized	0.15	diagnostic	missed	-
+PM6-008	PM6	T5	C3H4	cyclopropene	0	1	RHF	lowest	heat_of_formation	60.9	66.2 -5.3	kilocalorie_per_mole	stewart-2007	table S1, row Cyclopropene	optimized	0.15	diagnostic	missed	-
+PM6-009	PM6	T6	C4H2	diacetylene	0	1	RHF	lowest	heat_of_formation	110.8	113.0 -2.2	kilocalorie_per_mole	stewart-2007	table S1, row Diacetylene	optimized	0.15	diagnostic	missed	-
+PM6-010	PM6	T0,T2,T5	N2	nitrogen	0	1	RHF	lowest	heat_of_formation	40.6	0.0 40.6	kilocalorie_per_mole	stewart-2007	table S1, row Nitrogen	optimized	0.15	required	met	-
+PM6-011	PM6	T0,T5	CO	carbon monoxide	0	1	RHF	lowest	heat_of_formation	-13.7	-26.4 12.7	kilocalorie_per_mole	stewart-2007	table S1, row Carbon monoxide	optimized	0.15	required	met	-
+PM6-012	PM6	T0,T2,T5	CO2	carbon dioxide	0	1	RHF	lowest	heat_of_formation	-84.9	-94.1 9.2	kilocalorie_per_mole	stewart-2007	table S1, row Carbon dioxide	optimized	0.15	required	met	-
+PM6-013	PM6	T0,T5	H2O	water	0	1	RHF	lowest	heat_of_formation	-54.3	-57.8 3.5	kilocalorie_per_mole	stewart-2007	table S1, row Water	optimized	0.15	required	met	-
+PM6-014	PM6	T0,T3,T5	H3N	ammonia	0	1	RHF	lowest	heat_of_formation	-3.1	-11.0 7.9	kilocalorie_per_mole	stewart-2007	table S1, row Ammonia	optimized	0.15	required	met	-
+PM6-015	PM6	T5	C2N2	cyanogen	0	1	RHF	lowest	heat_of_formation	74.2	73.8 0.4	kilocalorie_per_mole	stewart-2007	table S1, row Cyanogen	optimized	0.15	required	met	-
+PM6-016	PM6	T1,T5	CH2O	formaldehyde	0	1	RHF	lowest	heat_of_formation	-20.7	-26.0 5.3	kilocalorie_per_mole	stewart-2007	table S1, row Formaldehyde	optimized	0.15	required	met	-
+PM6-017	PM6	T1,T5	CH4O	methanol	0	1	RHF	lowest	heat_of_formation	-48.4	-48.1 -0.3	kilocalorie_per_mole	stewart-2007	table S1, row Methanol	optimized	0.15	required	met	-
+PM6-018	PM6	T5	C2H4O	acetaldehyde	0	1	RHF	lowest	heat_of_formation	-38.2	-39.7 1.5	kilocalorie_per_mole	stewart-2007	table S1, row Acetaldehyde	optimized	0.15	required	met	-
+PM6-019	PM6	T5	C2H4O	oxirane	0	1	RHF	lowest	heat_of_formation	-10.1	-12.6 2.5	kilocalorie_per_mole	stewart-2007	table S1, row Ethylene oxide	optimized	0.15	required	met	-
+PM6-020	PM6	T5	C2H6O	dimethyl ether	0	1	RHF	lowest	heat_of_formation	-45.8	-44.0 -1.8	kilocalorie_per_mole	stewart-2007	table S1, row Dimethyl ether	optimized	0.15	required	met	-
+PM6-021	PM6	T2,T5	N2O	nitrous oxide	0	1	RHF	lowest	heat_of_formation	27.9	19.6 8.3	kilocalorie_per_mole	stewart-2007	table S1, row Nitrous oxide	optimized	0.15	required	met	-
+PM6-022	PM6	T2,T5	O2	oxygen, singlet	0	1	RHF	lowest	heat_of_formation	41.7	22.0 19.7	kilocalorie_per_mole	stewart-2007	table S1, row Oxygen (Singlet)	optimized	0.15	required	met	-
+PM6-023	PM6	T5	H2O2	hydrogen peroxide	0	1	RHF	lowest	heat_of_formation	-24.0	-32.5 8.5	kilocalorie_per_mole	stewart-2007	table S1, row Hydrogen peroxide	optimized	0.15	required	met	-
+PM6-024	PM6	T5	CH2O2	formic acid	0	1	RHF	lowest	heat_of_formation	-87.9	-90.5 2.6	kilocalorie_per_mole	stewart-2007	table S1, row Formic acid	optimized	0.15	required	met	-
+PM6-025	PM6	T2,T5	O3	ozone	0	1	RHF	lowest	heat_of_formation	43.5	34.1 9.4	kilocalorie_per_mole	stewart-2007	table S1, row Ozone	optimized	0.15	required	met	-
+PM6-026	PM6	T4,T5	HF	hydrogen fluoride	0	1	RHF	lowest	heat_of_formation	-63.6	-65.1 1.5	kilocalorie_per_mole	stewart-2007	table S1, row Hydrogen fluoride	optimized	0.15	required	met	-
+PM6-027	PM6	T4,T5	F2	fluorine	0	1	RHF	lowest	heat_of_formation	0.4	0.0 0.4	kilocalorie_per_mole	stewart-2007	table S1, row Fluorine	optimized	0.15	required	met	-
+PM6-028	PM6	T4,T5	CH3F	fluoromethane	0	1	RHF	lowest	heat_of_formation	-53.6	-56.8 3.2	kilocalorie_per_mole	stewart-2007	table S1, row Fluoromethane	optimized	0.15	required	met	-
+PM6-029	PM6	T4,T5	CH2F2	difluoromethane	0	1	RHF	lowest	heat_of_formation	-104.7	-108.1 3.4	kilocalorie_per_mole	stewart-2007	table S1, row Difluoromethane	optimized	0.15	required	met	-
+PM6-030	PM6	T4,T5	CHF3	trifluoromethane	0	1	RHF	lowest	heat_of_formation	-162.7	-166.3 3.6	kilocalorie_per_mole	stewart-2007	table S1, row Trifluoromethane	optimized	0.15	required	met	-
+PM6-031	PM6	T4,T5	CF4	tetrafluoromethane	0	1	RHF	lowest	heat_of_formation	-219.1	-223.3 4.2	kilocalorie_per_mole	stewart-2007	table S1, row Carbon tetrafluoride	optimized	0.15	required	met	-
+PM6-032	PM6	T4,T5	OF2	oxygen difluoride	0	1	RHF	lowest	heat_of_formation	4.3	5.9 -1.6	kilocalorie_per_mole	stewart-2007	table S1, row Difluorine oxide	optimized	0.15	required	met	-
+PM6-033	PM6	T4,T5	NF3	nitrogen trifluoride	0	1	RHF	lowest	heat_of_formation	-29.2	-31.6 2.4	kilocalorie_per_mole	stewart-2007	table S1, row Nitrogen trifluoride	optimized	0.15	required	met	-
+PM6-034	PM6	T4,T5	BF3	boron trifluoride	0	1	RHF	lowest	heat_of_formation	-269.7	-271.6 1.9	kilocalorie_per_mole	stewart-2007	table S1, row Boron trifluoride	optimized	0.15	diagnostic	missed	-
+PM6-035	PM6	T4,T5	BF	boron monofluoride	0	1	RHF	lowest	heat_of_formation	-33.2	-29.2 -4.0	kilocalorie_per_mole	stewart-2007	table S1, row BF	optimized	0.15	required	met	-
+PM6-036	PM6	T4,T5	LiF	lithium fluoride	0	1	RHF	lowest	heat_of_formation	-86.0	-81.5 -4.5	kilocalorie_per_mole	stewart-2007	table S1, row Lithium fluoride	optimized	0.15	required	met	-
+PM6-037	PM6	T5	LiH	lithium hydride	0	1	RHF	lowest	heat_of_formation	42.4	33.3 9.1	kilocalorie_per_mole	stewart-2007	table S1, row Lithium hydride	optimized	0.15	required	met	-
+PM6-038	PM6	T5	Li2	lithium dimer	0	1	RHF	lowest	heat_of_formation	31.0	51.6 -20.6	kilocalorie_per_mole	stewart-2007	table S1, row Lithium dimer	optimized	0.15	diagnostic	missed	-
+PM6-039	PM6	T5	LiCN	lithium isocyanide	0	1	RHF	lowest	heat_of_formation	31.0	32.6 -1.6	kilocalorie_per_mole	stewart-2007	table S1, row Lithium isocyanide	optimized	0.15	required	met	-
+PM6-040	PM6	T5	LiHO	lithium hydroxide	0	1	RHF	lowest	heat_of_formation	-58.1	-56.9 -1.2	kilocalorie_per_mole	stewart-2007	table S1, row Lithium hydroxide	optimized	0.15	diagnostic	missed	-
+PM6-041	PM6	T4,T5	NaLi	sodium lithium	0	1	RHF	lowest	heat_of_formation	35.8	34.0 1.8	kilocalorie_per_mole	stewart-2007	table S1, row Sodium lithium	optimized	0.15	required	met	-
+PM6-042	PM6	T5	Li2O	lithium oxide	0	1	RHF	lowest	heat_of_formation	-54.8	-38.4 -16.4	kilocalorie_per_mole	stewart-2007	table S1, row Lithium oxide (Li2O)	optimized	0.15	required	met	-
+PM6-043	PM6	T5	BH3	borane	0	1	RHF	lowest	heat_of_formation	32.8	23.9 8.9	kilocalorie_per_mole	stewart-2007	table S1, row Borane	optimized	0.15	required	met	-
+PM6-044	PM6	T4,T5	BH2F	fluoroborane	0	1	RHF	lowest	heat_of_formation	-68.5	-73.2 4.7	kilocalorie_per_mole	stewart-2007	table S1, row BH2F	optimized	0.15	required	met	-
+PM6-045	PM6	T4,T5	BOF	fluorooxoborane, FBO	0	1	RHF	lowest	heat_of_formation	-143.1	-145.0 1.9	kilocalorie_per_mole	stewart-2007	table S1, row FBO	optimized	0.15	required	met	-
+PM6-046	PM6	T5	BHO2	hydroxyoxoborane, HOBO	0	1	RHF	lowest	heat_of_formation	-127.0	-134.3 7.3	kilocalorie_per_mole	stewart-2007	table S1, row HOBO	optimized	0.15	required	met	-
+PM6-047	PM6	T4,T5	BeH2	beryllium dihydride	0	1	RHF	lowest	heat_of_formation	43.7	30.0 13.7	kilocalorie_per_mole	stewart-2007	table S1, row Beryllium dihydride	optimized	0.15	required	met	-
+PM6-048	PM6	T4,T5	Be2	diberyllium	0	1	RHF	RHF solution with R = 1.50 A (the lowest found has 111.8)	heat_of_formation	144.6	152.3 -7.7	kilocalorie_per_mole	stewart-2007	table S1, row Beryllium, dimer	optimized	0.15	diagnostic	met	not the lowest singlet RHF solution found first
+PM6-049	PM6	T4,T5	BeF2	beryllium difluoride	0	1	RHF	lowest	heat_of_formation	-180.4	-189.7 9.3	kilocalorie_per_mole	stewart-2007	table S1, row Beryllium difluoride	optimized	0.15	required	met	-
+PM6-050	PM6	T4,T5	BeH2O2	beryllium dihydroxide	0	1	RHF	lowest	heat_of_formation	-149.0	-161.8 12.8	kilocalorie_per_mole	stewart-2007	table S1, row Beryllium di-hydroxide	optimized	0.15	required	met	-
+PM6-051	PM6	T4,T5	NaH	sodium hydride	0	1	RHF	lowest	heat_of_formation	37.9	29.7 8.2	kilocalorie_per_mole	stewart-2007	table S1, row Sodium hydride	optimized	0.15	required	met	-
+PM6-052	PM6	T4,T5	NaCN	sodium cyanide	0	1	RHF	Na on the side of C; rarely found	heat_of_formation	27.9	22.5 5.4	kilocalorie_per_mole	stewart-2007	table S1, row Sodium cyanide	optimized	0.15	diagnostic	met	not the lowest singlet RHF solution found first
+PM6-053	PM6	T4,T5	NaHO	sodium hydroxide	0	1	RHF	lowest	heat_of_formation	-47.0	-43.7 -3.3	kilocalorie_per_mole	stewart-2007	table S1, row Sodium hydroxide	optimized	0.15	required	met	-
+PM6-054	PM6	T4,T5	NaF	sodium fluoride	0	1	RHF	lowest	heat_of_formation	-64.0	-69.6 5.6	kilocalorie_per_mole	stewart-2007	table S1, row Sodium fluoride	optimized	0.15	required	met	-
+PM6-055	PM6	T4,T5	Na2	disodium	0	1	RHF	collapsed structure, R = 1.22 A; table S2 has 3.05 A	heat_of_formation	34.7	34.0 0.7	kilocalorie_per_mole	stewart-2007	table S1, row Sodium, dimer	optimized	0.15	diagnostic	met	not the lowest singlet RHF solution found first
+PM6-056	PM6	T4,T5	Na2O	disodium oxide	0	1	RHF	lowest	heat_of_formation	2.5	-8.6 11.1	kilocalorie_per_mole	stewart-2007	table S1, row Disodium oxide	optimized	0.15	required	met	-
+PM6-057	PM6	T4,T5	MgH2	magnesium dihydride	0	1	RHF	lowest	heat_of_formation	46.9	37.5 9.4	kilocalorie_per_mole	stewart-2007	table S1, row Magnesium hydride (MgH2)	optimized	0.15	required	met	-
+PM6-058	PM6	T4,T5	MgO	magnesium oxide	0	1	RHF	lowest	heat_of_formation	47.9	34.0 13.9	kilocalorie_per_mole	stewart-2007	table S1, row Magnesium oxide	optimized	0.15	required	met	-
+PM6-059	PM6	T4,T5	MgHF	magnesium hydride fluoride	0	1	RHF	lowest	heat_of_formation	-59.8	-70.3 10.5	kilocalorie_per_mole	stewart-2007	table S1, row Magnesium hydride fluoride	optimized	0.15	required	met	-
+PM6-060	PM6	T4,T5	MgF2	magnesium difluoride	0	1	RHF	lowest	heat_of_formation	-137.1	-173.0 35.9	kilocalorie_per_mole	stewart-2007	table S1, row Magnesium difluoride	optimized	0.15	required	met	-
+PM6-061	PM6	T4,T5	Mg2	dimagnesium	0	1	RHF	lowest	heat_of_formation	67.5	68.8 -1.3	kilocalorie_per_mole	stewart-2007	table S1, row Magnesium, dimer	optimized	0.15	diagnostic	missed	-
+PM6-062	PM6	T4,T5	MgH2O2	magnesium dihydroxide	0	1	RHF	lowest	heat_of_formation	-114.0	-113.8 -0.2	kilocalorie_per_mole	stewart-2007	table S1, row Magnesium di-hydroxide	optimized	0.15	required	met	-
+PM6-063	PM6	T4,T5	KH	potassium hydride	0	1	RHF	lowest	heat_of_formation	29.5	29.4 0.1	kilocalorie_per_mole	stewart-2007	table S1, row Potassium hydride	optimized	0.15	required	met	-
+PM6-064	PM6	T4,T5	KCN	potassium cyanide	0	1	RHF	lowest	heat_of_formation	30.7	19.0 11.7	kilocalorie_per_mole	stewart-2007	table S1, row Potassium cyanide	optimized	0.15	required	met	K on the side of C
+PM6-065	PM6	T4,T5	KHO	potassium hydroxide	0	1	RHF	lowest	heat_of_formation	-46.3	-55.6 9.3	kilocalorie_per_mole	stewart-2007	table S1, row Potassium hydroxide	optimized	0.15	required	met	-
+PM6-066	PM6	T4,T5	KF	potassium fluoride	0	1	RHF	lowest	heat_of_formation	-74.9	-78.1 3.2	kilocalorie_per_mole	stewart-2007	table S1, row Potassium fluoride	optimized	0.15	required	met	-
+PM6-067	PM6	T4,T5	K2	dipotassium	0	3	UHF	UHF triplet, R = 4.33 A	heat_of_formation	42.9	29.6 13.3	kilocalorie_per_mole	stewart-2007	table S1, row Potassium, dimer	optimized	0.15	diagnostic	missed	not the lowest singlet RHF solution found first
+PM6-068	PM6	T4,T5	CaO	calcium oxide	0	1	RHF	lowest	heat_of_formation	26.1	10.5 15.6	kilocalorie_per_mole	stewart-2007	table S1, row Calcium oxide	optimized	0.15	required	met	-
+PM6-069	PM6	T4,T5	CaH2O2	calcium dihydroxide	0	1	RHF	lowest	heat_of_formation	-133.5	-146.0 12.5	kilocalorie_per_mole	stewart-2007	table S1, row Calcium hydroxide	O-M-O and O-H linear; not a minimum	0.15	diagnostic	met	-
+PM6-070	PM6	T4,T5	CaF2	calcium difluoride	0	1	RHF	lowest	heat_of_formation	-156.1	-186.8 30.7	kilocalorie_per_mole	stewart-2007	table S1, row Calcium difluoride	optimized	0.15	required	met	-
+PM6-071	PM6	T4,T5	Ca2	dicalcium	0	1	RHF	lowest	heat_of_formation	73.3	81.7 -8.4	kilocalorie_per_mole	stewart-2007	table S1, row Calcium dimer	optimized	0.15	diagnostic	missed	-
+PM6-072	PM6	T4,T5	GaH	gallium hydride	0	1	RHF	lowest	heat_of_formation	46.8	52.7 -5.9	kilocalorie_per_mole	stewart-2007	table S1, row Gallium hydride	optimized	0.15	required	met	-
+PM6-073	PM6	T4,T5	GaHO	gallium hydroxide	0	1	RHF	lowest	heat_of_formation	-50.0	-27.4 -22.6	kilocalorie_per_mole	stewart-2007	table S1, row Gallium hydroxide	optimized	0.15	required	met	-
+PM6-074	PM6	T4,T5	GaF	gallium fluoride	0	1	RHF	lowest	heat_of_formation	-59.4	-60.2 0.8	kilocalorie_per_mole	stewart-2007	table S1, row Gallium fluoride	optimized	0.15	required	met	-
+PM6-075	PM6	T4,T5	GaF3	gallium trifluoride	0	1	RHF	lowest	heat_of_formation	-188.8	-203.9 15.1	kilocalorie_per_mole	stewart-2007	table S1, row Gallium trifluoride	optimized	0.15	required	met	-
+PM6-076	PM6	T4,T5	Ga2	digallium	0	1	RHF	lowest	heat_of_formation	101.6	104.8 -3.2	kilocalorie_per_mole	stewart-2007	table S1, row Gallium, dimer	optimized	0.15	required	met	-
+PM6-077	PM6	T4,T5	SrC2H6	dimethyl strontium	0	1	RHF	lowest	heat_of_formation	11.2	28.4 -17.2	kilocalorie_per_mole	stewart-2007	table S1, row Dimethyl strontium	optimized	0.15	required	met	-
+PM6-078	PM6	T4,T5	SrO	strontium oxide	0	1	RHF	lowest	heat_of_formation	-2.0	-3.2 1.2	kilocalorie_per_mole	stewart-2007	table S1, row Strontium oxide	optimized	0.15	required	met	-
+PM6-079	PM6	T4,T5	SrH2O2	strontium dihydroxide	0	1	RHF	lowest	heat_of_formation	-132.2	-142.4 10.2	kilocalorie_per_mole	stewart-2007	table S1, row Strontium di-hydroxide	O-M-O and O-H linear; not a minimum	0.15	diagnostic	met	-
+PM6-080	PM6	T4,T5	SrF2	strontium difluoride	0	1	RHF	lowest	heat_of_formation	-184.2	-182.7 -1.5	kilocalorie_per_mole	stewart-2007	table S1, row Strontium difluoride	optimized	0.15	required	met	-
+PM6-081	PM6	T4,T5	InH	indium hydride	0	1	RHF	lowest	heat_of_formation	55.9	51.5 4.4	kilocalorie_per_mole	stewart-2007	table S1, row Indium hydride	optimized	0.15	required	met	-
+PM6-082	PM6	T4,T5	InHO	indium hydroxide	0	1	RHF	lowest	heat_of_formation	-31.1	-18.9 -12.2	kilocalorie_per_mole	stewart-2007	table S1, row Indium hydroxide	optimized	0.15	required	met	-
+PM6-083	PM6	T4,T5	InF	indium fluoride	0	1	RHF	lowest	heat_of_formation	-51.4	-48.6 -2.8	kilocalorie_per_mole	stewart-2007	table S1, row Indium fluoride	optimized	0.15	required	met	-
+PM6-084	PM6	T4,T5	InF3	indium trifluoride	0	1	RHF	lowest	heat_of_formation	-177.4	-177.5 0.1	kilocalorie_per_mole	stewart-2007	table S1, row Indium trifluoride	optimized	0.15	required	met	-
+PM6-085	PM6	T4,T5	In2	diindium	0	1	RHF	lowest	heat_of_formation	81.6	91.0 -9.4	kilocalorie_per_mole	stewart-2007	table S1, row Indium, dimer	optimized	0.15	required	met	-
+PM6-086	PM6	T4,T5	HgC2H6	dimethylmercury	0	1	RHF	lowest	heat_of_formation	17.8	22.3 -4.5	kilocalorie_per_mole	stewart-2007	table S1, row Dimethylmercury	optimized	0.15	required	met	-
+PM6-087	PM6	T4,T5	HgC2N2	mercury dicyanide	0	1	RHF	lowest	heat_of_formation	91.4	91.0 0.4	kilocalorie_per_mole	stewart-2007	table S1, row Mercuric cyanide	optimized	0.15	required	met	-
+PM6-088	PM6	T4,T5	HgF2	mercury difluoride	0	1	RHF	lowest	heat_of_formation	-62.5	-70.2 7.7	kilocalorie_per_mole	stewart-2007	table S1, row Mercury difluoride	optimized	0.15	required	met	-
+PM6-089	PM6	T4,T5	Hg2	dimercury	0	1	RHF	lowest	heat_of_formation	27.0	26.0 1.0	kilocalorie_per_mole	stewart-2007	table S1, row Mercury, dimer	optimized	0.15	diagnostic	missed	-
+PM6-090	PM6	T5	ZnC2H6	dimethyl zinc	0	1	RHF	lowest	heat_of_formation	15.2	12.7 2.5	kilocalorie_per_mole	stewart-2007	table S1, row Dimethyl zinc	optimized	0.15	required	met	-
+PM6-091	PM6	T5	GeH4	germane	0	1	RHF	lowest	heat_of_formation	17.3	21.7 -4.4	kilocalorie_per_mole	stewart-2007	table S1, row Germane	optimized	0.15	required	met	-
+PM6-092	PM6	T5	GeC	germanium carbide	0	1	RHF	lowest	heat_of_formation	160.9	151.0 9.9	kilocalorie_per_mole	stewart-2007	table S1, row Germanium carbide	optimized	0.15	required	met	-
+PM6-093	PM6	T5	GeO	germanium oxide	0	1	RHF	lowest	heat_of_formation	-6.8	-11.0 4.2	kilocalorie_per_mole	stewart-2007	table S1, row Germanium oxide	optimized	0.15	required	met	-
+PM6-094	PM6	T4,T5	GeF2	germanium difluoride	0	1	RHF	lowest	heat_of_formation	-127.6	-121.0 -6.6	kilocalorie_per_mole	stewart-2007	table S1, row Germanium difluoride	optimized	0.15	diagnostic	missed	-
+PM6-095	PM6	T4,T5	GeF4	germanium tetrafluoride	0	1	RHF	lowest	heat_of_formation	-283.7	-284.4 0.7	kilocalorie_per_mole	stewart-2007	table S1, row Germanium tetrafluoride	optimized	0.15	required	met	-
+PM6-096	PM6	T4,T5	RbF	rubidium fluoride	0	1	RHF	lowest	heat_of_formation	-101.3	-79.2 -22.1	kilocalorie_per_mole	stewart-2007	table S1, row Rubidium fluoride	optimized	0.15	required	met	-
+PM6-097	PM6	T5	Rb2	dirubidium	0	1	RHF	lowest	heat_of_formation	10.4	27.1 -16.7	kilocalorie_per_mole	stewart-2007	table S1, row Rubidium, dimer	optimized	0.15	diagnostic	missed	-
+PM6-098	PM6	T5	CdH2O2	cadmium dihydroxide	0	1	RHF	lowest	heat_of_formation	-55.8	-60.1 4.3	kilocalorie_per_mole	stewart-2007	table S1, row Cd(II)(OH)2	optimized	0.15	required	met	-
+PM6-099	PM6	T5	SnH4	stannane	0	1	RHF	lowest	heat_of_formation	43.0	38.9 4.1	kilocalorie_per_mole	stewart-2007	table S1, row Tin tetrahydride (stannane)	optimized	0.15	required	met	-
+PM6-100	PM6	T5	SnO	tin oxide	0	1	RHF	lowest	heat_of_formation	-4.0	3.6 -7.6	kilocalorie_per_mole	stewart-2007	table S1, row Tin oxide	optimized	0.15	required	met	-
+PM6-101	PM6	T4,T5	SnF2	tin difluoride	0	1	RHF	lowest	heat_of_formation	-113.6	-116.0 2.4	kilocalorie_per_mole	stewart-2007	table S1, row Tin difluoride	optimized	0.15	required	met	-
+PM6-102	PM6	T4,T5	SnF4	tetrafluorostannane	0	1	RHF	lowest	heat_of_formation	-250.6	-243.6 -7.0	kilocalorie_per_mole	stewart-2007	table S1, row Tetrafluorostannane	optimized	0.15	required	met	-
+PM6-103	PM6	T5	CsHO	caesium hydroxide	0	1	RHF	lowest	heat_of_formation	-56.9	-62.0 5.1	kilocalorie_per_mole	stewart-2007	table S1, row Cesium hydroxide	optimized	0.15	required	met	-
+PM6-104	PM6	T4,T5	CsF	caesium fluoride	0	1	RHF	lowest	heat_of_formation	-81.9	-85.2 3.3	kilocalorie_per_mole	stewart-2007	table S1, row Cesium fluoride	optimized	0.15	required	met	-
+PM6-105	PM6	T5	Cs2	dicaesium	0	3	UHF	UHF triplet, R = 3.97 A	heat_of_formation	19.6	25.7 -6.1	kilocalorie_per_mole	stewart-2007	table S1, row Cesium, dimer	optimized	0.15	diagnostic	met	not the lowest singlet RHF solution found first
+PM6-106	PM6	T5	BaH2O2	barium dihydroxide	0	1	RHF	lowest	heat_of_formation	-154.2	-154.0 -0.2	kilocalorie_per_mole	stewart-2007	table S1, row Barium di-hydroxide	optimized	0.15	required	met	-
+PM6-107	PM6	T4,T5	BaF2	barium difluoride	0	1	RHF	lowest	heat_of_formation	-135.2	-124.1 -11.1	kilocalorie_per_mole	stewart-2007	table S1, row Barium difluoride	optimized	0.15	required	met	-
+PM6-108	PM6	T5	PbH4	plumbane	0	1	RHF	lowest	heat_of_formation	59.6	59.7 -0.1	kilocalorie_per_mole	stewart-2007	table S1, row Lead tetrahydride (plumbane)	optimized	0.15	required	met	-
+PM6-109	PM6	T5	PbO	lead oxide	0	1	RHF	lowest	heat_of_formation	42.6	16.8 25.8	kilocalorie_per_mole	stewart-2007	table S1, row Lead oxide	optimized	0.15	required	met	-
+PM6-110	PM6	T4,T5	PbF2	lead difluoride	0	1	RHF	lowest	heat_of_formation	-101.6	-104.0 2.4	kilocalorie_per_mole	stewart-2007	table S1, row Lead difluoride	optimized	0.15	required	met	-
+PM6-111	PM6	T5	BiH3	bismuth trihydride	0	1	RHF	lowest	heat_of_formation	28.4	25.6 2.8	kilocalorie_per_mole	stewart-2007	table S1, row Bismuth trihydride	optimized	0.15	required	met	-
+PM6-112	PM6	T4,T5	BiF3	bismuth trifluoride	0	1	RHF	lowest	heat_of_formation	-87.6	-89.5 1.9	kilocalorie_per_mole	stewart-2007	table S1, row Bismuth trifluoride	optimized	0.15	required	met	-
+PM6-113	PM6	T5	CHN	hydrogen cyanide	0	1	RHF	lowest	heat_of_formation	33.2	32.3 0.9	kilocalorie_per_mole	stewart-2007	table S1, row Hydrogen cyanide	optimized	0.15	required	met	-
+PM6-114	PM6	T5	C2H3N	acetonitrile	0	1	RHF	lowest	heat_of_formation	20.5	17.7 2.8	kilocalorie_per_mole	stewart-2007	table S1, row Acetonitrile	optimized	0.15	required	met	-
+PM6-115	PM6	T5	C2H3N	methyl isocyanide	0	1	RHF	lowest	heat_of_formation	45.5	39.1 6.4	kilocalorie_per_mole	stewart-2007	table S1, row Methyl isocyanide	optimized	0.15	required	met	-
+PM6-116	PM6	T5	C2H2O	ketene	0	1	RHF	lowest	heat_of_formation	-18.5	-11.4 -7.1	kilocalorie_per_mole	stewart-2007	table S1, row Ketene	optimized	0.15	required	met	-
+PM6-117	PM6	T5	H4N2	hydrazine	0	1	RHF	lowest	heat_of_formation	15.2	22.8 -7.6	kilocalorie_per_mole	stewart-2007	table S1, row Hydrazine	optimized	0.15	required	met	-
+PM6-118	PM6	T5	C3H9N	trimethylamine	0	1	RHF	lowest	heat_of_formation	-4.5	-5.7 1.2	kilocalorie_per_mole	stewart-2007	table S1, row Trimethylamine	optimized	0.15	required	met	-
+PM6-119	PM6	T5	C2H7N	dimethylamine	0	1	RHF	lowest	heat_of_formation	-3.0	-4.4 1.4	kilocalorie_per_mole	stewart-2007	table S1, row Dimethylamine	optimized	0.15	required	met	-
+PM6-120	PM6	T5	CH5N	methylamine	0	1	RHF	lowest	heat_of_formation	-2.4	-5.5 3.1	kilocalorie_per_mole	stewart-2007	table S1, row Methylamine	optimized	0.15	required	met	-
+PM6-121	PM6	T5	C2H5N	aziridine	0	1	RHF	lowest	heat_of_formation	29.6	30.2 -0.6	kilocalorie_per_mole	stewart-2007	table S1, row Ethyleneimine (Azirane)	optimized	0.15	required	met	-
+PM6-122	PM6	T7	CN	cyano, CN	0	2	half-electron	lowest	heat_of_formation	102.3	104.0 -1.7	kilocalorie_per_mole	stewart-2007	table S1, row Cyanide	optimized	0.15	required	met	-
+PM6-123	PM6	T7	HO	hydroxyl	0	2	half-electron	lowest	heat_of_formation	14.4	9.5 4.9	kilocalorie_per_mole	stewart-2007	table S1, row Hydroxyl radical	optimized	0.15	required	met	-
+PM6-124	PM6	T7	NO	nitric oxide	0	2	half-electron	lowest	heat_of_formation	28.0	21.6 6.4	kilocalorie_per_mole	stewart-2007	table S1, row Nitric oxide	optimized	0.15	required	met	-
+PM6-125	PM6	T7	NO2	nitrogen dioxide	0	2	half-electron	lowest	heat_of_formation	-8.1	7.9 -16.0	kilocalorie_per_mole	stewart-2007	table S1, row Nitrogen dioxide	optimized	0.15	required	met	-
+PM6-126	PM6	T7	CH3O	methoxy	0	2	half-electron	lowest	heat_of_formation	5.2	-0.5 5.7	kilocalorie_per_mole	stewart-2007	table S1, row Methoxy, radical	optimized	0.15	required	met	-
+PM6-127	PM6	T7	CHO	formyl, HCO	0	2	half-electron	lowest	heat_of_formation	-3.6	10.4 -14.0	kilocalorie_per_mole	stewart-2007	table S1, row HCO	optimized	0.15	required	met	-
+PM6-128	PM6	T7	C2H3	vinyl	0	2	half-electron	lowest	heat_of_formation	57.4	59.6 -2.2	kilocalorie_per_mole	stewart-2007	table S1, row Vinyl	optimized	0.15	required	met	-
+PM6-129	PM6	T7	C2H5	ethyl	0	2	half-electron	lowest	heat_of_formation	17.2	25.0 -7.8	kilocalorie_per_mole	stewart-2007	table S1, row Ethyl radical	optimized	0.15	required	met	-
+PM6-130	PM6	T5	H2N2	diazene, trans	0	1	RHF	lowest	heat_of_formation	48.2	36.0 12.2	kilocalorie_per_mole	stewart-2007	table S1, row Diazene	optimized	0.15	required	met	-
+PM6-131	PM6	T3	HNO3	nitric acid	0	1	RHF	lowest	heat_of_formation	-37.1	-32.1 -5.0	kilocalorie_per_mole	stewart-2007	table S1, row Nitric acid	optimized	0.15	required	met	one N atom with the nitrogen term
+PM6-132	PM6	T3	CH3NO2	nitromethane	0	1	RHF	lowest	heat_of_formation	-16.3	-17.9 1.6	kilocalorie_per_mole	stewart-2007	table S1, row Nitromethane	optimized	0.15	required	met	one N atom with the nitrogen term
+PM6-133	PM6	T6	C3O2	carbon suboxide	0	1	RHF	lowest	heat_of_formation	-24.9	-22.4 -2.5	kilocalorie_per_mole	stewart-2007	table S1, row Carbon suboxide	optimized	0.15	diagnostic	missed	-
+PM6-134	PM6	T6	LiC2H	lithium acetylide	0	1	RHF	lowest	heat_of_formation	79.6	64.9 14.7	kilocalorie_per_mole	stewart-2007	table S1, row Lithium acetylide	optimized	0.15	diagnostic	missed	-
+PM6-135	PM6	T6	C2HF	fluoroacetylene	0	1	RHF	lowest	heat_of_formation	21.4	30.0 -8.6	kilocalorie_per_mole	stewart-2007	table S1, row Fluoroacetylene	optimized	0.15	diagnostic	missed	-
+PM6-136	PM6	T6	C2F2	difluoroacetylene	0	1	RHF	lowest	heat_of_formation	-9.2	5.0 -14.2	kilocalorie_per_mole	stewart-2007	table S1, row Difluoroacetylene	optimized	0.15	diagnostic	missed	-
+PM6-137	PM6	T6	C4H6	2-butyne	0	1	RHF	lowest	heat_of_formation	35.1	34.7 0.4	kilocalorie_per_mole	stewart-2007	table S1, row 2-Butyne	optimized	0.15	diagnostic	missed	-
+PM6-138	PM6	T6	C4H4	vinylacetylene	0	1	RHF	lowest	heat_of_formation	69.1	72.8 -3.7	kilocalorie_per_mole	stewart-2007	table S1, row Vinylacetylene	optimized	0.15	diagnostic	missed	-
+PM6-139	PM6	T6	C4N2	dicyanoacetylene	0	1	RHF	lowest	heat_of_formation	128.2	126.5 1.7	kilocalorie_per_mole	stewart-2007	table S1, row Dicyanoacetylene	optimized	0.15	diagnostic	missed	-
+PM6-140	PM6	T3	CH3NO	formamide	0	1	RHF	lowest	heat_of_formation	-40.6	-44.5 3.9	kilocalorie_per_mole	stewart-2007	table S1, row Formamide	optimized	0.15	required	met	planar N with two H: no nitrogen term
+PM6-141	PM6	T3	C2H5NO	acetamide	0	1	RHF	lowest	heat_of_formation	-55.1	-57.0 1.9	kilocalorie_per_mole	stewart-2007	table S1, row Acetamide	optimized	0.15	required	met	planar N with two H: no nitrogen term
+PM6-142	PM6	T3	C3H4N2	imidazole	0	1	RHF	lowest	heat_of_formation	34.1	31.8 2.3	kilocalorie_per_mole	stewart-2007	table S1, row Imidazole	optimized	0.15	required	met	one N atom with the nitrogen term
+PM6-143	PM6	T3	CH2N4	1-H Tetrazole	0	1	RHF	lowest	heat_of_formation	80.4	76.6 3.8	kilocalorie_per_mole	stewart-2007	table S1, row 1-H Tetrazole	optimized	0.15	required	met	one N atom with the nitrogen term
+PM6-144	PM6	T3	C3H7NO	dimethylformamide	0	1	RHF	lowest	heat_of_formation	-41.0	-45.8 4.8	kilocalorie_per_mole	stewart-2007	table S1, row Dimethylformamide	optimized	0.15	required	met	one N atom with the nitrogen term
+PM6-145	PM6	T3	CH3NO3	methyl nitrate	0	1	RHF	lowest	heat_of_formation	-36.8	-29.1 -7.7	kilocalorie_per_mole	stewart-2007	table S1, row Methyl nitrate	optimized	0.15	required	met	one N atom with the nitrogen term
+PM6-146	PM6	T3	NO3	nitrate anion	-1	1	RHF	lowest	heat_of_formation	-90.3	-74.7 -15.6	kilocalorie_per_mole	stewart-2007	table S1, row Nitrate anion	optimized	0.15	required	met	one N atom with the nitrogen term
+PM6-147	PM6	T3	N2O4	dinitrogen tetroxide	0	1	RHF	lowest	heat_of_formation	9.5	2.2 7.3	kilocalorie_per_mole	stewart-2007	table S1, row Dinitrogen tetroxide	optimized	0.15	required	met	two N atoms with the nitrogen term
+PM6-148	PM6	T3	C3H4N2	1H-Pyrazole	0	1	RHF	lowest	heat_of_formation	42.8	42.9 -0.1	kilocalorie_per_mole	stewart-2007	table S1, row 1H-Pyrazole	optimized	0.15	diagnostic	missed	one N atom with the nitrogen term
+PM6-149	PM6	T3	C4H5N	pyrrole	0	1	RHF	lowest	heat_of_formation	25.7	25.9 -0.2	kilocalorie_per_mole	stewart-2007	table S1, row Pyrrole	optimized	0.15	diagnostic	missed	one N atom with the nitrogen term
+PM6-150	PM6	T3	C4H5NO2	succinimide	0	1	RHF	lowest	heat_of_formation	-91.9	-89.8 -2.1	kilocalorie_per_mole	stewart-2007	table S1, row Succinimide	optimized	0.15	diagnostic	missed	one N atom with the nitrogen term
+PM6-151	PM6	T3	C5H7N	N-Methyl pyrrole	0	1	RHF	lowest	heat_of_formation	25.0	24.6 0.4	kilocalorie_per_mole	stewart-2007	table S1, row N-Methyl pyrrole	optimized	0.15	diagnostic	missed	one N atom with the nitrogen term
+PM6-152	PM6	T3	C2H7N	ethylamine	0	1	RHF	lowest	heat_of_formation	-11.2	-11.4 0.2	kilocalorie_per_mole	stewart-2007	table S1, row Ethylamine	optimized	0.15	required	met	-
+PM6-153	PM6	T3	CH6N2	methylhydrazine	0	1	RHF	lowest	heat_of_formation	14.1	22.6 -8.5	kilocalorie_per_mole	stewart-2007	table S1, row Methylhydrazine	optimized	0.15	required	met	-
+PM6-154	PM6	T3	C2H8N2	1,1-Dimethylhydrazine	0	1	RHF	lowest	heat_of_formation	12.5	20.0 -7.5	kilocalorie_per_mole	stewart-2007	table S1, row 1,1-Dimethylhydrazine	optimized	0.15	required	met	-
+PM6-155	PM6	T3	C6H7N	aniline	0	1	RHF	lowest	heat_of_formation	22.1	20.8 1.3	kilocalorie_per_mole	stewart-2007	table S1, row Aniline	optimized	0.15	diagnostic	missed	other structures not searched
+PM6-156	PM6	T3	CH4N2O	urea	0	1	RHF	lowest	heat_of_formation	-48.2	-58.7 10.5	kilocalorie_per_mole	stewart-2007	table S1, row Urea	optimized	0.15	diagnostic	missed	other structures not searched
+PM6-157	PM6	T3	C2H8N2	1,2-Dimethylhydrazine	0	1	RHF	lowest	heat_of_formation	13.2	22.0 -8.8	kilocalorie_per_mole	stewart-2007	table S1, row 1,2-Dimethylhydrazine	optimized	0.15	diagnostic	missed	other conformers not searched
+PM6-158	PM6	T3	C3H7NO	N-Methyl acetamide	0	1	RHF	lowest	heat_of_formation	-54.5	-59.3 4.8	kilocalorie_per_mole	stewart-2007	table S1, row N-Methyl acetamide	optimized	0.15	diagnostic	missed	another conformer gives the print without the nitrogen term
+PM6-159	PM6	T4	TlC3H9	trimethylthallium	0	1	RHF	lowest	heat_of_formation	59.2	47.4 11.8	kilocalorie_per_mole	stewart-2007	table S1, row Tl(III)C3 (TMETTL)	optimized	0.15	diagnostic	missed	-
+PM6-160	PM6	T4	TlC2H6	dimethylthallium cation	1	1	RHF	lowest	heat_of_formation	221.0	208.2 12.8	kilocalorie_per_mole	stewart-2007	table S1, row Tl(III)C2(+) (DMTLAZ)	optimized	0.15	diagnostic	missed	dissociates in the run of the author; the repetition meets it from another start
+PM6-161	PM6	T6	C3	tricarbon	0	1	RHF	lowest	heat_of_formation	183.9	196.0 -12.1	kilocalorie_per_mole	stewart-2007	table S1, row Carbon, trimer	optimized	0.15	diagnostic	missed	-
+PM6-162	PM6	T6	C2H3	vinyl cation, classical	1	1	RHF	lowest	heat_of_formation	261.5	266.0 -4.5	kilocalorie_per_mole	stewart-2007	table S1, row Vinyl, cation	optimized	0.15	diagnostic	missed	-
+PM6-163	PM6	T6	C3H3	propargyl cation	1	1	RHF	lowest	heat_of_formation	280.4	281.0 -0.6	kilocalorie_per_mole	stewart-2007	table S1, row Propynyl, cation	optimized	0.15	diagnostic	missed	-
+PM6-164	PM6	T7	N3	azide, N3	0	2	UHF	lowest	heat_of_formation	109.6	99.0 10.6	kilocalorie_per_mole	stewart-2007	table S1, row Azide	optimized	0.15	required	met	exception, a UHF value
+PM6-165	PM6	T7	CH2	methylene, triplet	0	3	UHF	lowest	heat_of_formation	74.3	99.8 -25.5	kilocalorie_per_mole	stewart-2007	table S1, row Methylene, triplet	optimized	0.15	required	met	exception, a UHF value
+PM6-166	PM6	T7	O2	oxygen, triplet	0	3	half-electron	lowest	heat_of_formation	-16.7	0.0 -16.7	kilocalorie_per_mole	stewart-2007	table S1, row Oxygen (Triplet)	optimized	0.15	required	met	-
+PM6-167	PM6	T4	HeLi	helium lithium cation	1	1	RHF	lowest	bond_length He-Li	2.15	2.15 0.00	angstrom	stewart-2007	table S2, row Helium lithium cation	optimized	0.03	required	met	-
+PM6-168	PM6	T4	HeNa	helium Sodium cation	1	1	RHF	lowest	bond_length He-Na	2.28	2.54 -0.26	angstrom	stewart-2007	table S2, row Helium Sodium cation	optimized	0.03	required	met	-
+PM6-169	PM6	T4	HeK	helium potassium cation	1	1	RHF	lowest	bond_length He-K	2.90	3.15 -0.25	angstrom	stewart-2007	table S2, row Helium potassium cation	optimized	0.03	required	met	-
+PM6-170	PM6	T4	HeF	helium fluoride anion	-1	1	RHF	lowest	bond_length He-F	2.81	2.89 -0.08	angstrom	stewart-2007	table S2, row Helium fluoride anion	optimized	0.03	diagnostic	missed	other minima not searched
+PM6-171	PM6	T4	NeNa	neon sodium cation	1	1	RHF	lowest	bond_length Ne-Na	2.60	2.40 0.20	angstrom	stewart-2007	table S2, row Neon sodium cation	optimized	0.03	required	met	-
+PM6-172	PM6	T4	NeK	neon potassium cation	1	1	RHF	lowest	bond_length Ne-K	2.94	2.89 0.05	angstrom	stewart-2007	table S2, row Neon potassium cation	optimized	0.03	required	met	-
+PM6-173	PM6	T4	NeF	neon fluoride anion	-1	1	RHF	lowest	bond_length Ne-F	3.31	2.70 0.61	angstrom	stewart-2007	table S2, row Neon fluoride anion	optimized	0.03	required	met	-
+PM6-174	PM6	T4	ArLi	argon lithium cation	1	1	RHF	lowest	bond_length Ar-Li	2.52	2.52 0.00	angstrom	stewart-2007	table S2, row Argon lithium cation	optimized	0.03	required	met	-
+PM6-175	PM6	T4	ArK	argon potassium cation	1	1	RHF	lowest	bond_length Ar-K	3.61	3.58 0.03	angstrom	stewart-2007	table S2, row Argon potassium cation	optimized	0.03	required	met	-
+PM6-176	PM6	T4	ArF	argon fluoride anion	-1	1	RHF	lowest	bond_length Ar-F	3.33	4.17 -0.84	angstrom	stewart-2007	table S2, row Argon fluoride anion	optimized	0.03	required	met	-
+PM6-177	PM6	T4	KrLi	krypton Lithium, cation	1	1	RHF	lowest	bond_length Kr-Li	2.53	2.53 0.00	angstrom	stewart-2007	table S2, row Krypton Lithium, cation	optimized	0.03	required	met	-
+PM6-178	PM6	T4	KrNa	krypton sodium, cation	1	1	RHF	lowest	bond_length Kr-Na	3.00	2.92 0.08	angstrom	stewart-2007	table S2, row Krypton sodium, cation	optimized	0.03	required	met	-
+PM6-179	PM6	T4	KrK	krypton potassium cation	1	1	RHF	lowest	bond_length Kr-K	3.48	3.45 0.03	angstrom	stewart-2007	table S2, row Krypton potassium cation	optimized	0.03	required	met	-
+PM6-180	PM6	T4	KrF	krypton fluoride anion	-1	1	RHF	lowest	bond_length Kr-F	2.82	2.86 -0.04	angstrom	stewart-2007	table S2, row Krypton fluoride anion	optimized	0.03	required	met	-
+PM6-181	PM6	T4	XeLi	xenon Lithium, cation	1	1	RHF	lowest	bond_length Xe-Li	2.91	2.91 0.00	angstrom	stewart-2007	table S2, row Xenon Lithium, cation	optimized	0.03	required	met	-
+PM6-182	PM6	T4	XeNa	xenon sodium, cation	1	1	RHF	lowest	bond_length Xe-Na	3.26	3.23 0.03	angstrom	stewart-2007	table S2, row Xenon sodium, cation	optimized	0.03	required	met	-
+PM6-183	PM6	T4	XeK	xenon potassium, cation	1	1	RHF	lowest	bond_length Xe-K	3.81	3.80 0.01	angstrom	stewart-2007	table S2, row Xenon potassium, cation	optimized	0.03	required	met	-
+PM6-184	PM6	T4	XeF	xenon fluoride, anion	-1	1	RHF	lowest	bond_length Xe-F	1.91	2.86 -0.95	angstrom	stewart-2007	table S2, row Xenon fluoride, anion	optimized	0.03	diagnostic	missed	other minima not searched
+PM6-185	PM6	T4	TlF	thallium fluoride (TlF)	0	1	RHF	lowest	bond_length Tl-F	2.05	2.08 -0.03	angstrom	stewart-2007	table S2, row Thallium fluoride (TlF)	optimized	0.03	required	met	-
+MNDO-084	MNDO	M1	C4H10	n-butane	0	1	RHF	lowest	heat_of_formation	-29.7	-30.0 0.3	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row n-butane	optimized, lowest conformer	0.15	holdout	not_calculated	-
+MNDO-085	MNDO	M1	C4H4	vinylacetylene	0	1	RHF	lowest	heat_of_formation	65.6	72.8 -7.2	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row vinylacetylene	optimized, lowest conformer	0.15	holdout	not_calculated	-
+MNDO-086	MNDO	M1	C4H6	1-methylcyclopropene	0	1	RHF	lowest	heat_of_formation	53.7	58.2 -4.5	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row 1-methylcyclopropene	optimized, lowest conformer	0.15	holdout	not_calculated	-
+MNDO-087	MNDO	M1	C6H6	fulvene	0	1	RHF	lowest	heat_of_formation	53.7	47.5 6.2	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row fulvene	optimized, lowest conformer	0.15	holdout	not_calculated	-
+MNDO-088	MNDO	M1	C5H8	spiropentane	0	1	RHF	lowest	heat_of_formation	33.7	44.3 -10.6	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row spiropentane	optimized, lowest conformer	0.15	holdout	not_calculated	-
+MNDO-089	MNDO	M1	CH5N	methylamine	0	1	RHF	lowest	heat_of_formation	-7.5	-5.5 -2.0	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row methylamine	optimized, lowest conformer	0.15	holdout	not_calculated	-
+MNDO-090	MNDO	M1	C5H5N	pyridine	0	1	RHF	lowest	heat_of_formation	28.9	34.6 -5.7	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row pyridine	optimized, lowest conformer	0.15	holdout	not_calculated	-
+MNDO-091	MNDO	M1	C4N2	dicyanoacetylene	0	1	RHF	lowest	heat_of_formation	111.4	126.5 -15.1	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row dicyanoacetylene	optimized, lowest conformer	0.15	holdout	not_calculated	-
+MNDO-092	MNDO	M1	C2H6O	ethanol	0	1	RHF	lowest	heat_of_formation	-63.01	-56.21 -6.8	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row ethanol	optimized, lowest conformer	0.15	holdout	not_calculated	-
+MNDO-093	MNDO	M1	C4H10O	t-butyl alcohol	0	1	RHF	lowest	heat_of_formation	-64.3	-74.7 10.4	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row t-butyl alcohol	optimized, lowest conformer	0.15	holdout	not_calculated	-
+MNDO-094	MNDO	M1	C2H4O	acetaldehyde	0	1	RHF	lowest	heat_of_formation	-42.3	-39.7 -2.6	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row acetaldehyde	optimized, lowest conformer	0.15	holdout	not_calculated	-
+MNDO-095	MNDO	M1	C6H4O2	p-quinone	0	1	RHF	lowest	heat_of_formation	-32.9	-29.4 -3.5	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row p-quinone	optimized, lowest conformer	0.15	holdout	not_calculated	-
+MNDO-096	MNDO	M1	C4H6O3	acetic anhydride	0	1	RHF	lowest	heat_of_formation	-132.4	-136.1 3.7	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row acetic anhydride	optimized, lowest conformer	0.15	holdout	not_calculated	-
+AM1-056	AM1	M2	C4H10	n-butane	0	1	RHF	lowest	heat_of_formation	-31.1	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row n-butane	optimized, lowest conformer	0.1	holdout	not_calculated	-
+AM1-057	AM1	M2	C4H4	vinylacetylene	0	1	RHF	lowest	heat_of_formation	67.9	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row vinylacetylene	optimized, lowest conformer	0.1	holdout	not_calculated	-
+AM1-058	AM1	M2	C4H6	1-methylcyclopropene	0	1	RHF	lowest	heat_of_formation	64.7	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row 1-methylcyclopropene	optimized, lowest conformer	0.1	holdout	not_calculated	-
+AM1-059	AM1	M2	C6H6	fulvene	0	1	RHF	lowest	heat_of_formation	62.7	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row fulvene	optimized, lowest conformer	0.1	holdout	not_calculated	-
+AM1-060	AM1	M2	C5H8	spiropentane	0	1	RHF	lowest	heat_of_formation	50.5	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row spiropentane	optimized, lowest conformer	0.1	holdout	not_calculated	-
+AM1-061	AM1	M2	CH5N	methylamine	0	1	RHF	lowest	heat_of_formation	-7.4	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row methylamine	optimized, lowest conformer	0.1	holdout	not_calculated	-
+AM1-062	AM1	M2	C5H5N	pyridine	0	1	RHF	lowest	heat_of_formation	32.1	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row pyridine	optimized, lowest conformer	0.1	holdout	not_calculated	-
+AM1-063	AM1	M2	C4N2	dicyanoacetylene	0	1	RHF	lowest	heat_of_formation	119.8	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row dicyanoacetylene	optimized, lowest conformer	0.1	holdout	not_calculated	-
+AM1-064	AM1	M2	C2H6O	ethanol	0	1	RHF	lowest	heat_of_formation	-62.7	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row ethanol	optimized, lowest conformer	0.1	holdout	not_calculated	-
+AM1-065	AM1	M2	C4H10O	t-butyl alcohol	0	1	RHF	lowest	heat_of_formation	-71.6	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row t-butyl alcohol	optimized, lowest conformer	0.1	holdout	not_calculated	-
+AM1-066	AM1	M2	C2H4O	acetaldehyde	0	1	RHF	lowest	heat_of_formation	-41.6	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row acetaldehyde	optimized, lowest conformer	0.1	holdout	not_calculated	-
+AM1-067	AM1	M2	C6H4O2	p-quinone	0	1	RHF	lowest	heat_of_formation	-25.0	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row p-quinone	optimized, lowest conformer	0.1	holdout	not_calculated	-
+AM1-068	AM1	M2	C4H6O3	acetic anhydride	0	1	RHF	lowest	heat_of_formation	-142.8	-	kilocalorie_per_mole	dewar-1985	p. 3904, table II, row acetic anhydride	optimized, lowest conformer	0.1	holdout	not_calculated	-
+PM3-103	PM3	M3	C2H2O	ethynol, HCCOH	0	1	RHF	lowest	heat_of_formation	23.2	-	kilocalorie_per_mole	stewart-1989-ii	p. 226, table I, row HCCOH	optimized	0.15	holdout	not_calculated	-
+PM3-104	PM3	M3	CH2N2	diazirene	0	1	RHF	lowest	heat_of_formation	91.7	-	kilocalorie_per_mole	stewart-1989-ii	p. 227, table I, row N=N-CH2-	optimized	0.15	holdout	not_calculated	-
+PM3-105	PM3	M3	HOF	hypofluorous acid	0	1	RHF	lowest	heat_of_formation	-29.2	-	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row Hypofluorous acid	optimized	0.15	holdout	not_calculated	-
+PM3-106	PM3	M3	N2F2	difluorodiazene, trans	0	1	RHF	lowest	heat_of_formation	29.2	-	kilocalorie_per_mole	stewart-1989-ii	p. 229, table I, row trans-Difluorodiazene	optimized	0.15	holdout	not_calculated	-
+PM3-107	PM3	M3,M5	CH2FCl	chlorofluoromethane	0	1	RHF	lowest	heat_of_formation	-57.5	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Fluorochloromethane	optimized	0.15	holdout	not_calculated	-
+PM3-108	PM3	M3	HOBr	hypobromous acid	0	1	RHF	lowest	heat_of_formation	-33.9	-	kilocalorie_per_mole	stewart-1989-ii	p. 230, table I, row Hypobromous acid	optimized	0.15	holdout	not_calculated	-
+PM3-109	PM3	M3	CNI	cyanogen iodide, ICN	0	1	RHF	lowest	heat_of_formation	63.5	-	kilocalorie_per_mole	stewart-1989-ii	p. 231, table I, row Cyanogen iodide	optimized	0.15	holdout	not_calculated	-
+PM3-110	PM3	M3	H2Si	silylene, singlet	0	1	RHF	lowest	heat_of_formation	72.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 232, table I, row Silylene (singlet)	optimized	0.15	holdout	not_calculated	-
+PM3-111	PM3	M3	SiO2	silicon dioxide, molecule	0	1	RHF	lowest	heat_of_formation	-88.9	-	kilocalorie_per_mole	stewart-1989-ii	p. 233, table I, row Silicon dioxide	optimized	0.15	holdout	not_calculated	-
+PM3-112	PM3	M3	HSiF3	trifluorosilane	0	1	RHF	lowest	heat_of_formation	-280.2	-	kilocalorie_per_mole	stewart-1989-ii	p. 233, table I, row Trifluorosilane	optimized	0.15	holdout	not_calculated	-
+PM3-113	PM3	M3	SiBr4	tetrabromosilane	0	1	RHF	lowest	heat_of_formation	-107.9	-	kilocalorie_per_mole	stewart-1989-ii	p. 233, table I, row Silicon tetrabromide	optimized	0.15	holdout	not_calculated	-
+PM3-114	PM3	M3	POF	phosphenous fluoride, FPO	0	1	RHF	lowest	heat_of_formation	-124.0	-	kilocalorie_per_mole	stewart-1989-ii	p. 234, table I, row POF	optimized	0.15	holdout	not_calculated	-
+PM3-115	PM3	M3	NO3F	fluorine nitrate, FONO2	0	1	RHF	lowest	heat_of_formation	-6.1	-	kilocalorie_per_mole	stewart-1989-ii	p. 236, table II, row Fluorine nitrate	optimized	0.15	holdout	not_calculated	-
+PM3-116	PM3	M3,M5	SCl4	sulfur tetrachloride	0	1	RHF	lowest	heat_of_formation	-19.8	-	kilocalorie_per_mole	stewart-1989-ii	p. 236, table II, row Sulfur tetrachloride	optimized	0.15	holdout	not_calculated	-
+PM3-117	PM3	M3,M5	POCl3	phosphoryl chloride	0	1	RHF	lowest	heat_of_formation	-140.2	-	kilocalorie_per_mole	stewart-1989-ii	p. 237, table II, row Phosphorus oxychloride	optimized	0.15	holdout	not_calculated	-
+PM6-186	PM6	T5	C3H5	allyl cation	1	1	RHF	lowest	heat_of_formation	230.2	226.0 4.2	kilocalorie_per_mole	stewart-2007	table S1, row Allyl, cation	optimized	0.15	holdout	not_calculated	-
+PM6-187	PM6	T5	CH4N	aminomethyl cation, CH2NH2	1	1	RHF	lowest	heat_of_formation	183.0	178.0 5.0	kilocalorie_per_mole	stewart-2007	table S1, row CH2-NH2, cation	optimized	0.15	holdout	not_calculated	-
+PM6-188	PM6	T5	C6H4N2	3-Cyanopyridine	0	1	RHF	lowest	heat_of_formation	66.6	66.4 0.2	kilocalorie_per_mole	stewart-2007	table S1, row 3-Cyanopyridine	optimized	0.15	holdout	not_calculated	-
+PM6-189	PM6	T5	C3H6O	oxetane	0	1	RHF	lowest	heat_of_formation	-29.1	-19.3 -9.8	kilocalorie_per_mole	stewart-2007	table S1, row Trimethylene oxide	optimized	0.15	holdout	not_calculated	-
+PM6-190	PM6	T5	BH3O2	dihydroxyborane, HB(OH)2	0	1	RHF	lowest	heat_of_formation	-150.5	-153.1 2.6	kilocalorie_per_mole	stewart-2007	table S1, row Dihydroxyborane(1)	optimized	0.15	holdout	not_calculated	-
+PM6-191	PM6	T5	C4H5NO2	methyl cyanoacetate	0	1	RHF	lowest	heat_of_formation	-58.3	-58.2 -0.1	kilocalorie_per_mole	stewart-2007	table S1, row Methyl cyanoacetate	optimized, lowest conformer	0.15	holdout	not_calculated	-
+PM6-192	PM6	T5	B3H3O6	trihydroxyboroxin	0	1	RHF	lowest	heat_of_formation	-518.2	-521.9 3.7	kilocalorie_per_mole	stewart-2007	table S1, row B3O3(OH)3	optimized	0.15	holdout	not_calculated	-
+PM6-193	PM6	T4,T5	BCH3F2	difluoro(methyl)borane	0	1	RHF	lowest	heat_of_formation	-190.8	-199.0 8.2	kilocalorie_per_mole	stewart-2007	table S1, row Difluoromethylborane	optimized	0.15	holdout	not_calculated	-
+PM6-194	PM6	T4,T5	BF4	tetrafluoroborate	-1	1	RHF	lowest	heat_of_formation	-422.4	-405.8 -16.6	kilocalorie_per_mole	stewart-2007	table S1, row Fluoroboric acid anion	optimized	0.15	holdout	not_calculated	-
+PM6-195	PM6	T4,T5	Na2F	disodium fluoride cation	1	1	RHF	lowest	heat_of_formation	10.6	15.2 -4.6	kilocalorie_per_mole	stewart-2007	table S1, row Disodium fluoride, cation	optimized	0.15	holdout	not_calculated	-
+PM6-196	PM6	T5	ZnCH3	methylzinc cation	1	1	RHF	lowest	heat_of_formation	214.1	215.1 -1.0	kilocalorie_per_mole	stewart-2007	table S1, row Methyl zinc, cation	optimized	0.15	holdout	not_calculated	-
+PM6-197	PM6	T5	CdC2H6	dimethylcadmium	0	1	RHF	lowest	heat_of_formation	26.6	25.8 0.8	kilocalorie_per_mole	stewart-2007	table S1, row Dimethyl cadmium	optimized	0.15	holdout	not_calculated	-
+PM6-198	PM6	T4,T5	Cs2F2	caesium fluoride dimer	0	1	RHF	lowest	heat_of_formation	-223.9	-224.5 0.6	kilocalorie_per_mole	stewart-2007	table S1, row Cesium fluoride, dimer	optimized	0.15	holdout	not_calculated	-

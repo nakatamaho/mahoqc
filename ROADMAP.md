@@ -20,7 +20,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M11 | CCSD and CCSD(T) gradients | Analytic CCSD and CCSD(T) gradients (Lambda equations, the triples contributions, and relaxed densities), with geometry optimization and frequencies through the M5 machinery; CCSD and CCSD(T) reduced density matrices | In progress |
 | M12 | Coupled-cluster methods beyond CCSD(T) | CC3, CCSDT, CCSDT(Q) and CCSDTQ energies; CCSDTQ is practical for small molecules only | Not started |
 | M13 | EOM-CC | Equation-of-motion coupled cluster after the ground-state methods: excitation, ionization, electron attachment, spin flip, double ionization and double electron attachment with CCSD; EOM-CC3, EOM-CCSDT and EOM-CCSDTQ; left vectors, one-particle density and transition density matrices; analytic EOM-CCSD gradients with geometry optimization and frequencies through the M5 machinery | Not started |
-| M14 | PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
+| M14 | MNDO, AM1, PM3 and PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
 | M15 | PM6 corrections | Dispersion and hydrogen-bond corrections to PM6: PM6-DH2 and PM6-D3H4 | Not started |
 | M16 | PM7 | The PM7 method | Not started |
 | M17 | xTB | Extended tight-binding methods GFN2-xTB and g-xTB, with their dispersion models | Not started |
@@ -54,6 +54,22 @@ Owner decision of 2026-12-27: the coupled-cluster methods beyond CCSD(T) and
 EOM-CC follow the CCSD and CCSD(T) gradients directly. They were M19 and M20 and
 are now M12 and M13; the milestones that were M12 to M18 are now M14 to M20. M12
 contains CC3, CCSDT, CCSDT(Q) and CCSDTQ, each as a method for users.
+
+Owner decision of 2027-01-01: the semi-empirical milestones M14 to M18 are
+worked on ahead of M12 and M13, on the branch `semiempirical`. The numbers of
+the milestones do not change. M14 to M18 need Hartree-Fock (M3) and, for the
+gradients of M18, the paths of M5; nothing in them needs M12 or M13.
+The same day the owner added MNDO, AM1 and PM3 to M14 as methods for users, next
+to PM6. They share its integrals and its self-consistent field, and their
+published results are a check of both before PM6.
+
+Owner decision of 2027-01-01 on the parameters of M14: the published numbers of
+MNDO, AM1, PM3 and PM6 are treated as data that may be redistributed, and are
+committed under the rules for
+[published parameter sets](SOURCE_INDEPENDENCE.md#published-parameter-sets):
+numbers only, in a format of MahoQC, each file with its paper, table and DOI,
+without layout, captions or text of the papers, and nothing from another
+program. PM7 is decided in M16, after its supplement has been checked.
 
 Owner decision of 2026-12-27 on the scope of M13. It contains, as methods for users:
 
@@ -156,6 +172,21 @@ Each part is reviewed, judged and accepted alone and has its own record. B and C
 | D | Gradient library for both models: full reference, response, contraction with derivative integrals, corrected energy, noise constants; energy differences with many digits. Implemented on 2026-12-30: the library ([results](docs/verification/cc-gradients.md#part-d-results)), [reviewed and judged](docs/verification/cc-gradients.md#review-d) by AI agents, and its [measurements](docs/verification/cc-gradients.md#part-d-measured); accepted by the owner on 2026-12-30, with the noise constants $c_t=c_\lambda=1$ per bohr and the factor 1 of the two passes | B, C |
 | E | [`mahoqc-cc-gradient`](docs/manual/mahoqc-cc-gradient.md) with the density matrices of orders one and two, manual page. Implemented on 2026-12-30 ([results](docs/verification/cc-gradients.md#part-e-results)), [reviewed and judged](docs/verification/cc-gradients.md#review-e) by AI agents and accepted by the owner on 2026-12-31 | D |
 | F | [Optimization](docs/manual/mahoqc-optimize.md#optimization-with-cc) and [frequencies](docs/manual/mahoqc-frequencies.md#frequencies-with-cc), regression cases, samples: implemented on 2026-12-31 ([results](docs/verification/cc-gradients.md#part-f-results)), [reviewed and judged](docs/verification/cc-gradients.md#review-f) on 2027-01-01 by AI agents, acceptance by the owner open. [Published values](docs/verification/cc-gradients.md#part-f-published) of HO2 and F2 compared on 2026-12-31: 17 of 19 numbers within the limits, the two misses accepted by the owner on 2027-01-01. [Second reading of the sources](docs/verification/cc-gradients.md#source-fidelity) made on 2026-12-31, [reading of the manual](docs/verification/cc-gradients.md#manual-limits) on 2027-01-01. [Closure run](docs/verification/cc-gradients.md#closure-run) of 2027-01-01 with the [exit criteria](docs/verification/cc-gradients.md#exit-criteria); [CI with all long jobs](docs/verification/cc-gradients.md#closure-ci) open | E |
+
+<a id="m14-parts"></a>
+**M14**, parts decided by the owner on 2027-01-01, who accepted part A on that day after review and judgement by AI agents. A holdout of the [list of cases](docs/verification/nddo-cases.tsv) that is missed keeps its part open until the cause is found or the owner accepts it. The owner decisions of that day are in the
+[M14 notes](docs/notes/nddo/m14-pm6-notes.md#scope): total energy for every supported element, heat of formation only with verified atomic values, elements without d orbitals first, the MOPAC binary as a black box at the end.
+Each part is reviewed, judged and accepted alone.
+
+| Part | Content | Needs |
+| --- | --- | --- |
+| A | Documents for elements without d orbitals: [notes](docs/notes/nddo/m14-pm6-notes.md) with the [open points](docs/notes/nddo/m14-pm6-notes.md#open), formulation of the [overlap](docs/formulation/nddo/slater-overlap.md), the [two-center integrals](docs/formulation/nddo/two-center-integrals.md), the [Fock matrices](docs/formulation/nddo/nddo.md), [MNDO, AM1 and PM3](docs/formulation/nddo/mndo-am1-pm3.md) and [PM6](docs/formulation/nddo/pm6.md) with derivations and [exact programs](docs/verification/nddo.md#symbolic), [design](docs/design/nddo.md), [verification plan](docs/verification/nddo.md). Transcription of the parameter tables by independent runs | M3 |
+| B | **MNDO, AM1, PM3.** Parameter sets as data with provenance record and check; reference program in Python for whole molecules; Slater functions, overlap, two-center integrals, Hamiltonian and core terms in C++; the two-electron part as a function in `scf` without a change of any output; RHF and UHF energies as library code. All printed elements; the integrals of MNDO and AM1 are at hand. Passed when the required cases of M1 to M8 in the [list of printed values](docs/verification/nddo.md#cases), frozen before this part, are met and its holdouts are calculated and every miss is settled; diagnostics do not count | A |
+| C | **PM6 without d orbitals.** All 31 elements. Parameter set, core terms with the [rules inferred](docs/notes/nddo/m14-pm6-notes.md#result) from printed heats in part A, heat of formation with the nitrogen term and without molecules that are [open](docs/notes/nddo/m14-pm6-notes.md#alkynes), required cases and holdouts of T0 to T7 in the same [list](docs/verification/nddo.md#cases), frozen for PM6 before this part | B, owner decisions |
+| D | **PM6 with d orbitals, 70 elements.** First the documents, reviewed alone: one-center integrals, point charges, overlap, rotation, free atoms, the remaining special core terms, exact programs. Then the code and the parameters of all elements with printed tests | C |
+| E | **Program and closure.** `mahoqc-nddo` for the four methods with schema, errors, restart and manual page; symmetry examined; regression cases and samples; comparison with the MOPAC binary; second reading of the sources; whole suites | D |
+
+MNDO, AM1 and PM3 come first because their published heats of formation check the integrals and the self-consistent field before PM6, which shares both. By the owner decision of 2027-01-01 their program may come before PM6 is complete: the part of E that concerns them can follow B directly.
 
 <a id="exit-criteria"></a>
 ## Exit criteria for every milestone

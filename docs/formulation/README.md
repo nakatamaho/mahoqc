@@ -60,6 +60,9 @@ stay at this level.
 - [`cc/ccsd-multipliers.md`](cc/ccsd-multipliers.md): multipliers and densities of CCSD in spin orbitals, spin blocks
   and closed-shell form (M11, part A, accepted by the owner on 2026-12-30).
 - [`cc/triples-gradient.md`](cc/triples-gradient.md): what the triples correction adds to a derivative (M11, part A, accepted by the owner on 2026-12-30).
+- [`nddo/slater-overlap.md`](nddo/slater-overlap.md), [`nddo/two-center-integrals.md`](nddo/two-center-integrals.md),
+  [`nddo/nddo.md`](nddo/nddo.md), [`nddo/mndo-am1-pm3.md`](nddo/mndo-am1-pm3.md), [`nddo/pm6.md`](nddo/pm6.md): MNDO, AM1, PM3 and PM6 for elements without d orbitals: overlap of Slater
+  functions, point-charge model, Fock matrices and energies, core terms (M14, part A, proposed).
 - [`gradients/coupled-cluster-gradients.md`](gradients/coupled-cluster-gradients.md): gradient, corrected energy and
   density matrices of CCSD and CCSD(T) (M11, part A, accepted by the owner on 2026-12-30). The response with an occupied–virtual block is a
   [section](gradients/orbital-response.md#occupied-virtual-block) of the orbital response.

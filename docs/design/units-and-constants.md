@@ -142,6 +142,9 @@ A unit is written in a document by its name in lower case, in the singular.
 | `electron_mass` | Electron mass | Resolved masses |
 | `unified_atomic_mass_unit` | Unified atomic mass unit | Tabulated masses and overrides |
 | `reciprocal_centimeter` | Inverse centimeter | Wavenumbers |
+| `electronvolt` | Electron volt | Additional energies of `mahoqc-nddo`, parameter data (M14, proposed) |
+| `kilocalorie_per_mole` | Thermochemical kilocalorie per mole | Additional value of the heat of formation (M14, proposed) |
+| `reciprocal_bohr`, `reciprocal_angstrom`, `reciprocal_angstrom_squared` | Inverse lengths | Parameter data only (M14, proposed) |
 
 `second` is not an atomic unit. It is used only for the wall time and other
 timings of the `run` record, which are not results and are never converted to
@@ -157,6 +160,8 @@ taken from the publication that defines the method and recorded under the rules
 for published parameter sets in
 [`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE.md#published-parameter-sets).
 The set is used only inside that method and its name is written to the output.
+
+The first is `MNDO1977` for MNDO, AM1, PM3 and PM6 (M14, proposed): bohr 0.529167 Å and hartree 27.21 eV ([`PM6-EQ-001`](../formulation/nddo/pm6.md#pm6-eq-001), [use](nddo.md#constants)).
 
 ## Isotope data
 

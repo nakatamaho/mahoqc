@@ -598,6 +598,30 @@ $$
 
 rather than being inferred from repeated indices. If a local document uses implicit summation, it MUST state that convention explicitly before using it.
 
+<a id="nddo-notation"></a>
+## Semi-empirical methods with neglect of diatomic differential overlap (proposed)
+
+M14 adds the following symbols; no equation is added to this document. They hold in the documents under `nddo/`, which define them.
+
+| Symbol | Meaning |
+| --- | --- |
+| $\mathcal Z_A$ | Core charge of atom $A$, its number of valence electrons; not the atomic number $Z_A$ |
+| $n$, $\zeta_{\mathrm s}$, $\zeta_{\mathrm p}$ | Principal quantum number and exponents of Slater functions; not the exponent $\zeta$ of a Gaussian pair |
+| $\mathbf e$ | Unit vector from atom $A$ to atom $B$ |
+| $p$, $q$; $u$, $s$, $t$ | Reduced variables and bound variables of an overlap integral; no orbital or Hermite indices |
+| $B_{ij}(q)$, $M(a,b,x)$ | Auxiliary integral and confluent hypergeometric series |
+| $D_1^A$, $D_2^A$; $\rho_l^A$ | Charge separations and additive terms: lengths, but no distances between nuclei, and no densities |
+| $[q,\mu_z]$ and the like | Interaction of two sets of charges; $q$ and $\mu$ in brackets are no reduced variable and no orbital index |
+| $\Omega$; $O$ | Matrix of a turned molecule on the functions; $O$ turns the nuclei there, and has the local axes as rows in the integrals |
+| $\kappa_b$ | Number in the energy of an atom; $\kappa$ as an orbital index otherwise |
+| $U_{\mu}$, $\beta_{\mu}$ | One-center energy and resonance parameter; $\beta$ with an AO index or a type is no spin |
+| $g_{\mathrm{ss}}$, $g_{\mathrm{sp}}$, $g_{\mathrm{pp}}$, $g_{\mathrm p2}$, $h_{\mathrm{sp}}$, $h_{\mathrm{pp}}$ | One-center two-electron integrals |
+| $G_{AB}$, $\chi_{AB}$, $f_{AB}$ | Integral, short-range factor and inner-shell term between two cores |
+| $\alpha_{AB}$, $x_{AB}$; $\alpha_A$; $a_X$, $b_X$, $c_X$ | Printed parameters of a pair, of an atom in MNDO, AM1 and PM3, and of a Gaussian term |
+| $K_X$, $w_{XY}$ | Number of Gaussian terms of an element; factor for N–H and O–H |
+| $a_{\mathrm M}$, $E_{\mathrm M}$; $\hat R$ | Bohr and hartree of the method; distance as a number of angstroms |
+| $E_{\mathrm{at}}^A$, $\Delta H_{\mathrm f}$ | Energy of a free atom in the model, heat of formation |
+
 ## Spatial two-electron integrals
 
 Unless explicitly stated otherwise, parenthesized spatial two-electron integrals in MahoQC use **chemist's notation**:
@@ -749,6 +773,8 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 | Hermite Coulomb integral | $\mathcal R^{(n)}_{tuv}$ | $R_{tuv}$ ([Helgaker, Jørgensen, and Olsen (2000)](../references/bibliography.md#helgaker-jorgensen-olsen-mest), Eq. (9.9.9)); MahoQC uses $R$ for positions and distances |
 
 ## Revision history
+
+- 2027-01-01 (proposed): section [Semi-empirical methods with neglect of diatomic differential overlap](#nddo-notation) for M14, part A. No equation changes.
 
 - 2026-12-30 (accepted by the owner on that day): section [CCSD and CCSD(T) gradients](#m11-notation) for M11, part A. The strength of an added operator gets the letter $\xi$ there. No equation changes.
 

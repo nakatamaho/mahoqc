@@ -9,10 +9,10 @@ For a reader who has the source open. The page lists the places found so far dur
 
 | Class | Meaning | Entries |
 | --- | --- | ---: |
-| **A**, misprint | The print contradicts itself, a definition beside it, a symmetry or a free label, or our independent derivation with a numerical or symbolic test, and a plain reading leaves no other meaning. At least two readers have looked at the page image | 94 |
-| **B**, not settled | **No claim of an error.** The print differs from our result or from another paper, but another convention, another reading, a change that involves several equations, or an error of ours is not excluded | 45 |
+| **A**, misprint | The print contradicts itself, a definition beside it, a symmetry or a free label, or our independent derivation with a numerical or symbolic test, and a plain reading leaves no other meaning. At least two readers have looked at the page image | 121 |
+| **B**, not settled | **No claim of an error.** The print differs from our result or from another paper, but another convention, another reading, a change that involves several equations, or an error of ours is not excluded | 37 |
 | **C**, corrected | The authors or the publisher have printed a correction for this place | 4 |
-| All | 40 papers, no book | 143 |
+| All | 43 papers, no book | 162 |
 
 *Normally not listed,* though an unresolved reading may be recorded in class B: differences of convention or notation, omissions that the text announces, rounding, faults of text recognition, and wrong statements of ours about a source. Except for the errata of class C, which we have, no errata were searched for.
 
@@ -35,7 +35,7 @@ For a reader who has the source open. The page lists the places found so far dur
 | S | The second reading of this list: Pi, GPT 6.3 Astra, 2027-01-01, every entry on the page image |
 | Pr | No reader: the correction printed by the authors |
 
-D and L are often the same model; S is another one. Every entry has L and S, except those of M14, which have one reader so far unless the cell says more. Equation numbers with the prefixes `MND`, `NDI` and `NDO` belong to the documents of M14, which are not in the repository yet.
+D and L are often the same model; S is another one. Every entry has L and S, except those of M14: they have D and S, and S read them for the review of M14 on the same day. [`MIS-Dewar1985-9`](#mis-dewar1985-9) was added after that and has one reader.
 
 *To add an entry:* take the next free number of the source, give page, place (equation, table, reference or text), evidence and class, and adjust the counts above. The class is C for a published correction of that place and otherwise B, until the evidence and a second reader of the page image meet the definition of A. The evidence is an independent derivation or the source itself, never another program. IDs are never renumbered or used again; an entry that turns out wrong stays, is marked as withdrawn and is counted in a row of its own. The rule is in [`AGENTS.md`](../../AGENTS.md).
 
@@ -442,81 +442,124 @@ Reader S made small calculations of its own, without these programs, for (32) to
 <a id="dewar1977a"></a>
 ### Dewar and Thiel (1977), the MNDO method
 
-[Bibliography](bibliography.md#dewar-thiel-1977a). One reader so far.
+[Bibliography](bibliography.md#dewar-thiel-1977a).
 
 | ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
 | --- | --- | --- | --- | :---: | --- | --- |
-| <a id="mis-dewar1977a-1"></a>`MIS-Dewar1977a-1` | p. 4905, table III, $U_{\mathrm{ss}}$ of O | $-99.643.09$, two points and five decimals | $-99.644309$, one digit 4 lost | B | The printed energy of the atom (table IV) with the one-center integrals of Bingham, Dewar and Lo (1975), table I. The same calculation returns the printed $U_{\mathrm{ss}}$ of B, C, N and F with every digit | M14: D, second look by two other agents |
+| <a id="mis-dewar1977a-1"></a>`MIS-Dewar1977a-1` | p. 4905, table III, $U_{\mathrm{ss}}$ of O | $-99.643.09$, two points and five decimals | $-99.644309$, one digit 4 lost | A | The printed energy of the atom (table IV) with the one-center integrals of Bingham, Dewar and Lo (1975), table I. The same calculation returns the printed $U_{\mathrm{ss}}$ of B, C, N and F with every digit | M14: D, second look by two other agents; S |
+| <a id="mis-dewar1977a-2"></a>`MIS-Dewar1977a-2` | p. 4901, (10) | Sum over pairs of charges without their signs | With the signs | A | Figure 1 and (15) of the same page have both signs; with the print a dipole would have a net charge; [`NDI-EQ-004`](../formulation/nddo/two-center-integrals.md#ndi-eq-004). The same in [`MIS-Dewar1977b-2`](#mis-dewar1977b-2) | M14: S; D |
 
 <a id="dewar1977b"></a>
 ### Dewar and Thiel (1977), two-center integrals
 
-[Bibliography](bibliography.md#dewar-thiel-1977b). One reader so far.
+[Bibliography](bibliography.md#dewar-thiel-1977b).
 
 | ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
 | --- | --- | --- | --- | :---: | --- | --- |
-| <a id="mis-dewar1977b-1"></a>`MIS-Dewar1977b-1` | p. 92, (10) | Two of four factors under the root without a factorial sign | Four factorials | B | (12) of the paper | M14: D |
-| <a id="mis-dewar1977b-2"></a>`MIS-Dewar1977b-2` | p. 95, (17) | Sum over pairs of charges without their signs | With the signs | B | (25) of the paper | M14: D |
-| <a id="mis-dewar1977b-3"></a>`MIS-Dewar1977b-3` | p. 96, formula after (22), without a number | $(D_2^A)^2$ | $(D_2^A)^4$ | B | Dimension; `NDI-EQ-008` | M14: D |
-| <a id="mis-dewar1977b-4"></a>`MIS-Dewar1977b-4` | p. 102, (57), last term | $(R-D_1^A+a_{11}^2]$ | $(R-D_1^A+D_1^B)^2+a_{11}^2]$ | B | (25) of the paper; `NDI-EQ-103` | M14: D |
-| <a id="mis-dewar1977b-5"></a>`MIS-Dewar1977b-5` | p. 103, (65), last term | $-(-e^2/8)$ and $a_{zz}$ | $-e^2/8$ and $a_{22}$ | B | The charges must add up to zero; `NDI-EQ-103` | M14: D |
+| <a id="mis-dewar1977b-1"></a>`MIS-Dewar1977b-1` | p. 92, (10) | Two of four factors under the root without a factorial sign | Four factorials | A | (12) of the paper; [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-dewar1977b-2"></a>`MIS-Dewar1977b-2` | p. 95, (17) | Sum over pairs of charges without their signs | With the signs | A | (25) of the paper; [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-dewar1977b-3"></a>`MIS-Dewar1977b-3` | p. 96, formula after (22), without a number | $(D_2^A)^2$ | $(D_2^A)^4$ | A | Dimension; [`NDI-EQ-008`](../formulation/nddo/two-center-integrals.md#ndi-eq-008); [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-dewar1977b-4"></a>`MIS-Dewar1977b-4` | p. 102, (57), last term | $(R-D_1^A+a_{11}^2]$ | $(R-D_1^A+D_1^B)^2+a_{11}^2]$ | A | (25) of the paper; [`NDI-EQ-103`](../derivations/nddo/two-center-integrals.md#ndi-eq-103); [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-dewar1977b-5"></a>`MIS-Dewar1977b-5` | p. 103, (65), last term | $-(-e^2/8)$ and $a_{zz}$ | $-e^2/8$ and $a_{22}$ | A | The charges must add up to zero; [`NDI-EQ-103`](../derivations/nddo/two-center-integrals.md#ndi-eq-103); [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
 
 <a id="dewar1985"></a>
 ### Dewar et al. (1985)
 
-[Bibliography](bibliography.md#dewar-1985). One reader so far.
+[Bibliography](bibliography.md#dewar-1985).
 
 | ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
 | --- | --- | --- | --- | :---: | --- | --- |
-| <a id="mis-dewar1985-1"></a>`MIS-Dewar1985-1` | p. 3903, $F(A)$ and $F(B)$ | $\exp[L(R-M)^2]$ with positive $L$ | Negative exponent | B | (4) of Stewart (1989); printed heats of five molecules are reproduced only so | M14: D |
-| <a id="mis-dewar1985-2"></a>`MIS-Dewar1985-2` | p. 3903, (1) | Gaussian terms multiplied by the integral | By $1/R$ with $R$ in Å, as a number of eV | B | As for the entry above | M14: D |
-| <a id="mis-dewar1985-3"></a>`MIS-Dewar1985-3` | p. 3906, table VI, rows of C2H5O$^-$ and HCOO$^-$ | Errors $-1.7$ and $3.4$ | $1.7$ and $-3.4$ | B | The other rows are calculated minus observed; $-45.8$ against $-47.5$ and $-110.0$ against $-106.6$ in the same rows | M14: D, second look by another agent |
-| <a id="mis-dewar1985-4"></a>`MIS-Dewar1985-4` | p. 3906, table VI, label NCCH2 | No charge | NCCH2$^-$ | B | The table is for anions, and every other label has the sign | M14: D |
-| <a id="mis-dewar1985-5"></a>`MIS-Dewar1985-5` | p. 3908, table XII, row labelled HC≡CCH3 | Angles H8C3H9 and C2C3H8H9 under this label | The end of the row above, propene | B | The labels need nine atoms, propyne has seven; propyne has the next row, CH3C≡CH | M14: D, second look by another agent |
+| <a id="mis-dewar1985-1"></a>`MIS-Dewar1985-1` | p. 3903, $F(A)$ and $F(B)$ | $\exp[L(R-M)^2]$ with positive $L$ | Negative exponent | A | (4) of Stewart (1989); printed heats of five molecules are reproduced only so; [experiments](../notes/nddo/m14-pm6-notes.md#open-4); [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-dewar1985-2"></a>`MIS-Dewar1985-2` | p. 3903, (1) | Gaussian terms multiplied by the integral | By $1/R$ with $R$ in Å, as a number of eV | B | As for the entry above; [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-dewar1985-3"></a>`MIS-Dewar1985-3` | p. 3906, table VI, rows of C2H5O$^-$ and HCOO$^-$ | Errors $-1.7$ and $3.4$ | $1.7$ and $-3.4$ | A | The other rows are calculated minus observed; $-45.8$ against $-47.5$ and $-110.0$ against $-106.6$ in the same rows | M14: D, second look by another agent; S |
+| <a id="mis-dewar1985-4"></a>`MIS-Dewar1985-4` | p. 3906, table VI, label NCCH2 | No charge | NCCH2$^-$ | A | The table is for anions, and every other label has the sign | M14: D; S |
+| <a id="mis-dewar1985-5"></a>`MIS-Dewar1985-5` | p. 3908, table XII, row labelled HC≡CCH3 | Angles H8C3H9 and C2C3H8H9 under this label | The end of the row above, propene | A | The labels need nine atoms, propyne has seven; propyne has the next row, CH3C≡CH | M14: D, second look by another agent; S |
+| <a id="mis-dewar1985-6"></a>`MIS-Dewar1985-6` | p. 3905, text on the parameters | One-center integrals as assigned by Oleari (1966) | As printed by Bingham, Dewar and Lo (1975) | B | The paper of 1966 has no exchange integrals and other values; the printed heats need those of 1975; [comparison](../derivations/nddo/mndo-am1-pm3.md#bingham) | M14: D; S |
+| <a id="mis-dewar1985-7"></a>`MIS-Dewar1985-7` | p. 3905, table V, AM1 values of OH, CH3O, HCO, NO, NO2 and C2H5 | 1.07, −3.54, −0.72, 1.38, −14.68, 15.48 | Our values 0.92, −3.69, −0.95, 1.19, −14.96, 18.15 | B | Part II of Stewart (1989) has our values after rounding; the other radicals of the table agree with ours within 0.01. 15.48 is near our UHF value, 15.50, which does not prove how it was made; [notes](../notes/nddo/m14-pm6-notes.md#open-12) | M14: D; S |
+| <a id="mis-dewar1985-8"></a>`MIS-Dewar1985-8` | p. 3904, table II, error of MNDO for ethylene | 3.1 | Our value 2.9 | B | Part II of Stewart (1989), p. 224, has 2.9; [notes](../notes/nddo/m14-pm6-notes.md#chno-experiments) | M14: D; S |
+| <a id="mis-dewar1985-9"></a>`MIS-Dewar1985-9` | p. 3904, table II, error of MNDO for formamide | 5.1 | Our value 4.3 | B | Part II of Stewart (1989), p. 227, has 4.3 with the same experimental value; another structure is not excluded; [notes](../notes/nddo/m14-pm6-notes.md#chno-experiments) | M14: D |
+| <a id="mis-dewar1985-10"></a>`MIS-Dewar1985-10` | p. 3904, table II, AM1 error of cyclobutane | $-7.8$ | $-6.6$, or another heat | B | The same row has 0.2 calculated and 6.8 observed | M14: another agent than D |
+| <a id="mis-dewar1985-11"></a>`MIS-Dewar1985-11` | p. 3904, table II, AM1 error of propionic acid | $-0.4$ | $0.4$ | B | The same row has $-108.0$ calculated and $-108.4$ observed | M14: another agent than D |
+| <a id="mis-dewar1985-12"></a>`MIS-Dewar1985-12` | p. 3904, table II, name "norborane" | norborane | norbornane | B | The next row is norbornadiene; table XII on p. 3908 has norbornane | M14: another agent than D |
 
 <a id="stewart1989"></a>
 ### Stewart (1989)
 
-[Bibliography](bibliography.md#stewart-1989). One reader so far.
+[Bibliography](bibliography.md#stewart-1989).
 
 | ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
 | --- | --- | --- | --- | :---: | --- | --- |
-| <a id="mis-stewart1989-1"></a>`MIS-Stewart1989-1` | p. 211, (6), (7) | Exchange terms without a factor | Factor $\tfrac12$ with the full density | B | (4), (6) of Dewar and Thiel (1977a); `NDO-EQ-006` | M14: D |
-| <a id="mis-stewart1989-2"></a>`MIS-Stewart1989-2` | p. 211, (9) | $1/R$ under the root | $R^2$ | B | Dimension; with the print the integral does not vanish for large $R$; `NDI-EQ-004` | M14: D |
-| <a id="mis-stewart1989-3"></a>`MIS-Stewart1989-3` | p. 214, (15) | $\langle\psi\vert H+F\vert\psi\rangle$ | $\langle\psi\vert F\vert\psi\rangle$ | B | `NDO-EQ-002` | M14: D |
-| <a id="mis-stewart1989-4"></a>`MIS-Stewart1989-4` | p. 214, (17) and the text below it | $\delta(\lambda,s_k)$ in the formula, $\phi(\lambda,s_k)$ where it is explained | The same symbol | B | The text explains the factor of (17) | M14: D |
-| <a id="mis-stewart1989-5"></a>`MIS-Stewart1989-5` | p. 218, range of the widths $b$ | Å | Å$^{-2}$ | B | (4) of the paper: $b(R-c)^2$ is an exponent | M14: D |
+| <a id="mis-stewart1989-1"></a>`MIS-Stewart1989-1` | p. 211, (6), (7) | Exchange terms without a factor | Factor $\tfrac12$ with the full density | A | (4), (6) of Dewar and Thiel (1977a); [`NDO-EQ-006`](../formulation/nddo/nddo.md#ndo-eq-006); [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-stewart1989-2"></a>`MIS-Stewart1989-2` | p. 211, (9) | $1/R$ under the root | $R^2$ | A | Dimension; with the print the integral does not vanish for large $R$; [`NDI-EQ-004`](../formulation/nddo/two-center-integrals.md#ndi-eq-004); [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-stewart1989-3"></a>`MIS-Stewart1989-3` | p. 214, (15) | $\langle\psi\vert H+F\vert\psi\rangle$ | $\langle\psi\vert F\vert\psi\rangle$ | A | [`NDO-EQ-002`](../formulation/nddo/nddo.md#ndo-eq-002); [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-stewart1989-4"></a>`MIS-Stewart1989-4` | p. 214, (17) and the text below it | $\delta(\lambda,s_k)$ in the formula, $\phi(\lambda,s_k)$ where it is explained | The same symbol | A | The text explains the factor of (17); [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-stewart1989-5"></a>`MIS-Stewart1989-5` | p. 218, range of the widths $b$ | Å | Å$^{-2}$ | A | (4) of the paper: $b(R-c)^2$ is an exponent; [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+
+<a id="stewart1989ii"></a>
+### Stewart (1989), part II
+
+[Bibliography](bibliography.md#stewart-1989-ii).
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-stewart1989b-1"></a>`MIS-Stewart1989b-1` | p. 228, table I, formula of the row with 33.3 and 38.2 | HS$^-$, named hydrogen sulfide | HS, neutral | B | The row above is the ion HS$^-$ with $-17.1$ and $-15.9$ | M14: D, second look by two other agents; S |
+| <a id="mis-stewart1989b-2"></a>`MIS-Stewart1989b-2` | p. 229, table I, CH3F with 233.3 | Trifluoromethane (+) | Fluoromethane (+) | A | The formula; CHF3 has its own rows | M14: D, second look by another agent; S |
+| <a id="mis-stewart1989b-3"></a>`MIS-Stewart1989b-3` | p. 232, table I, second row AlFCl, 66.0 and 74.9 | No charge | Perhaps the cation | B | The row before has the neutral molecule with $-117.0$ | M14: D, second look by two other agents; S |
 
 <a id="thiel1992"></a>
 ### Thiel and Voityuk (1992)
 
-[Bibliography](bibliography.md#thiel-voityuk-1992). One reader so far.
+[Bibliography](bibliography.md#thiel-voityuk-1992).
 
 | ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
 | --- | --- | --- | --- | :---: | --- | --- |
-| <a id="mis-thiel1992-1"></a>`MIS-Thiel1992-1` | p. 393, (9) | Exponent $1/2$ of the bracket | $-1/2$ | B | (12) of Dewar and Thiel (1977b); `NDI-EQ-105` | M14: D |
-| <a id="mis-thiel1992-2"></a>`MIS-Thiel1992-2` | p. 397, (22) to (26) | Exponents $1/2$ of the brackets | $-1/2$ | B | Dimension; (18) of the paper | M14: D |
-| <a id="mis-thiel1992-3"></a>`MIS-Thiel1992-3` | p. 397, (24) to (26) | $D^2/2$ and $D^2$ in the brackets | $D^2$ and $2D^2$ | B | `NDI-EQ-007`; for carbon 0.620 eV, with the print 0.267, given is 0.62 | M14: D |
-| <a id="mis-thiel1992-4"></a>`MIS-Thiel1992-4` | p. 397, (24) | $8h_{\mathrm{pp}}=4F^2/25$ | $24F^2/25$ | B | $h_{\mathrm{pp}}=3F^2/25$ for real p functions | M14: D |
+| <a id="mis-thiel1992-1"></a>`MIS-Thiel1992-1` | p. 393, (9) | Exponent $1/2$ of the bracket | $-1/2$ | A | (12) of Dewar and Thiel (1977b); [`NDI-EQ-105`](../derivations/nddo/two-center-integrals.md#ndi-eq-105); [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-thiel1992-2"></a>`MIS-Thiel1992-2` | p. 397, (22) to (26) | Exponents $1/2$ of the brackets | $-1/2$ | A | Dimension; (18) of the paper; [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-thiel1992-3"></a>`MIS-Thiel1992-3` | p. 397, (24) to (26) | $D^2/2$ and $D^2$ in the brackets | $D^2$ and $2D^2$ | A | [`NDI-EQ-007`](../formulation/nddo/two-center-integrals.md#ndi-eq-007); for carbon, with the exponents of the entry above changed in both, 0.620 eV, with these separations as printed 0.267, given is 0.62; [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-thiel1992-4"></a>`MIS-Thiel1992-4` | p. 397, (24) | $8h_{\mathrm{pp}}=4F^2/25$ | $24F^2/25$ | A | $h_{\mathrm{pp}}=3F^2/25$ for real p functions; [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-thiel1992-5"></a>`MIS-Thiel1992-5` | p. 396, (18) | Sum over pairs of charges without their signs | With the signs | A | P. 393 speaks of repulsions and attractions between the charges; the factors $c$ of table 2 are the same for all charges of a set; [`NDI-EQ-004`](../formulation/nddo/two-center-integrals.md#ndi-eq-004) | M14: S; D |
 
 <a id="stewart2007"></a>
 ### Stewart (2007)
 
-[Bibliography](bibliography.md#stewart-2007). One reader so far.
+[Bibliography](bibliography.md#stewart-2007).
 
 | ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
 | --- | --- | --- | --- | :---: | --- | --- |
-| <a id="mis-stewart2007-1"></a>`MIS-Stewart2007-1` | p. 1178, sentence before (7) | Size grows with the "third power" of the atomic number | Power 1/3 | B | (7) of the paper | M14: D |
-| <a id="mis-stewart2007-2"></a>`MIS-Stewart2007-2` | p. 1178, (8) | Factor $R$ at both exponentials | At the one of N or O only | B | (22) of Dewar and Thiel (1977a), which it describes | M14: D |
-| <a id="mis-stewart2007-3"></a>`MIS-Stewart2007-3` | pp. 1182–1189, table 3 | Unit bohr$^{-1}$ of $\rho(\mathrm{core})$ | bohr | B | (33) of Thiel and Voityuk (1992) | M14: D |
+| <a id="mis-stewart2007-1"></a>`MIS-Stewart2007-1` | p. 1178, sentence before (7) | Size grows with the "third power" of the atomic number | Power 1/3 | A | (7) of the paper; [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-stewart2007-2"></a>`MIS-Stewart2007-2` | p. 1178, (8) | Factor $R$ at both exponentials | At the one of N or O only | A | (22) of Dewar and Thiel (1977a), which it describes; [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-stewart2007-3"></a>`MIS-Stewart2007-3` | pp. 1182–1189, table 3 | Unit bohr$^{-1}$ of $\rho(\mathrm{core})$ | bohr | B | (33) of Thiel and Voityuk (1992); [notes](../notes/nddo/m14-pm6-notes.md#misprints) | M14: D; S |
+| <a id="mis-stewart2007-4"></a>`MIS-Stewart2007-4` | pp. 1177–1178, (5), (6), (9), (10) | $x_{AB}$ without a factor | $2x_{AB}$ | B | Of six heats of the supplement five have 2 in their range for 0.1 kcal/mol and CO2 stops at 1.9999; more than 100 agree with 2 within 0.15; with the print the six are missed by 50 to 500 kcal/mol; [notes](../notes/nddo/m14-pm6-notes.md#factor-two) | M14: D; S |
+| <a id="mis-stewart2007-5"></a>`MIS-Stewart2007-5` | p. 1178, heading and text before (9) | O–H and N–H | Also C–H | B | Heats of hydrocarbons in the supplement; [notes](../notes/nddo/m14-pm6-notes.md#open-2) | M14: D; S |
+| <a id="mis-stewart2007-6"></a>`MIS-Stewart2007-6` | Supplement, table S1, PM6 errors of molecules with C≡C, and C3, C3O2 | For C2H2 2.4 | Our value −9.4, and 11.7 to 11.9 lower for each C≡C | B | The equations of the paper with the two changes above; no term for it is stated; [notes](../notes/nddo/m14-pm6-notes.md#alkynes) | M14: D, as converted text; S |
+| <a id="mis-stewart2007-7"></a>`MIS-Stewart2007-7` | Supplement, tables S1 and S2, Na2 in PM6 | 34.0 with the error 0.7, and 3.08 Å with the error −0.03 | Two structures: their sum 34.7 belongs to 1.22 Å, 3.05 Å to 62.8 | B | Our energies; [notes](../notes/nddo/m14-pm6-notes.md#leftover) | M14: D, as converted text; S |
+| <a id="mis-stewart2007-8"></a>`MIS-Stewart2007-8` | p. 1191, table 4, $\alpha$ of O–H and N–H | Unit Å$^{-1}$ for all pairs | Å$^{-2}$ for the pairs with (9) | B | $\alpha R^2$ is an exponent in (9). One unit for a whole column may be meant as a label of numbers for $R$ in Å | M14: S; D |
+
+<a id="stewart2013"></a>
+### Stewart (2013)
+
+[Bibliography](bibliography.md#stewart-2013)
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-stewart2013-1"></a>`MIS-Stewart2013-1` | p. 11, (10) | $x_{AB}$ without a factor | Perhaps $2x_{AB}$ | B | The expression of [`MIS-Stewart2007-4`](#mis-stewart2007-4) again. Not tested with PM7 | M14: D; S |
+
+<a id="bingham1975"></a>
+### Bingham, Dewar and Lo (1975)
+
+[Bibliography](bibliography.md#bingham-1975).
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-bingham1975-1"></a>`MIS-Bingham1975-1` | p. 1290, table I, $g_{\mathrm{pp}'}$ of O | 12.98 | Comparison value 12.34 | B | $g^{\ast}+\tfrac12K^{\ast}$ of Oleari et al. (1966), which gives the table for eight other elements. 12.98 agrees with $g_{\mathrm{pp}}-2h_{\mathrm{pp}}$ and is the value that MNDO uses; [comparison](../derivations/nddo/mndo-am1-pm3.md#bingham) | M14: D; S |
 
 <a id="frisch2009"></a>
 ### Frisch, Scalmani, Vreven, and Zheng (2009)
 
-[Bibliography](bibliography.md#frisch-2009). One reader so far.
+[Bibliography](bibliography.md#frisch-2009).
 
 | ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
 | --- | --- | --- | --- | :---: | --- | --- |
-| <a id="mis-frisch2009-1"></a>`MIS-Frisch2009-1` | p. 883, (12), second formula | $F^{(y)}=h^y+G^x(P)$ | $G^y(P)$ | B | (14) of the paper has $h^x+G^x(P)=F^{(x)}$; the left side of (12) has only the label $y$ | M14: D |
-| <a id="mis-frisch2009-2"></a>`MIS-Frisch2009-2` | p. 887, reference 4 | Three authors: Dewar, Zoebisch, Healy | Stewart as the fourth | B | First page of [the paper](bibliography.md#dewar-1985) and its Crossref record | M14: D |
-| <a id="mis-frisch2009-3"></a>`MIS-Frisch2009-3` | p. 887, reference 18 | Page 129 | S129 | B | First page of [the paper](bibliography.md#pople-santry-segal-1965) and its Crossref record | M14: D |
+| <a id="mis-frisch2009-1"></a>`MIS-Frisch2009-1` | p. 883, (12), second formula | $F^{(y)}=h^y+G^x(P)$ | $G^y(P)$ | A | (14) of the paper has $h^x+G^x(P)=F^{(x)}$; the left side of (12) has only the label $y$ | M14: D; S |
+| <a id="mis-frisch2009-2"></a>`MIS-Frisch2009-2` | p. 887, reference 4 | Three authors: Dewar, Zoebisch, Healy | Stewart as the fourth | A | First page of [the paper](bibliography.md#dewar-1985) and its Crossref record | M14: D; S |
+| <a id="mis-frisch2009-3"></a>`MIS-Frisch2009-3` | p. 887, reference 18 | Page 129 | S129 | A | First page of [the paper](bibliography.md#pople-santry-segal-1965) and its Crossref record | M14: D; S |

@@ -1262,7 +1262,7 @@ records ([`modules/basis/data/bse/README.md`](../../modules/basis/data/bse/READM
 - Container: Theoretica Chimica Acta, 46 (2), 89–104, 1977
 - DOI: [`10.1007/BF00548085`](https://doi.org/10.1007/BF00548085) (checked against the Crossref record, 2027-01-01)
 - Verification: authors, title, journal, volume, pages and year read on the article; issue and the same fields in the Crossref record.
-- Relevance to MahoQC: the point-charge model of the two-center integrals. Some printed formulas have errors (notes).
+- Relevance to MahoQC: the point-charge model of the two-center integrals. Some printed formulas have errors ([notes](../notes/nddo/m14-pm6-notes.md#misprints)).
 
 <a id="dewar-1985"></a>
 ### Dewar, Zoebisch, Healy, and Stewart — AM1
@@ -1283,6 +1283,16 @@ records ([`modules/basis/data/bse/README.md`](../../modules/basis/data/bse/READM
 - DOI: [`10.1002/jcc.540100208`](https://doi.org/10.1002/jcc.540100208) (checked against the Crossref record, 2027-01-01)
 - Verification: author, title, journal, volume, issue, pages and year read on the article and in the Crossref record.
 - Relevance to MahoQC: defines PM3 and its parameters; energy expressions that PM6 refers to.
+
+<a id="stewart-1989-ii"></a>
+### Stewart — Optimization of parameters for semiempirical methods II
+
+- Author: James J. P. Stewart
+- Title: Optimization of parameters for semiempirical methods II. Applications
+- Container: Journal of Computational Chemistry, 10 (2), 221–264, 1989
+- DOI: [`10.1002/jcc.540100209`](https://doi.org/10.1002/jcc.540100209) (checked against the Crossref record, 2027-01-01)
+- Verification: author, title and first pages read on the article; all fields in the Crossref record.
+- Relevance to MahoQC: printed heats of formation of PM3, MNDO and AM1; the two conditions imposed since 1983 (p. 223); atomic heats of the halogens (p. 238).
 
 <a id="thiel-voityuk-1992"></a>
 ### Thiel and Voityuk — Extension of the MNDO formalism to d orbitals
@@ -1312,7 +1322,47 @@ records ([`modules/basis/data/bse/README.md`](../../modules/basis/data/bse/READM
 - Container: Journal of Molecular Modeling, 13 (12), 1173–1213, 2007, with supplementary material
 - DOI: [`10.1007/s00894-007-0233-4`](https://doi.org/10.1007/s00894-007-0233-4) (checked against the Crossref record, 2027-01-01)
 - Verification: journal, volume, pages and year read on the article; author, title, issue and the same fields in the Crossref record.
-- Relevance to MahoQC: defines PM6 and its parameters. What it leaves open is in the notes.
+- Relevance to MahoQC: defines PM6 and its parameters. What it leaves open is in the [notes](../notes/nddo/m14-pm6-notes.md#open).
+
+<a id="stewart-2013"></a>
+### Stewart — PM7
+
+- Author: James J. P. Stewart
+- Title: Optimization of parameters for semiempirical methods VI: more modifications to the NDDO approximations and re-optimization of parameters
+- Container: Journal of Molecular Modeling, 19 (1), 1–32, 2013 (online 2012)
+- DOI: [`10.1007/s00894-012-1667-x`](https://doi.org/10.1007/s00894-012-1667-x) (checked against the Crossref record, 2027-01-01)
+- Verification: DOI, journal, volume and pages read on the article; author, title, issue and the same fields in the Crossref record.
+- Relevance to MahoQC: defines PM7 (M16); in M14 only its statements on earlier methods are used.
+
+<a id="oleari-1966"></a>
+### Oleari, Di Sipio, and De Michelis — One-centre integrals
+
+- Authors: Luigi Oleari; Lorenzo Di Sipio; Gianni De Michelis
+- Title: The evaluation of the one-centre integrals in the semi-empirical molecular orbital theory
+- Container: Molecular Physics, 10 (2), 97–109, 1966
+- DOI: [`10.1080/00268976600100161`](https://doi.org/10.1080/00268976600100161) (checked against the Crossref record, 2027-01-01)
+- Verification: authors, journal and pages read on the article; all fields in the Crossref record.
+- Relevance to MahoQC: one-center quantities from valence-state energies. The AM1 and PM3 papers name it for the integrals of MNDO, but those are the values of [1975](#bingham-1975) ([comparison](../notes/nddo/m14-pm6-notes.md#open-13)).
+
+<a id="bingham-1975"></a>
+### Bingham, Dewar, and Lo — MINDO/3
+
+- Authors: Richard C. Bingham; Michael J. S. Dewar; Donald H. Lo
+- Title: Ground states of molecules. XXV. MINDO/3. An improved version of the MINDO semiempirical SCF-MO method
+- Container: Journal of the American Chemical Society, 97 (6), 1285–1293, 1975
+- DOI: [`10.1021/ja00839a001`](https://doi.org/10.1021/ja00839a001) (checked against the Crossref record, 2027-01-01)
+- Verification: authors, title, journal, issue and pages read on the article; the Crossref record has the title without "An".
+- Relevance to MahoQC: table I has the one-center integrals of MNDO and AM1 ([check](../notes/nddo/m14-pm6-notes.md#open-13)).
+
+<a id="dewar-lo-1972"></a>
+### Dewar and Lo — Fluorine compounds
+
+- Authors: M. J. S. Dewar; D. H. Lo
+- Title: Ground states of σ-bonded molecules. XVII. Fluorine compounds
+- Container: Journal of the American Chemical Society, 94 (15), 5296–5303, 1972
+- DOI: [`10.1021/ja00770a026`](https://doi.org/10.1021/ja00770a026) (checked against the Crossref record, 2027-01-01)
+- Verification: title, journal, volume, issue, pages and year from the Crossref record; the initials as Dewar and Thiel (1977a) cite them. **Not at hand and not read.**
+- Relevance to MahoQC: the second place named by Dewar and Thiel for the one-center integrals.
 
 <a id="frisch-2009"></a>
 ### Frisch, Scalmani, Vreven, and Zheng — Second derivatives of semiempirical methods

@@ -377,6 +377,23 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME symbolic-minimum-residuals
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_minimum_residuals.py)
     set_tests_properties(symbolic-minimum-residuals PROPERTIES LABELS "M10;linalg;symbolic")
+    # The exact verification of the M14 derivations for elements without d
+    # orbitals (docs/verification/nddo.md, "Exact programs"); the last two
+    # need the standard library only.
+    add_test(NAME symbolic-slater-overlap
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_slater_overlap.py)
+    add_test(NAME symbolic-nddo-integrals
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_nddo_integrals.py)
+    add_test(NAME symbolic-nddo-fock
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_nddo_fock.py)
+    add_test(NAME symbolic-nddo-one-center
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_nddo_one_center.py)
+    set_tests_properties(symbolic-slater-overlap symbolic-nddo-integrals PROPERTIES
+        LABELS "M14;nddo;symbolic" SKIP_RETURN_CODE 77)
+    set_tests_properties(symbolic-nddo-fock symbolic-nddo-one-center PROPERTIES LABELS "M14;nddo;symbolic")
+    # The list of printed values (docs/verification/nddo.md, "Cases").
+    add_test(NAME nddo-cases COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-nddo-cases.py)
+    set_tests_properties(nddo-cases PROPERTIES LABELS "M14;nddo")
     # The exact verification of the M7 derivation except the angular-momentum
     # transformations (docs/verification/ci.md, "Mathematical checks"); the
     # long variant extends the exhaustive multiplet counts to ten open shells.

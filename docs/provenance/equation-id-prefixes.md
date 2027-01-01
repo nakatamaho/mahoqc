@@ -39,6 +39,11 @@ equation numbers. The prefix meanings are centrally defined here.
 | `MNR` | Linear solver for symmetric systems by minimum residuals; general numerical mathematics, like `DAV` (M10) |
 | `CC` | Coupled cluster: CCSD energy and residuals, dressing, spin blocks, closed shell, triples correction, reference orbitals for them (M9) |
 | `CCG` | Derivatives of the CCSD and CCSD(T) energies: multipliers, densities, contributions of the triples, hand-over to the response, density matrices (M11) |
+| `STO` | Slater functions and their overlap integrals (M14, proposed) |
+| `NDI` | Two-center repulsion integrals of the point-charge model with neglect of diatomic differential overlap (M14, proposed) |
+| `NDO` | Hartree–Fock with neglect of diatomic differential overlap: core Hamiltonian, Fock matrices, one-center integrals, free atoms, energies (M14, proposed) |
+| `MND` | What MNDO, AM1 and PM3 add: repulsion between cores, limit in a condition, one-center integrals that follow from printed numbers (M14, proposed) |
+| `PM6` | What the PM6 method adds: constants, repulsion between cores, heat of formation (M14, proposed) |
 
 `MP2` is introduced for M6 (2026-12-17, proposed); see the
 [M6 notes](../notes/mp2/m6-mp2-notes.md). The second-order energy of an ROHF
@@ -62,6 +67,10 @@ label equations of the owner decision on full-group labels use `CI`.
 
 `CCG` is introduced with the documents of M11, part A (2026-12-30, proposed), as `MPG` was for the second-order energy; see the
 [M11 notes](../notes/cc/m11-cc-gradients-notes.md). The response of the orbitals to a density correction with an occupied–virtual block keeps `RSP`.
+
+`STO`, `NDI`, `NDO`, `MND` and `PM6` are introduced with the documents of M14, part A (2027-01-01, proposed); see the
+[M14 notes](../notes/nddo/m14-pm6-notes.md). `OVL` stays the prefix of Gaussian overlap integrals. `NDI` and `NDO` are not
+specific to PM6, so that a later method of the same kind can use them.
 
 The five SCF prefixes are introduced by the M3 documentation (proposed).
 
