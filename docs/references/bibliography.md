@@ -1233,3 +1233,83 @@ records ([`modules/basis/data/bse/README.md`](../../modules/basis/data/bse/READM
 - DOI: [`10.1137/0708036`](https://doi.org/10.1137/0708036) (checked against the DOI registry by an AI agent, 2026-12-26)
 - Verification: authors, title, journal, volume, issue, month and pages read on the article.
 - Relevance to MahoQC: the correction step of a nearly orthonormal frame. The last coefficient on p. 360 has a misprinted sign ([entry](misprints.md#mis-bjorck1971-1)); see the [notes](../notes/scf/m3-scf-notes.md#metric-comparison).
+
+<a id="pople-santry-segal-1965"></a>
+### Pople, Santry, and Segal — Approximate Self-Consistent Molecular Orbital Theory. I
+
+- Authors: J. A. Pople; D. P. Santry; G. A. Segal
+- Title: Approximate Self-Consistent Molecular Orbital Theory. I. Invariant Procedures
+- Container: The Journal of Chemical Physics, 43 (10), S129–S135, 1965
+- DOI: [`10.1063/1.1701475`](https://doi.org/10.1063/1.1701475) (printed on the cover page of the copy; checked against the Crossref record, 2027-01-01)
+- Verification: authors, title, journal, volume, issue, pages and year read on the article and in the Crossref record.
+- Relevance to MahoQC: the neglect of diatomic differential overlap and its behaviour under rotations.
+
+<a id="dewar-thiel-1977a"></a>
+### Dewar and Thiel — The MNDO method
+
+- Authors: Michael J. S. Dewar; Walter Thiel
+- Title: Ground States of Molecules. 38. The MNDO Method. Approximations and Parameters
+- Container: Journal of the American Chemical Society, 99 (15), 4899–4907, 1977
+- DOI: [`10.1021/ja00457a004`](https://doi.org/10.1021/ja00457a004) (checked against the Crossref record, 2027-01-01)
+- Verification: journal, volume, issue, pages and year read on the article; authors, title and the same fields in the Crossref record.
+- Relevance to MahoQC: defines MNDO and its parameters; Fock matrix, energies and derived parameters, on which AM1, PM3 and PM6 build.
+
+<a id="dewar-thiel-1977b"></a>
+### Dewar and Thiel — Two-center repulsion integrals in the NDDO approximation
+
+- Authors: Michael J. S. Dewar; Walter Thiel
+- Title: A semiempirical model for the two-center repulsion integrals in the NDDO approximation
+- Container: Theoretica Chimica Acta, 46 (2), 89–104, 1977
+- DOI: [`10.1007/BF00548085`](https://doi.org/10.1007/BF00548085) (checked against the Crossref record, 2027-01-01)
+- Verification: authors, title, journal, volume, pages and year read on the article; issue and the same fields in the Crossref record.
+- Relevance to MahoQC: the point-charge model of the two-center integrals. Some printed formulas have errors (notes).
+
+<a id="dewar-1985"></a>
+### Dewar, Zoebisch, Healy, and Stewart — AM1
+
+- Authors: Michael J. S. Dewar; Eve G. Zoebisch; Eamonn F. Healy; James J. P. Stewart
+- Title: AM1: A New General Purpose Quantum Mechanical Molecular Model (part 76 of a series on quantum mechanical molecular models)
+- Container: Journal of the American Chemical Society, 107 (13), 3902–3909, 1985
+- DOI: [`10.1021/ja00299a024`](https://doi.org/10.1021/ja00299a024) (checked against the Crossref record, 2027-01-01)
+- Verification: authors, title, journal, volume, issue, pages and year read on the article and in the Crossref record.
+- Relevance to MahoQC: defines AM1 and its parameters; printed heats of formation of AM1 and MNDO that settle the form of the Gaussian terms.
+
+<a id="stewart-1989"></a>
+### Stewart — Optimization of parameters for semiempirical methods I
+
+- Author: James J. P. Stewart
+- Title: Optimization of parameters for semiempirical methods I. Method
+- Container: Journal of Computational Chemistry, 10 (2), 209–220, 1989
+- DOI: [`10.1002/jcc.540100208`](https://doi.org/10.1002/jcc.540100208) (checked against the Crossref record, 2027-01-01)
+- Verification: author, title, journal, volume, issue, pages and year read on the article and in the Crossref record.
+- Relevance to MahoQC: defines PM3 and its parameters; energy expressions that PM6 refers to.
+
+<a id="thiel-voityuk-1992"></a>
+### Thiel and Voityuk — Extension of the MNDO formalism to d orbitals
+
+- Authors: Walter Thiel; Alexander A. Voityuk
+- Title: Extension of the MNDO formalism to d orbitals: Integral approximations and preliminary numerical results
+- Container: Theoretica Chimica Acta, 81 (6), 391–404, 1992
+- DOI: [`10.1007/BF01134863`](https://doi.org/10.1007/BF01134863) (checked against the Crossref record, 2027-01-01)
+- Verification: authors and page numbers read on the article; title, journal, volume, issue, pages and year in the Crossref record.
+- Relevance to MahoQC: the integral replaced for invariance under rotations; d orbitals, for a later part of M14.
+
+<a id="thiel-voityuk-1996"></a>
+### Thiel and Voityuk — Extension of MNDO to d orbitals: parameters and results
+
+- Authors: Walter Thiel; Alexander A. Voityuk
+- Title: Extension of MNDO to d Orbitals: Parameters and Results for the Second-Row Elements and for the Zinc Group
+- Container: The Journal of Physical Chemistry, 100 (2), 616–626, 1996
+- DOI: [`10.1021/jp952148o`](https://doi.org/10.1021/jp952148o) (checked against the Crossref record, 2027-01-01)
+- Verification: authors, title, journal, volume, issue, pages and year read on the article and in the Crossref record.
+- Relevance to MahoQC: d orbitals, for a later part of M14.
+
+<a id="stewart-2007"></a>
+### Stewart — PM6
+
+- Author: James J. P. Stewart
+- Title: Optimization of parameters for semiempirical methods V: Modification of NDDO approximations and application to 70 elements
+- Container: Journal of Molecular Modeling, 13 (12), 1173–1213, 2007, with supplementary material
+- DOI: [`10.1007/s00894-007-0233-4`](https://doi.org/10.1007/s00894-007-0233-4) (checked against the Crossref record, 2027-01-01)
+- Verification: journal, volume, pages and year read on the article; author, title, issue and the same fields in the Crossref record.
+- Relevance to MahoQC: defines PM6 and its parameters. What it leaves open is in the notes.
