@@ -39,7 +39,8 @@ TOOLS = ROOT / "tools"
 FIXTURES = ROOT / "tests" / "fixtures" / "regression-tools"
 sys.path.insert(0, str(TOOLS))
 
-from mahoqc_regression import cc_checks, ci_checks, density_checks, exact, jsontext, mp2_checks, mp2_gradient_checks  # noqa: E402
+from mahoqc_regression import (cc_checks, cc_gradient_checks, ci_checks, density_checks, exact, jsontext, mp2_checks,  # noqa: E402
+                               mp2_gradient_checks)
 from mahoqc_regression.compare import (ROUNDING_ERROR, compare_with_external_reference,  # noqa: E402
                                        compare_with_self_reference)
 from mahoqc_regression.documents import (CURRENT_VERSIONS, DocumentError, case_name_problem, parse_comparison,  # noqa: E402
@@ -1188,6 +1189,35 @@ def test_mp2_gradient_files() -> None:
             expect(f"{what}, old checksum", verdict(files=folder), "SHA-256")
             digest = hashlib.sha256(changed).hexdigest()
             expect(what, verdict(lambda d: d["side_cars"]["two_particle_relaxed"].update(sha256=digest), folder), text)
+
+
+
+def test_cc_gradient_files() -> None:
+    """The same for `mahoqc-cc-gradient`: its packed files and the norms of its multipliers against the archive."""
+    case = Tree(ROOT / "regressions").load_case("cc-grad-rohf-nh2-core")
+    archive, stored = load_file(case.self_reference_path("binary64")), case.self_reference_files("binary64")
+
+    def verdict(change=lambda d: None, files: Path = stored) -> str | None:
+        document = copy.deepcopy(archive)
+        change(document["results"]["cc_gradient"])
+        return raises(lambda: cc_gradient_checks.check_files(
+            types.SimpleNamespace(document=document, side_car_directory=files), archive, stored), DocumentError)
+    check("cc gradient files: the archive against itself", verdict() is None, str(verdict()))
+    node = archive["results"]["cc_gradient"]["density"]["side_cars"]["two_particle_relaxed"]
+    data = bytearray((stored / node["file"]).read_bytes())
+    folder = SCRATCH / "cc-element"
+    shutil.copytree(stored, folder)
+    struct.pack_into("<d", data, len(data) - 8, struct.unpack_from("<d", data, len(data) - 8)[0] + 1e-6)
+    (folder / node["file"]).write_bytes(data)
+    digest = hashlib.sha256(data).hexdigest()
+    for what, change, files, text in (
+            ("a norm of the multipliers", lambda r: r["multipliers"].update(singles_norm=number("0.5")), stored, "singles_norm"),
+            ("a file less", lambda r: r["density"]["side_cars"].pop("relaxed_mo"), stored, "other packed files"),
+            ("missing files", lambda r: None, SCRATCH, "missing"),
+            ("an element", lambda r: r["density"]["side_cars"]["two_particle_relaxed"].update(sha256=digest), folder, "a trace")):
+        message = verdict(change, files)
+        check(f"cc gradient files: {what}", message is not None and text in message and "MP2" not in message, str(message))
+
 
 def test_cc_run() -> None:
     """run-regression with a program that prints a stored document: the exit status,
@@ -3979,7 +4009,7 @@ GROUPS = (test_json, test_exact, test_side_cars, test_comparison, test_oh_densit
           test_integer_specification, test_integer_comparison, test_integer_tree,
           test_expected_error_specification, test_expected_error_tree, test_density_layout,
           test_density_absent, test_density_checks, test_density_files, test_cc_checks, test_cc_run,
-          test_mp2_checks, test_mp2_gradient_files)
+          test_mp2_checks, test_mp2_gradient_files, test_cc_gradient_files)
 
 # Worker processes for the groups. Most of the run time is spent in the
 # subprocesses of the tools, so the groups run side by side; CTest reserves as

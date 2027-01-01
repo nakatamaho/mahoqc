@@ -9,6 +9,7 @@ from itertools import product
 from math import comb
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import json
 import locale
 import os
@@ -17,8 +18,10 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path[:0] = [str(ROOT / 'apps/common/tests')]
+sys.path[:0] = [str(ROOT / 'apps/common/tests'), str(ROOT / 'tools')]
 from density_program import NAMES, Matrices, check_files, exactly, number, quantities, side_files  # noqa: E402
+from mahoqc_regression import exact, jsontext, tree  # noqa: E402
+from mahoqc_regression.documents import DocumentError  # noqa: E402
 
 PROGRAM, FAULTY = (Path(p).resolve() for p in sys.argv[1:3])
 MODE, PART, METHOD = (sys.argv[3] + '::').split(':')[:3]  # for example types:mpfr:rhf
@@ -92,7 +95,24 @@ def run(doc, folder, program=PROGRAM, env=None):
     out = json.loads(process.stdout)
     assert process.returncode == 0 and out['status'] == 'success' and not process.stderr, (doc, out.get('error'))
     assert list(out) == ['schema', 'status', 'provenance', 'input', 'thresholds', 'results', 'warnings', 'run']
+    if program in (PROGRAM, FAULTY):
+        check(doc, process.stdout, folder)
     return out
+
+
+def harness_case(given, folder):
+    return tree.Case('contract', Path(folder), given, SimpleNamespace(program='mahoqc-cc-gradient'), None, 'M11')
+
+
+def check(doc, text, folder='.'):
+    """Echo, thresholds and records by the reader of the regression harness."""
+    given, out = jsontext.loads(doc if isinstance(doc, str) else json.dumps(doc)), jsontext.loads(text)
+    if 'guess' in given['method']:
+        return
+    scalar = given['numerics']['scalar_type']
+    expected = tree.expected_echo(harness_case(given, folder), exact.parse_scalar_tag(scalar + ('-256' if scalar == 'mpfr' else '')),
+                                  output=out)
+    assert out['input'] == expected, tree.first_difference(out['input'], expected)
 
 
 def sibling(name):
@@ -693,9 +713,78 @@ def memory():
     run(merged({k: v for k, v in doc.items() if k != 'cc_gradient'}, cc={'memory_mib': 1}), 'memory', sibling('cc'))
 
 
+# ---- the reader of the regression harness --------------------------------------------------------
+
+
+def leaves(node, path=()):
+    """Every place of a part of a document that is no object: numbers, texts, null and lists as a whole."""
+    if isinstance(node, dict) and node:
+        for key, child in node.items():
+            yield from leaves(child, (*path, key))
+    elif isinstance(node, list) and node and isinstance(node[0], dict):
+        for i, child in enumerate(node):
+            yield from leaves(child, (*path, i))
+    else:
+        yield path, node
+
+
+def harness():
+    """The harness refuses an output with a missing, an additional or a wrong member in `cc_gradient`, and wrong limits."""
+    doc = molecule(NH2, 'rohf', 2, core=1, order=2, write=['relaxed_mo'])
+    text = call(doc, 'harness').stdout
+    check(doc, text)
+    out, case, scalar = json.loads(text), harness_case(jsontext.loads(json.dumps(doc)), '.'), exact.parse_scalar_tag('binary64')
+
+    def at(document, path):
+        for key in path:
+            document = document[key]
+        return document
+
+    def accepted(change):
+        other = jsontext.loads(text)
+        change(other)
+        try:
+            return other['input'] == tree.expected_echo(case, scalar, output=other)
+        except DocumentError:
+            return False
+
+    def put(path, value):
+        def change(document):
+            at(document, path[:-1])[path[-1]] = value
+        return change
+    big, negative = jsontext.JsonNumber('7e+05'), jsontext.JsonNumber('-3')
+    missed, tried, place = set(), 0, ('results', 'cc_gradient')
+    for path, node in leaves(at(out, place)):
+        whole = (*place, *path)
+        wrong = [not node, None] if isinstance(node, bool) else [big, negative, None] if isinstance(node, (int, float)) \
+            else ['x', None] if isinstance(node, str) else [{}] if node is None else [None, []]
+        changes = [(str(getattr(x, 'text', x)), put(whole, x)) for x in wrong]
+        changes.append(('less', lambda d, w=whole: at(d, w[:-1]).pop(w[-1])))
+        if isinstance(whole[-1], str):
+            changes.append(('more', lambda d, w=whole: at(d, w[:-1]).update(another=big)))
+        tried += len(changes)
+        missed |= {('/'.join(map(str, path)), name) for name, change in changes if accepted(change)}
+    # What one output cannot tell: how large numbers without a limit are.
+    unknown = {(k + '/value', '7e+05') for k in ('condition_residual', 'response/max_multiplier', 'triples/smallest_denominator', 'triples/limit',
+                                                 'density/species_defect/unrelaxed', 'density/species_defect/relaxed',
+                                                 'density/species_defect/energy_weighted')}
+    rows = out['results']['cc_gradient']['multipliers']['history']
+    unknown |= {(f'multipliers/history/{i}/residual/value', '7e+05') for i in range(len(rows) - 1)}
+    assert missed <= unknown, sorted(missed - unknown)
+    for path, value in ((('thresholds', 'cc_multipliers'), jsontext.JsonNumber('1e-12')), (('thresholds', 'cc_residual'), big),
+                        (('thresholds', 'cc_response_resolution'), big), (('thresholds', 'cc_multipliers_forbidden'), None),
+                        (('thresholds', 'cc_density'), []), (('thresholds', 'gradient_symmetry'), big),
+                        (('input', 'cc_gradient', 'density', 'max_order'), jsontext.JsonNumber('1')),
+                        (('input', 'cc', 'model'), 'ccsd'), (('warnings',), out['warnings'][:-1]),
+                        (('warnings',), out['warnings'] + [SOLUTION])):
+        tried += 1
+        assert not accepted(put(path, value)), (path, value)
+    print(f'{tried} changed outputs, accepted: {sorted(missed)}')
+
+
 MODES = {'keys': keys, 'limits': limits, 'output': output, 'm9': m9, 'special': special, 'types': types, 'types-limits': types, 'files': files,
          'names': names, 'publication': publication, 'replay': replay, 'hostile': replay, 'errors': errors,
-         'response': response, 'memory': memory}
+         'response': response, 'memory': memory, 'harness': harness}
 if __name__ == '__main__':
     if MODE == 'hostile':
         try:

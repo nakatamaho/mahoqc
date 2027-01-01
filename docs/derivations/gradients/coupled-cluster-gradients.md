@@ -64,7 +64,7 @@ $$
 
 At fixed orbitals the conditions of the orbitals are absent and $D=D^{(0)}$. The steps that need more than integrals over real orbitals are those of [M10](../mp2/mp2-density-matrices.md#mpg-eq-110), and so are the arguments for uniqueness, for general operators and for RHF. The CCSD equations with a general real $\hat W$ are those of M9, which use no symmetry of integrals over real orbitals; the symmetrization [`CCG-EQ-013`](../../formulation/cc/ccsd-multipliers.md#ccg-eq-013) uses only that $V$ and $W$ are symmetric.
 
-*Two electrons.* For two active electrons every state of the active space with a component on $|0\rangle$ is $e^{\hat T}|0\rangle$, and $\langle0|(1+\hat\Lambda)e^{-\hat T}$ is a left eigenvector for the same eigenvalue if $\Omega=0$ and $\eta=0$. $\hat H$ is symmetric and the eigenvalue is simple for a regular root, so that it is the transposed state divided by its norm. The matrices are then those of the state, and are symmetric before the symmetrization.
+*Two electrons.* For two active electrons every state of the active space with the same numbers of electrons of each spin and a component on $|0\rangle$ is, up to normalization, $e^{\hat T}|0\rangle$, and $\langle0|(1+\hat\Lambda)e^{-\hat T}$ is a left eigenvector for the same eigenvalue if $\Omega=0$ and $\eta=0$. $\hat H$ is symmetric and the eigenvalue is simple for a regular root, so that it is the transposed state divided by its squared norm. The matrices are then those of the state, and are symmetric before the symmetrization.
 
 ## Corrected energy
 

@@ -78,7 +78,7 @@ D^{(\mathrm T)}_{IA}&=D^{(\mathrm T)}_{AI}=\tfrac18\sum_{JKBC}t_{IJK}^{ABC}t_{JK
 \end{aligned}
 $$
 
-Every element with a frozen index is zero. The off-diagonal elements $I\ne J$ and $A\ne B$ are part of the definition also in semicanonical orbitals, where they do not contribute to the energy. No difference of two active occupied or of two virtual levels is a divisor. The block $D^{(\mathrm T)}_{IA}$ is not zero for RHF and UHF, although $f_{IA}=0$ there: the term with $f_{AI}$ in $U$ is part of the energy for every reference, as in [M9](cc.md#triples).
+Every element with a frozen index is zero. The off-diagonal elements $I\ne J$ and $A\ne B$ are part of the definition also in semicanonical orbitals, where they do not contribute to the energy. No difference of two active occupied or of two virtual levels is a divisor. The block $D^{(\mathrm T)}_{IA}$ need not vanish for RHF and UHF, although $f_{IA}=0$ there: the term with $f_{AI}$ in $U$ is part of the energy for every reference, as in [M9](cc.md#triples).
 
 <a id="ccg-eq-045"></a>
 **Equation `CCG-EQ-045`**

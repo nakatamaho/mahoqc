@@ -4,7 +4,7 @@
 # executables".
 add_executable(mahoqc-optimize main.cpp)
 target_link_libraries(mahoqc-optimize PRIVATE
-    mahoqc::optimization mahoqc::posthf mahoqc::response_gradient mahoqc::scf_gradient mahoqc::rdm mahoqc::scf mahoqc::symmetry mahoqc::integrals mahoqc::basis
+    mahoqc::optimization mahoqc::cc mahoqc::posthf mahoqc::response_gradient mahoqc::scf_gradient mahoqc::rdm mahoqc::scf mahoqc::symmetry mahoqc::integrals mahoqc::basis
     mahoqc::system mahoqc::io mahoqc::linalg mahoqc::core mahoqc_warnings)
 mahoqc_add_executable_target(mahoqc-optimize)
 

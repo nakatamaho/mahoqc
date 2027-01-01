@@ -30,7 +30,7 @@ authoritative bibliographic records.
 - Container: Wiley, 2000
 - ISBN: `9780471967552` (verified)
 - DOI: [`10.1002/9781119019572`](https://doi.org/10.1002/9781119019572) (verified electronic edition)
-- Copy consulted: the paperback reprint of November 2012, PB ISBN `9781118531471`, as printed on the copyright page of that copy (verified against the copyright page, 2026-12-09). Chapters 6 and 9, cited by section, equation, and table numbers in the documents of milestone M2, were read from this printing; the numbers cited are those of this printing. The [M3 source notes](../notes/scf/m3-scf-notes.md#sources-consulted) record the Chapter 10 sections consulted for determinant variation, density normalization, SCF and DIIS. The [M5 source notes](../notes/gradients/m5-gradients-notes.md#sources-consulted) record Sections 4.2.6–4.2.7, 9.2.2, 9.3.1–9.3.2, 9.4.2 and 9.9.1 consulted for nuclear derivatives and forces. The [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) record Sections 1.7 and 2.7 consulted for density matrices. The [M9 source notes](../notes/cc/m9-cc-notes.md#sources-consulted) record the pages of Chapters 5, 13 and 14 consulted for coupled-cluster theory. The [M10 source notes](../notes/mp2/m10-mp2-gradients-notes.md#gradient-sources) record the pages consulted for energy derivatives.
+- Copy consulted: the paperback reprint of November 2012, PB ISBN `9781118531471`, as printed on the copyright page of that copy (verified against the copyright page, 2026-12-09). Chapters 6 and 9, cited by section, equation, and table numbers in the documents of milestone M2, were read from this printing; the numbers cited are those of this printing. The [M3 source notes](../notes/scf/m3-scf-notes.md#sources-consulted) record the Chapter 10 sections consulted for determinant variation, density normalization, SCF and DIIS. The [M5 source notes](../notes/gradients/m5-gradients-notes.md#sources-consulted) record Sections 4.2.6–4.2.7, 9.2.2, 9.3.1–9.3.2, 9.4.2 and 9.9.1 consulted for nuclear derivatives and forces. The [M8 source notes](../notes/rdm/m8-rdm-notes.md#sources-consulted) record Sections 1.7 and 2.7 consulted for density matrices. The [M9 source notes](../notes/cc/m9-cc-notes.md#sources-consulted) record the pages of Chapters 5, 13 and 14 consulted for coupled-cluster theory. The [M10 source notes](../notes/mp2/m10-mp2-gradients-notes.md#gradient-sources) record the pages consulted for energy derivatives. Pages 828 and 829, table 15.5, were read for the [bond length of F2](../verification/cc-gradients.md#part-f-published) in M11.
 - Relevance to MahoQC: Gaussian basis functions and molecular integral notation.
 
 <a id="boys-1950"></a>
@@ -505,8 +505,8 @@ the [verification record](../verification/ci.md#second-reading).
 - Title: Coupled-cluster methods with noniterative triple excitations for restricted open-shell Hartree–Fock and other general single determinant reference functions. Energies and analytical gradients
 - Container: The Journal of Chemical Physics, 98 (11), 8718–8733, 1993
 - DOI: [`10.1063/1.464480`](https://doi.org/10.1063/1.464480) (verified with the Crossref record, 2026-12-24)
-- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read; 8724–8726 again on 2026-12-27 for M10; 8721–8726, 8729 and 8730 on 2026-12-30 for [M11](../notes/cc/m11-cc-gradients-notes.md#triples-comparison).
-- Relevance to MahoQC: CCSD(T) for general determinants, Sections II–III.B, ROHF conditions (55), semicanonical orbitals (63); for comparison. Section V: the order of semicanonical step and freezing adopted for ROHF. CCSD and CCSD(T) energies of CH2, Table I, as published references (M9). Response equation for ROHF, (51)–(70), for comparison (M10). Derivative of the triples correction, (33)–(41), for comparison, and table VI, HO2, planned for the last part of M11.
+- Copy consulted: journal PDF supplied by the owner, page images, 2026-12-24; see the [M9 source notes](../notes/cc/m9-cc-notes.md#papers) for the pages read; 8724–8726 again on 2026-12-27 for M10; 8721–8726, 8729 and 8730 on 2026-12-30 for [M11](../notes/cc/m11-cc-gradients-notes.md#triples-comparison), 8729–8731 on 2026-12-31 for its published values.
+- Relevance to MahoQC: CCSD(T) for general determinants, Sections II–III.B, ROHF conditions (55), semicanonical orbitals (63); for comparison. Section V: the order of semicanonical step and freezing adopted for ROHF. CCSD and CCSD(T) energies of CH2, Table I, as published references (M9). Response equation for ROHF, (51)–(70), for comparison (M10). Derivative of the triples correction, (33)–(41), for comparison, and energies and geometries of HO2, table VI, p. 8730, as [published references](../verification/cc-gradients.md#part-f-published) (M11).
 
 <a id="koch-1996"></a>
 ### Koch et al. (1996)
@@ -811,7 +811,7 @@ The [comparison](../notes/mp2/m10-mp2-gradients-notes.md#gradient-comparison) is
 <a id="m11-references"></a>
 ## CCSD and CCSD(T) gradients (M11)
 
-The [comparison](../notes/cc/m11-cc-gradients-notes.md#comparison) is in the notes, which also say by whom the pages were read. [Koch et al. (1990)](#koch-1990), [Gauss et al. (1991)](#gauss-1991), [Watts, Gauss and Bartlett (1993)](#watts-1993) and [Helgaker, Jørgensen and Olsen (2000)](#helgaker-jorgensen-olsen-mest) are listed elsewhere. Metadata: authors, title, journal, volume, first page, year and, where it is printed, DOI on the first page of the copy, last page on its last page, compared by an AI agent on 2026-12-30.
+The [comparison](../notes/cc/m11-cc-gradients-notes.md#comparison) is in the notes, which also say by whom the pages were read; the pages of the second reading are in its [record](../verification/cc-gradients.md#source-fidelity). [Koch et al. (1990)](#koch-1990), [Gauss et al. (1991)](#gauss-1991), [Watts, Gauss and Bartlett (1993)](#watts-1993) and [Helgaker, Jørgensen and Olsen (2000)](#helgaker-jorgensen-olsen-mest) are listed elsewhere. Metadata: authors, title, journal, volume, first page, year and, where it is printed, DOI on the first page of the copy, last page on its last page, compared by an AI agent on 2026-12-30.
 
 <a id="scheiner-1987"></a>
 ### Scheiner et al. (1987)
@@ -861,7 +861,7 @@ The [comparison](../notes/cc/m11-cc-gradients-notes.md#comparison) is in the not
 - Container: The Journal of Chemical Physics, 107 (3), 849–866, 1997
 - DOI: [`10.1063/1.474384`](https://doi.org/10.1063/1.474384) (checked with the Crossref record by an AI agent, 2026-12-26)
 - Copy consulted: journal PDF supplied by the owner, page images; pages read: 865.
-- Relevance to MahoQC: closed-shell densities with dressed integrals, (A1)–(A21), for comparison.
+- Relevance to MahoQC: closed-shell multiplier equations with dressed integrals, (A1)–(A21), for comparison.
 
 <a id="hald-2003"></a>
 ### Hald et al. (2003)
@@ -881,8 +881,8 @@ The [comparison](../notes/cc/m11-cc-gradients-notes.md#comparison) is in the not
 - Title: Open-shell analytical energy gradients for triple excitation many-body, coupled-cluster methods: MBPT(4), CCSD+T(CCSD), CCSD(T), and QCISD(T)
 - Container: Chemical Physics Letters, 200 (1–2), 1–7, 1992
 - DOI: [`10.1016/0009-2614(92)87036-O`](https://doi.org/10.1016/0009-2614%2892%2987036-O) (checked with the Crossref record by an AI agent, 2026-12-24)
-- Copy consulted: journal PDF supplied by the owner, page images; pages read: 2–5.
-- Relevance to MahoQC: derivative of the triples correction for UHF, (2)–(27), for comparison; HO2, table 1, planned for the last part of M11.
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 2–5; 4, 5 and 7 on 2026-12-31 for the published values.
+- Relevance to MahoQC: derivative of the triples correction for UHF, (2)–(27), for comparison; basis set of HO2, p. 5, and its UHF energy and geometry, table 1, as [published references](../verification/cc-gradients.md#part-f-published) (M11).
 
 <a id="scuseria-1991"></a>
 ### Scuseria (1991)
@@ -907,12 +907,12 @@ The [comparison](../notes/cc/m11-cc-gradients-notes.md#comparison) is in the not
 <a id="dunning-1970"></a>
 ### Dunning (1970)
 
-- Author: Thom H. Dunning
+- Author: Thom H. Dunning, Jr.
 - Title: Gaussian Basis Functions for Use in Molecular Calculations. I. Contraction of (9s5p) Atomic Basis Sets for the First-Row Atoms
 - Container: The Journal of Chemical Physics, 53 (7), 2823–2833, 1970
 - DOI: [`10.1063/1.1674408`](https://doi.org/10.1063/1.1674408) (checked with the Crossref record by an AI agent, 2026-12-26)
-- Copy consulted: journal PDF supplied by the owner, page images; pages read: none yet beyond the first and last page.
-- Relevance to MahoQC: basis set of the published HO2 calculation, planned for the last part of M11; no data taken yet.
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 2823, 2831, 2833; 2825, 2826, 2830 and 2831 on 2026-12-31 for the data.
+- Relevance to MahoQC: s and p functions of the published HO2 calculation, tables IV.A and VI.A, p. 2831, taken as a [test input](../../tools/reference/ho2-basis.json) with its [provenance record](../../tools/reference/ho2-basis.provenance.json) (M11); not offered to users. Energy of water, table II, p. 2826, as a check of the typing.
 
 <a id="basis-set-publications"></a>
 ## Original publications of the imported basis sets

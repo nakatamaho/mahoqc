@@ -3,10 +3,13 @@ point of an optimization or of frequencies with MP2 has too (mp2_path_checks.py)
 
 docs/design/regression-harness.md, "MP2 gradient checks", states what is checked within one output.
 `results.mp2` is checked by mp2_checks.py. Of a regression run `check_files` also reads the packed files.
+What the gradient of any correlated energy has in this form is shared with cc_gradient_checks.py: the functions take
+what a method has of its own from an object like MP2 below.
 """
 
 from fractions import Fraction
 from math import comb
+from types import SimpleNamespace
 
 from .cc_checks import SPINS, count, energy, members, positive, real, root
 from .density_checks import norms_agree, packed_blocks
@@ -17,9 +20,10 @@ from .quantities import QuantityError, read_quantity
 
 FILES = ('unrelaxed_mo', 'relaxed_mo', 'relaxed_ao', 'energy_weighted_ao', 'two_particle_unrelaxed',
          'two_particle_relaxed')
-QUANTITIES = {'unrelaxed_mo': 'mp2_rdm1_unrelaxed', 'relaxed_mo': 'mp2_rdm1_relaxed', 'relaxed_ao': 'density_mp2_relaxed',
-              'energy_weighted_ao': 'density_mp2_energy_weighted', 'two_particle_unrelaxed': 'mp2_rdm2_unrelaxed',
-              'two_particle_relaxed': 'mp2_rdm2_relaxed'}
+# The names of the quantities, with that of the method.
+QUANTITIES = {'unrelaxed_mo': '{}_rdm1_unrelaxed', 'relaxed_mo': '{}_rdm1_relaxed', 'relaxed_ao': 'density_{}_relaxed',
+              'energy_weighted_ao': 'density_{}_energy_weighted', 'two_particle_unrelaxed': '{}_rdm2_unrelaxed',
+              'two_particle_relaxed': '{}_rdm2_relaxed'}
 HARTREE_FOCK = ('nuclear_repulsion', 'one_electron', 'two_electron', 'overlap', 'truncation')
 CORRELATION = ('one_electron', 'two_electron_separable', 'two_electron_nonseparable', 'overlap', 'truncation')
 # Where both files exist, their difference is compared too: a sign in one of them alone changes its norm.
@@ -42,38 +46,41 @@ def require(ok, message):
         raise DocumentError([f'MP2 gradient: {message}'])
 
 
-def echo(controls):
-    """The object `mp2_gradient` with its defaults."""
+def echo(controls, section='mp2_gradient'):
+    """The object `mp2_gradient` or `cc_gradient` with its defaults."""
     if (not isinstance(controls, dict) or not controls.keys() <= {'max_iterations', 'density'}
             or not isinstance(controls.get('density', {}), dict)
             or not controls.get('density', {}).keys() <= {'max_order', 'write'}):
-        raise DocumentError(['Invalid mp2_gradient controls'])
+        raise DocumentError([f'Invalid {section} controls'])
     return {'max_iterations': JsonNumber('200')} | controls | {
         'density': {'max_order': JsonNumber('1'), 'write': []} | controls.get('density', {})}
 
 
-def rounded_default(scalar):
-    """8 e^(3/4) and a width for its rounding: the program forms exp(x), whose relative error is |x| e
-    with |x| below the number of bits."""
+def rounded_default(scalar, factor=8, power=(3, 4)):
+    """factor e^(m/n), 8 e^(3/4) if nothing else is said, and a width for its rounding: the program forms exp(x), whose
+    relative error is |x| e with |x| below the number of bits."""
     e = Fraction(2)**(1 - scalar.precision_bits)
-    bits = 4 * scalar.precision_bits
-    # The fourth root of e^3 times 2^(4 bits), rounded down.
-    scaled, low, high = int(e**3 * 2**(4 * bits)), 0, 2**bits
+    bits, (m, n) = 4 * scalar.precision_bits, power
+    # The n-th root of e^m times 2^(n bits), rounded down.
+    scaled, low, high = int(e**m * 2**(n * bits)), 0, 2**bits
     while high - low > 1:
         middle = (low + high) // 2
-        low, high = (middle, high) if middle**4 <= scaled else (low, middle)
-    value = 8 * Fraction(low, 2**bits)
+        low, high = (middle, high) if middle**n <= scaled else (low, middle)
+    value = factor * Fraction(low, 2**bits)
     return value, 2 * scalar.precision_bits * e * value
 
 
-def check_response_threshold(effective, supplied, scalar):
-    """The value in effect is the smaller one of the request and the default."""
-    default, width = rounded_default(scalar)
-    require(effective <= default + width, 'mp2_response is above its default')
+def check_capped(key, effective, supplied, default, width):
+    """The value in effect is the smaller one of the request and the default, which is known within `width`."""
+    require(effective <= default + width, f'{key} is above its default')
     if abs(effective - default) <= width:
-        require(supplied is None or supplied >= effective, 'mp2_response is above the request')
+        require(supplied is None or supplied >= effective, f'{key} is above the request')
     else:
-        require(supplied == effective, 'mp2_response is neither the request nor the default')
+        require(supplied == effective, f'{key} is neither the request nor the default')
+
+
+def check_response_threshold(effective, supplied, scalar, key='mp2_response'):
+    check_capped(key, effective, supplied, *rounded_default(scalar))
 
 
 def quantity(node, unit, scalar, what):
@@ -205,15 +212,14 @@ def check_gradient(results, gate, residual, symmetric, scalar, diagnosed):
         check_diagnostics(results, total, gate, symmetric, e, scalar)
 
 
-def check_checks(document, density, method, scalar):
-    order = integer_value(density['max_order'])
-    records, limits = density['checks'], document['thresholds']['mp2_density']
-    wanted = expected_checks(method, species_parts(document, method), order)
+def check_checks(document, density, own, scalar):
+    records, limits = density['checks'], document['thresholds'][own.limits]
+    wanted = own.expected(document, integer_value(density['max_order']))
     for record in records:
         members(record, (*NAMES, 'value', 'limit'), 'a record of the checks')
     require([tuple(r[k] for k in NAMES) for r in records] == wanted, 'the records of the checks or their order')
     require(limits == [{k: r[k] for k in (*NAMES, 'limit')} for r in records],
-            'thresholds.mp2_density is not the list of the limits')
+            f'thresholds.{own.limits} is not the list of the limits')
     for record in records:
         unit = 'hartree' if record['check'] in IN_HARTREE else 'dimensionless'
         value, limit = (quantity(record[k], unit, scalar, f'{k} of {record["check"]}') for k in ('value', 'limit'))
@@ -237,16 +243,17 @@ def check_description(node, quantity_name, unit, shape, order, orbitals, scalar,
     require(len(node['sha256']) == 64 and set(node['sha256']) <= set('0123456789abcdef'), f'{what}: checksum')
 
 
-def check_descriptions(side_cars, results, method, scalar):
+def check_descriptions(side_cars, results, method, scalar, named):
     functions, n = (integer_value(results['orthogonalization'][k]) for k in ('ao_count', 'retained_count'))
     for name, node in side_cars.items():
+        quantity_of_file = QUANTITIES[name].format(named)
         unit = 'hartree' if name == 'energy_weighted_ao' else 'dimensionless'
         if name == 'relaxed_ao':
             spins = ('total', *(SPINS if method != 'rhf' else ()))
             members(node, spins, name)
-            files = [(node[s], f'{QUANTITIES[name]}_{s}') for s in spins]
+            files = [(node[s], f'{quantity_of_file}_{s}') for s in spins]
         else:
-            files = [(node, QUANTITIES[name])]
+            files = [(node, quantity_of_file)]
         order = None if name.endswith('_ao') else 1 if name.endswith('_mo') else 2
         shape = [functions, functions]
         if order is not None:
@@ -256,36 +263,64 @@ def check_descriptions(side_cars, results, method, scalar):
             check_description(description, quantity_name, unit, shape, order, n, scalar, f'side_cars.{name}')
 
 
-def check_order_two(two, results, checks, occupations, electrons, e, scalar):
-    """Energies against their targets and the reported defects, and the whole trace N(N-1) + 2 sum_A D_AA."""
+def check_order_two(two, results, checks, occupations, electrons, e, scalar, own):
+    """Energies against their targets and the reported defects, and the whole trace."""
     members(two, ('unrelaxed', 'relaxed'), 'order_two')
-    targets = {'unrelaxed': results['mp2']['total'], 'relaxed': results['mp2_gradient']['corrected_energy']}
     n = integer_value(results['orthogonalization']['retained_count'])
     for kind, node in two.items():
         members(node, ('energy', 'target', 'whole_trace'), f'order_two.{kind}')
-        require(node['target'] == targets[kind], f'order_two.{kind}: another target')
+        own.check_target(kind, node['target'], results, e, scalar)
         found, target = energy(node['energy'], f'order_two.{kind}', scalar), energy(node['target'], 'target', scalar)
         value, limit = checks['energy_two', kind, None]
         require(abs(abs(found - target) - value) <= 4 * e * max(abs(found), abs(target)) and abs(found - target) <= 2 * limit,
                 f'order_two.{kind}: the energy is not the one that was checked')
-        # No subspace of the size of the virtual one has a smaller trace of gamma than its lowest occupations.
-        lowest, width = 0, 0
-        for key, values in occupations[kind].items():
-            holes = sum(electrons) // 2 if key == 'spin_summed' else electrons[SPINS.index(key)]
-            lowest += sum(values[holes:])
-            width += checks['occupations', kind, 'summed' if key == 'spin_summed' else key][1]
-        whole = quantity(node['whole_trace'], 'dimensionless', scalar, f'order_two.{kind}')
-        number = sum(electrons)
-        width = 4 * width + 64 * n * n * e * (1 + number * number)
-        require(whole >= number * (number - 1) + 2 * lowest - width, f'order_two.{kind}: the whole trace is too small')
-        require(whole <= number * (number - 1) + 2 * number, f'order_two.{kind}: the whole trace is too large')
+        own.check_whole_trace(kind, quantity(node['whole_trace'], 'dimensionless', scalar, f'order_two.{kind}'), results,
+                              checks, occupations, electrons, n, e)
 
 
-def check_density(document, density, scalar):
+def check_mp2_target(kind, target, results, e, scalar):
+    wanted = {'unrelaxed': results['mp2']['total'], 'relaxed': results['mp2_gradient']['corrected_energy']}
+    require(target == wanted[kind], f'order_two.{kind}: another target')
+
+
+def check_mp2_whole_trace(kind, whole, results, checks, occupations, electrons, n, e):
+    """N(N-1) + 2 sum_A D_AA. No subspace of the size of the virtual one has a smaller trace of gamma than its lowest
+    occupations."""
+    lowest, width = 0, 0
+    for key, values in occupations[kind].items():
+        holes = sum(electrons) // 2 if key == 'spin_summed' else electrons[SPINS.index(key)]
+        lowest += sum(values[holes:])
+        width += checks['occupations', kind, 'summed' if key == 'spin_summed' else key][1]
+    number = sum(electrons)
+    width = 4 * width + 64 * n * n * e * (1 + number * number)
+    require(whole >= number * (number - 1) + 2 * lowest - width, f'order_two.{kind}: the whole trace is too small')
+    require(whole <= number * (number - 1) + 2 * number, f'order_two.{kind}: the whole trace is too large')
+
+
+def check_mp2_species(document, species, density, scalar):
+    found = [quantity(r['value'], 'dimensionless', scalar, 'species') for r in density['checks'] if r['check'] == 'species']
+    require(quantity(species['unrelaxed'], 'dimensionless', scalar, 'unrelaxed') == max(found),
+            'species_defect.unrelaxed is not the largest value of its checks')
+
+
+def mp2_checks_of(document, order):
+    method = document['input']['method']['name']
+    return expected_checks(method, species_parts(document, method), order)
+
+
+# What a method has of its own: its name in the quantities, the section of the input and of the results, the thresholds
+# of the density checks, of the metric and of the response, those of all residuals that the matrices follow, the records of the checks and three tests.
+MP2 = SimpleNamespace(name='mp2', section='mp2_gradient', limits='mp2_density', metric='mp2_metric', response='mp2_response',
+                      residuals=('mp2_response',),
+                      expected=mp2_checks_of, check_target=check_mp2_target, check_whole_trace=check_mp2_whole_trace,
+                      check_species=check_mp2_species)
+
+
+def check_density(document, density, scalar, own=MP2):
     results, method = document['results'], document['input']['method']['name']
-    controls = document['input']['mp2_gradient']['density']
+    controls = document['input'][own.section]['density']
     members(density, ('max_order', 'frame', 'natural_occupations', 'species_defect', 'order_two', 'checks', 'side_cars'),
-            'mp2_gradient.density')
+            f'{own.section}.density')
     order = integer_value(density['max_order'])
     require(order == integer_value(controls['max_order']) and order in (1, 2), 'max_order')
     n = integer_value(results['orthogonalization']['retained_count'])
@@ -297,7 +332,7 @@ def check_density(document, density, scalar):
     checks = {(r['check'], r['matrix'], r['spin']): [real_of_json(r[k]['value']) for k in ('value', 'limit')]
               for r in density['checks'] if r['check'] in ('occupations', 'energy_two')}
     traces = {(r['matrix'], r['spin']): real_of_json(r['limit']['value']) for r in density['checks'] if r['check'] == 'trace'}
-    metric = real(document['thresholds']['mp2_metric'], 'mp2_metric', scalar)
+    metric = real(document['thresholds'][own.metric], own.metric, scalar)
     functions = integer_value(results['orthogonalization']['ao_count'])
     occupations = {'unrelaxed': {}, 'relaxed': {}}
     members(density['natural_occupations'], ('unrelaxed', 'relaxed'), 'natural_occupations')
@@ -322,10 +357,7 @@ def check_density(document, density, scalar):
     species = density['species_defect']
     if document['input']['symmetry']['enabled']:
         members(species, ('unrelaxed', 'relaxed', 'energy_weighted'), 'species_defect')
-        found = [quantity(r['value'], 'dimensionless', scalar, 'species') for r in density['checks']
-                 if r['check'] == 'species']
-        require(quantity(species['unrelaxed'], 'dimensionless', scalar, 'unrelaxed') == max(found),
-                'species_defect.unrelaxed is not the largest value of its checks')
+        own.check_species(document, species, density, scalar)
         for key, node in species.items():
             require(quantity(node, 'hartree' if key == 'energy_weighted' else 'dimensionless', scalar, key) >= 0, key)
     else:
@@ -333,9 +365,9 @@ def check_density(document, density, scalar):
     two = density['order_two']
     require((two is None) == (order == 1), 'order_two and max_order')
     if two is not None:
-        check_order_two(two, results, checks, occupations, electrons, e, scalar)
+        check_order_two(two, results, checks, occupations, electrons, e, scalar, own)
     require(list(density['side_cars']) == [f for f in FILES if f in controls['write']], 'side_cars and write')
-    check_descriptions(density['side_cars'], results, method, scalar)
+    check_descriptions(density['side_cars'], results, method, scalar, own.name)
 
 
 def check_memory(memory, blocks, order):
@@ -352,6 +384,32 @@ def check_memory(memory, blocks, order):
     require(planned[0] == count(blocks['peak_payload_bytes'], 'peak'), 'energy: another plan than that of results.mp2')
 
 
+def check_response(document, response, scalar, observations, own=MP2):
+    """The record of the response with its warnings. Returns the residual."""
+    method = document['input']['method']['name']
+    members(response, ('unknowns', 'iterations', 'residual_checks', 'residual', 'max_multiplier', *OBSERVATIONS,
+                       'stability'), f'{own.section}.response')
+    unknowns, steps = count(response['unknowns'], 'unknowns'), count(response['iterations'], 'iterations')
+    require(steps <= (integer_value(document['input'][own.section]['max_iterations']) if unknowns else 0),
+            'the steps of the response')
+    # Every cycle of the solver has a step and ends with one check.
+    found = count(response['residual_checks'], 'residual_checks')
+    require(found <= steps and (found > 0) == (steps > 0), 'residual_checks')
+    thresholds = document['thresholds']
+    residual = energy(response['residual'], 'residual', scalar)
+    require(0 <= residual <= real(thresholds[own.response], own.response, scalar), 'the residual of the response')
+    require(unknowns > 0 or residual == 0, 'a residual without unknowns')
+    multiplier = quantity(response['max_multiplier'], 'dimensionless', scalar, 'max_multiplier')
+    require(multiplier >= 0 and (steps > 0 or multiplier == 0), 'max_multiplier')
+    require(response['stability'] == 'not_tested', 'stability')
+    warnings = document['warnings']
+    require(warnings.count(STABILITY.format(method.upper())) == 1, 'the warning on stability')
+    for key, text in observations.items():
+        require(isinstance(response[key], bool)
+                and sum(w.startswith(text) for w in warnings) == int(response[key]), f'{key} and its warning')
+    return residual
+
+
 def check_record(document, scalar, *, diagnosed=True):
     """Everything that one output must satisfy by itself; for `diagnosed` see check_gradient."""
     try:
@@ -364,34 +422,15 @@ def check_record(document, scalar, *, diagnosed=True):
                      energy(results['mp2']['total'], 'mp2.total', scalar),
                      energy(record['energy_correction'], 'energy_correction', scalar), e=e), 'the corrected energy')
         require(energy(record['condition_residual'], 'condition_residual', scalar) >= 0, 'condition_residual')
-        response = record['response']
-        members(response, ('unknowns', 'iterations', 'residual_checks', 'residual', 'max_multiplier', *OBSERVATIONS,
-                           'stability'), 'mp2_gradient.response')
-        unknowns, steps = count(response['unknowns'], 'unknowns'), count(response['iterations'], 'iterations')
-        require(steps <= (integer_value(document['input']['mp2_gradient']['max_iterations']) if unknowns else 0),
-                'the steps of the response')
-        # Every cycle of the solver has a step and ends with one check.
-        found = count(response['residual_checks'], 'residual_checks')
-        require(found <= steps and (found > 0) == (steps > 0), 'residual_checks')
         thresholds = document['thresholds']
-        residual = energy(response['residual'], 'residual', scalar)
-        require(0 <= residual <= real(thresholds['mp2_response'], 'mp2_response', scalar), 'the residual of the response')
-        require(unknowns > 0 or residual == 0, 'a residual without unknowns')
-        multiplier = quantity(response['max_multiplier'], 'dimensionless', scalar, 'max_multiplier')
-        require(multiplier >= 0 and (steps > 0 or multiplier == 0), 'max_multiplier')
+        residual = check_response(document, record['response'], scalar, OBSERVATIONS)
         # The limit of the orbital gradient over 0.1 hartree, docs/design/mp2-gradients.md, "Solver settings".
         resolution = real(thresholds['mp2_response_resolution'], 'mp2_response_resolution', scalar)
         require(near(resolution, 10 * real(thresholds['mp2_orbital_gradient'], 'mp2_orbital_gradient', scalar), e=e),
                 'mp2_response_resolution')
-        require(response['stability'] == 'not_tested', 'stability')
-        warnings = document['warnings']
-        require(warnings.count(STABILITY.format(method.upper())) == 1, 'the warning on stability')
-        for key, text in OBSERVATIONS.items():
-            require(isinstance(response[key], bool)
-                    and sum(w.startswith(text) for w in warnings) == int(response[key]), f'{key} and its warning')
         check_gradient(results, thresholds['gradient_symmetry'], residual, document['input']['symmetry']['enabled'], scalar,
                        diagnosed)
-        check_checks(document, record['density'], method, scalar)
+        check_checks(document, record['density'], MP2, scalar)
         check_density(document, record['density'], scalar)
         check_memory(record['memory'], results['mp2']['blocks'], integer_value(record['density']['max_order']))
     except DocumentError as error:
@@ -400,11 +439,11 @@ def check_record(document, scalar, *, diagnosed=True):
         raise DocumentError([f'Invalid MP2 gradient results: {error!r}']) from None
 
 
-def packed_files(document, directory, scalar):
+def packed_files(document, directory, scalar, own=MP2):
     """The squared norm of every spin block of every packed file, by the name of the file, after the traces: those of
     order one are the sums of the natural occupations, that of order two is the whole trace. Then, by the names of both,
     those of relaxed minus unrelaxed, which refer to the same orbitals."""
-    density = document['results']['mp2_gradient']['density']
+    density = document['results'][own.section]['density']
     n = integer_value(density['frame']['orbitals'])
     e, norms, elements = Fraction(2)**(1 - scalar.precision_bits), {}, {}
     for name, node in density['side_cars'].items():
@@ -433,17 +472,17 @@ def packed_files(document, directory, scalar):
     return norms
 
 
-def check_files(result, reference, reference_directory):
+def check_files(result, reference, reference_directory, own=MP2):
     """A run against the archive of its type: the norm of each spin block, which does not depend on the choice of the
     orbitals of a spin, also of the difference of two matrices. The checksums were compared with the files when these were read."""
     try:
         scalar = result.document['provenance']['scalar_type']
         scalar = parse_scalar_tag(scalar['name'] if scalar['name'] != 'mpfr' else f"mpfr-{scalar['precision_bits'].text}")
-        new, old = (packed_files(d, directory, scalar) for d, directory in (
+        new, old = (packed_files(d, directory, scalar, own) for d, directory in (
             (result.document, result.side_car_directory), (reference, reference_directory)))
         require(new.keys() == old.keys(), 'other packed files than in the archive')
         # The tolerance of the natural occupations in the cases, regressions/M000010/README.md.
-        limit = 64 * positive(reference['thresholds']['mp2_response'], 'mp2_response', scalar)
+        limit = 64 * max(positive(reference['thresholds'][k], k, scalar) for k in own.residuals)
         for key in old:
             # A difference has the errors of both matrices.
             name, width = (f'{key[1]} minus {key[0]}', 2 * limit) if key in PAIRS else (key, limit)

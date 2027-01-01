@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "MahoQC mahoqc-optimize, M11 part F, water.xyz, RHF/STO-3G with method.correlation ccsd(t) and one frozen orbital, binary64 defaults, final_geometry converted from bohr to angstrom with CODATA 2022 and rounded to 12 decimal places.",
+  "reference": null
+}

@@ -170,16 +170,16 @@ ctest --test-dir build/release -L regression  # the regression suite
 
 | Label | Selects |
 | --- | --- |
-| `M0` … `M10` | The tests of one milestone (module tests, symbolic verification, regression cases, samples) |
+| `M0` … `M11` | The tests of one milestone (module tests, symbolic verification, regression cases, samples) |
 | `core`, `linalg`, `io`, `system`, `basis`, `integrals`, `scf`, `symmetry`, `scf_gradient`, `response_gradient`, `optimization`, `frequencies`, `posthf`, `ci`, `rdm`, `cc` | The tests of one module (`optimization` also labels the tests of `mahoqc-optimize`) |
-| `apps` | The test of `--version` for every executable, a test of the SCF symmetry handover that the programs with an SCF share, the tests of the MP2 gradients in `mahoqc-mp2-gradient`, `mahoqc-optimize` and `mahoqc-frequencies`, and those of `mahoqc-cc-gradient` |
+| `apps` | The test of `--version` for every executable, a test of the SCF symmetry handover that the programs with an SCF share, the tests of the MP2 gradients in `mahoqc-mp2-gradient`, `mahoqc-optimize` and `mahoqc-frequencies`, and those of the coupled-cluster gradients in `mahoqc-cc-gradient`, `mahoqc-optimize` and `mahoqc-frequencies` |
 | `symbolic` | The symbolic verification of the derivations ([`tools/symbolic/`](../../tools/symbolic/verify_system.py)) |
 | `regression` | The regression cases (`regression:<case>:<scalar tag>`) and the check of their files |
 | `fast`, `slow` | The speed class of a regression case: `slow` runs longer than 10 s of CPU time in a Release build |
 | `expected-error` | Regression cases whose specification is an error document |
 | `samples` | The validation of every sample input (`sample:<sample>`) and the check of the samples directory |
-| `oracle` | Ordinary M4 symmetry, M7 CI, M8 density matrix, M9 coupled-cluster and M10 MP2 gradient oracle tests as well as long integral oracle self-checks |
-| `long` | Checks that take minutes to hours and, with MPFR, 46 selected tests of the MP2 gradients at 256 bits; registered only with `-DMAHOQC_ENABLE_LONG_TESTS=ON` |
+| `oracle` | Ordinary M4 symmetry, M7 CI, M8 density matrix, M9 coupled-cluster, M10 MP2 gradient and M11 coupled-cluster gradient oracle tests as well as long integral oracle self-checks |
+| `long` | Checks that take minutes to hours and, with MPFR, MP2 and coupled-cluster gradients and Hessians against differences of energies, and 46 selected tests of the MP2 gradients at 256 bits; registered only with `-DMAHOQC_ENABLE_LONG_TESTS=ON` |
 
 A regression case is registered once per scalar type that the build enables
 and the case lists; the scalar tags are `binary32`, `binary64`, `binary128`

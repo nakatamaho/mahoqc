@@ -379,4 +379,56 @@ if(MAHOQC_ENABLE_MPFR AND MAHOQC_ENABLE_LONG_TESTS)
         endforeach()
     endforeach()
 endif()
+# mahoqc-optimize and mahoqc-frequencies with CCSD and CCSD(T) as programs, in parts for the time with
+# sanitizers (docs/verification/cc-gradients.md, "Part F").
+if(Python3_Interpreter_FOUND)
+    set(modes keys first:rhf first:uhf first:rohf log:rhf log:uhf log:rohf special replay errors:first errors:later
+        observed floors memory harness types:binary32:rhf types:binary32:uhf types:binary32:rohf)
+    foreach(type IN ITEMS binary128 mpfr)
+        string(TOUPPER ${type} option)
+        if(MAHOQC_ENABLE_${option})
+            list(APPEND modes types:${type}:rhf types:${type}:uhf types:${type}:rohf)
+        endif()
+    endforeach()
+    foreach(program IN ITEMS optimize frequencies)
+        foreach(mode IN LISTS modes)
+            string(REPLACE ":" "-" name "cc-${program}-executable-${mode}")
+            add_test(NAME ${name} COMMAND Python3::Interpreter
+                ${CMAKE_CURRENT_SOURCE_DIR}/common/tests/test_cc_path_programs.py ${program}
+                $<TARGET_FILE:mahoqc-${program}> $<TARGET_FILE:test_${program}_faults> ${mode}
+                ${MAHOQC_ENABLE_BINARY128} ${MAHOQC_ENABLE_MPFR})
+            set_tests_properties(${name} PROPERTIES LABELS "M11;cc;scf_gradient;apps")
+        endforeach()
+    endforeach()
+    # The bond lengths of F2 with CCSD and CCSD(T), cc-pVDZ, binary64, against printed ones
+    # (docs/verification/cc-gradients.md, "Published values"): half a minute in an optimized build, eight
+    # minutes with sanitizers.
+    if(MAHOQC_ENABLE_LONG_TESTS AND CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo)$" AND NOT MAHOQC_ENABLE_SANITIZERS)
+        add_test(NAME cc-published-values-f2 COMMAND Python3::Interpreter
+            ${CMAKE_SOURCE_DIR}/tools/reference/cc-published-values.py $<TARGET_FILE_DIR:mahoqc-optimize> - f2 --jobs 2)
+        set_tests_properties(cc-published-values-f2 PROPERTIES LABELS "M11;cc;scf_gradient;apps;long" PROCESSORS 2 TIMEOUT 3600)
+    endif()
+    if(MAHOQC_ENABLE_MPFR)
+        # MODE CASE: energies and gradients along a line, seconds in an optimized build and minutes with
+        # sanitizers; one row of a Hessian against second differences of energies.
+        set(checks)
+        if(CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo)$" AND NOT MAHOQC_ENABLE_SANITIZERS)
+            list(APPEND checks "line water")
+        endif()
+        if(MAHOQC_ENABLE_LONG_TESTS)
+            list(APPEND checks "hessian nh2")
+        endif()
+        foreach(case IN LISTS checks)
+            separate_arguments(arguments UNIX_COMMAND "${case}")
+            string(REPLACE " " "-" name "cc-path-checks-${case}")
+            set(labels "M11;cc;scf_gradient;apps")
+            if(case MATCHES "^hessian")
+                list(APPEND labels long)
+            endif()
+            add_test(NAME ${name} COMMAND Python3::Interpreter
+                ${CMAKE_SOURCE_DIR}/tools/reference/cc-path-checks.py $<TARGET_FILE_DIR:mahoqc-cc> - ${arguments} --jobs 4)
+            set_tests_properties(${name} PROPERTIES LABELS "${labels}" PROCESSORS 4 TIMEOUT 3600)
+        endforeach()
+    endif()
+endif()
 mahoqc_isolate_directory_tests()

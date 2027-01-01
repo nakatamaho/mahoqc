@@ -167,7 +167,9 @@ mahoqc_add_sample_tests(SYMMETRY_CAPABLE
     CC_GRADIENT_CAPABLE cc-grad-water cc-grad-nh2-density
     MP2_GRADIENT_CAPABLE mp2-grad-water mp2-grad-nh2-density
     MP2_OPTIMIZE_CAPABLE mp2-opt-water
-    MP2_FREQUENCIES_CAPABLE mp2-freq-water)
+    MP2_FREQUENCIES_CAPABLE mp2-freq-water
+    CC_OPTIMIZE_CAPABLE cc-opt-water
+    CC_FREQUENCIES_CAPABLE cc-freq-water)
 
 # The check of the install directories in script mode, without configuring
 # the project (cmake/MahoqcInstallDirs.cmake; docs/verification/basis.md,

@@ -61,6 +61,7 @@ from mahoqc_regression.compare import (compare_with_expected_error, compare_with
                                        compare_with_self_reference)
 from mahoqc_regression.documents import DocumentError, case_name_problem, milestone_number, printable  # noqa: E402
 from mahoqc_regression.jsontext import JsonError, load_file  # noqa: E402
+from mahoqc_regression import cc_gradient_checks  # noqa: E402
 from mahoqc_regression.cc_checks import check_cc  # noqa: E402
 from mahoqc_regression.mp2_checks import check_mp2  # noqa: E402
 from mahoqc_regression.mp2_gradient_checks import check_files  # noqa: E402
@@ -154,9 +155,11 @@ def run_one(tree: Tree, name: str, tag: str, milestone: str, options: argparse.N
         except DocumentError as error:
             print(printable(f'FAIL  {error}'))
             passed = False
-    if case.comparison.program == "mahoqc-cc":
+    if case.comparison.program in ("mahoqc-cc", "mahoqc-cc-gradient"):
         try:
             check_cc(case, result, reference)
+            if case.comparison.program == "mahoqc-cc-gradient":
+                cc_gradient_checks.check_files(result, reference, case.self_reference_files(tag))
         except DocumentError as error:
             print(printable(f"FAIL  {error}"))
             passed = False

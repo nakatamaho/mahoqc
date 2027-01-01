@@ -1,0 +1,86 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-optimize",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.final_energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 4e-07
+        }
+      },
+      "justification": "The Hartree-Fock energy is not stationary here: its slope, up to 0.062 hartree/bohr in a component, times the tolerance of the geometry, 2e-6 bohr, summed over the components."
+    },
+    {
+      "path": "results.final_energy.cc_total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 2.4e-10
+        }
+      },
+      "justification": "As for the M9 cases: 16 times the default residual threshold, a calibrated change detector for an error of first order."
+    },
+    {
+      "path": "results.final_energy.cc_corrected",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary64": 1e-11
+        }
+      },
+      "justification": "Two energy-change thresholds: the error is of second order in all residuals."
+    },
+    {
+      "path": "results.final_gradient",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary64": "5e-7"
+        }
+      },
+      "justification": "Two maximum force thresholds rounded up for independent stops."
+    },
+    {
+      "path": "results.final_geometry",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "bohr",
+        "absolute": {
+          "binary64": "2e-6"
+        }
+      },
+      "justification": "Two maximum predicted displacement thresholds rounded up for these stiff minima in the input frame."
+    },
+    {
+      "path": "results.final_scf.orthogonalization.dropped_count",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "Full overlap rank is required for this case."
+    },
+    {
+      "path": "results.final_cc.alpha.active_occupied",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "Discrete for this input."
+    },
+    {
+      "path": "results.final_cc.beta.active_occupied",
+      "integer": {
+        "binary64": "exact"
+      },
+      "justification": "Discrete for this input."
+    }
+  ]
+}

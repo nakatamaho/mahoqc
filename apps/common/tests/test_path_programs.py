@@ -59,7 +59,7 @@ def keys():
             assert own[:2] == ('invalid_input', 'numerics.thresholds.mp2_response') and own[2] == other[2].replace(
                 'other', 'mp2_response')
         if correlation not in (absent, 'none'):
-            text = 'Expected none or mp2' if isinstance(correlation, str) else 'Expected a string'
+            text = 'Expected none, mp2, ccsd or ccsd(t)' if isinstance(correlation, str) else 'Expected a string'
             message = refuse(given, 'invalid_input', 'method.correlation', text)
             assert 'Evaluation' not in message
             # Before the rest of `method`, after its name and its keys.

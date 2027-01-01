@@ -93,7 +93,7 @@ template <RealScalar R> void model(Shares<R>& shares, const JsonValue& m) {
     }
     const auto carried = carry();
     const auto now = reference_of<R>(m, "new", k);
-    const auto mixing = app::path_mixing<R>(app::orbital_sets(now), s, carried);
+    const auto mixing = app::path_mixing<R>(app::orbital_sets(now), s, carried, "MP2");
 
     // Each spin; RHF has one entry, which stands for both.
     const auto& spins = member(m, "spins").elements();

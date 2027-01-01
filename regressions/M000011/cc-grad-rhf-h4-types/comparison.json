@@ -1,0 +1,420 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-cc-gradient",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-05,
+          "binary64": 5e-12,
+          "binary128": "2e-26",
+          "mpfr-256": "7e-61"
+        }
+      },
+      "justification": "One SCF energy-change threshold, as for the M5 cases. binary32: estimated without a run, K e times the magnitudes of the parts of the energy, 4 * 1.2e-7 * 15 hartree."
+    },
+    {
+      "path": "results.cc.ccsd.singles",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 2e-05,
+          "binary64": 2.4e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "As for the M9 cases: 16 times the default residual threshold, a calibrated change detector for an error of first order. binary32: estimated without a run, the residual threshold over the smallest denominator, 5.1e-5 / 1.5, times the norm of the first residual, 0.3 hartree, rounded up."
+    },
+    {
+      "path": "results.cc.ccsd.same_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 2e-05,
+          "binary64": 2.4e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "As for the M9 cases: 16 times the default residual threshold, a calibrated change detector for an error of first order. binary32: estimated without a run, the residual threshold over the smallest denominator, 5.1e-5 / 1.5, times the norm of the first residual, 0.3 hartree, rounded up."
+    },
+    {
+      "path": "results.cc.ccsd.opposite_spin",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 2e-05,
+          "binary64": 2.4e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "As for the M9 cases: 16 times the default residual threshold, a calibrated change detector for an error of first order. binary32: estimated without a run, the residual threshold over the smallest denominator, 5.1e-5 / 1.5, times the norm of the first residual, 0.3 hartree, rounded up."
+    },
+    {
+      "path": "results.cc.ccsd.correlation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 2e-05,
+          "binary64": 2.4e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "As for the M9 cases: 16 times the default residual threshold, a calibrated change detector for an error of first order. binary32: estimated without a run, the residual threshold over the smallest denominator, 5.1e-5 / 1.5, times the norm of the first residual, 0.3 hartree, rounded up."
+    },
+    {
+      "path": "results.cc.ccsd.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-05,
+          "binary64": 2.4e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "As for the M9 cases: 16 times the default residual threshold, a calibrated change detector for an error of first order. binary32: estimated without a run, K e times the magnitudes of the parts of the energy, 4 * 1.2e-7 * 15 hartree."
+    },
+    {
+      "path": "results.cc.triples.connected",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 5e-06,
+          "binary64": 2.4e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "As for the M9 cases: 16 times the default residual threshold, a calibrated change detector for an error of first order. binary32: none; four times the difference from binary128 in the first run, 1.1e-6 hartree of 2.7e-3."
+    },
+    {
+      "path": "results.cc.triples.singles",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 5e-06,
+          "binary64": 2.4e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "As for the M9 cases: 16 times the default residual threshold, a calibrated change detector for an error of first order. binary32: none; four times the difference from binary128 in the first run, 1.1e-6 hartree of 2.7e-3."
+    },
+    {
+      "path": "results.cc.triples.fock",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 5e-06,
+          "binary64": 2.4e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "As for the M9 cases: 16 times the default residual threshold, a calibrated change detector for an error of first order. binary32: none; four times the difference from binary128 in the first run, 1.1e-6 hartree of 2.7e-3."
+    },
+    {
+      "path": "results.cc.triples.correction",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 5e-06,
+          "binary64": 2.4e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "As for the M9 cases: 16 times the default residual threshold, a calibrated change detector for an error of first order. binary32: none; four times the difference from binary128 in the first run, 1.1e-6 hartree of 2.7e-3."
+    },
+    {
+      "path": "results.cc.triples.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-05,
+          "binary64": 2.4e-10,
+          "binary128": "6.7e-24",
+          "mpfr-256": "3.5e-56"
+        }
+      },
+      "justification": "As for the M9 cases: 16 times the default residual threshold, a calibrated change detector for an error of first order. binary32: estimated without a run, K e times the magnitudes of the parts of the energy, 4 * 1.2e-7 * 15 hartree."
+    },
+    {
+      "path": "results.cc_gradient.corrected_energy",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 1e-05,
+          "binary64": 1e-11,
+          "binary128": "4e-26",
+          "mpfr-256": "1.4e-60"
+        }
+      },
+      "justification": "Two energy-change thresholds: the error is of second order in all residuals. binary32: estimated without a run, K e times the magnitudes of the parts of the energy, 4 * 1.2e-7 * 15 hartree."
+    },
+    {
+      "path": "results.gradient",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.002,
+          "binary64": 6e-10,
+          "binary128": "1.7e-23",
+          "mpfr-256": "8.8e-56"
+        }
+      },
+      "justification": "40 default thresholds. Each of two runs is allowed twice the noise of a gradient, 2 tau_S + 5 tau_R + tau_r + tau_lambda, together 36 thresholds; the rest is for rounding."
+    },
+    {
+      "path": "results.gradient_terms.hartree_fock.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.002,
+          "binary64": 6e-10,
+          "binary128": "1.7e-23",
+          "mpfr-256": "8.8e-56"
+        }
+      },
+      "justification": "40 default thresholds. Each of two runs is allowed twice the noise of a gradient, 2 tau_S + 5 tau_R + tau_r + tau_lambda, together 36 thresholds; the rest is for rounding."
+    },
+    {
+      "path": "results.gradient_terms.correlation.one_electron",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.008,
+          "binary64": 2.4e-09,
+          "binary128": "6.8e-23",
+          "mpfr-256": "3.5e-55"
+        }
+      },
+      "justification": "Four times the allowance of the gradient, since the terms cancel, as for the M5 cases."
+    },
+    {
+      "path": "results.gradient_terms.correlation.two_electron_separable",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.008,
+          "binary64": 2.4e-09,
+          "binary128": "6.8e-23",
+          "mpfr-256": "3.5e-55"
+        }
+      },
+      "justification": "Four times the allowance of the gradient, since the terms cancel, as for the M5 cases."
+    },
+    {
+      "path": "results.gradient_terms.correlation.two_electron_nonseparable",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.008,
+          "binary64": 2.4e-09,
+          "binary128": "6.8e-23",
+          "mpfr-256": "3.5e-55"
+        }
+      },
+      "justification": "Four times the allowance of the gradient, since the terms cancel, as for the M5 cases."
+    },
+    {
+      "path": "results.gradient_terms.correlation.overlap",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.008,
+          "binary64": 2.4e-09,
+          "binary128": "6.8e-23",
+          "mpfr-256": "3.5e-55"
+        }
+      },
+      "justification": "Four times the allowance of the gradient, since the terms cancel, as for the M5 cases."
+    },
+    {
+      "path": "results.gradient_terms.correlation.truncation",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree_per_bohr",
+        "absolute": {
+          "binary32": 0.008,
+          "binary64": 2.4e-09,
+          "binary128": "6.8e-23",
+          "mpfr-256": "3.5e-55"
+        }
+      },
+      "justification": "Four times the allowance of the gradient, since the terms cancel, as for the M5 cases."
+    },
+    {
+      "path": "results.cc_gradient.density.natural_occupations.unrelaxed.spin_summed",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.7e-23",
+          "mpfr-256": "1.4e-55"
+        }
+      },
+      "justification": "64 residual thresholds, as for the M10 cases: a calibrated change detector."
+    },
+    {
+      "path": "results.cc_gradient.density.order_two.unrelaxed.whole_trace",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.7e-23",
+          "mpfr-256": "1.4e-55"
+        }
+      },
+      "justification": "64 residual thresholds, as for the M10 cases: a calibrated change detector."
+    },
+    {
+      "path": "results.cc_gradient.density.natural_occupations.relaxed.spin_summed",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.7e-23",
+          "mpfr-256": "1.4e-55"
+        }
+      },
+      "justification": "64 residual thresholds, as for the M10 cases: a calibrated change detector."
+    },
+    {
+      "path": "results.cc_gradient.density.order_two.relaxed.whole_trace",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.7e-23",
+          "mpfr-256": "1.4e-55"
+        }
+      },
+      "justification": "64 residual thresholds, as for the M10 cases: a calibrated change detector."
+    },
+    {
+      "path": "results.cc_gradient.density.side_cars.relaxed_ao.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "dimensionless",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.7e-23",
+          "mpfr-256": "1.4e-55"
+        }
+      },
+      "justification": "64 residual thresholds, as for the M10 cases: a calibrated change detector."
+    },
+    {
+      "path": "results.cc_gradient.density.side_cars.energy_weighted_ao",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "absolute": {
+          "binary32": 0.003,
+          "binary64": 9e-10,
+          "binary128": "2.7e-23",
+          "mpfr-256": "1.4e-55"
+        }
+      },
+      "justification": "64 residual thresholds, as for the M10 cases: a calibrated change detector."
+    },
+    {
+      "path": "results.orthogonalization.dropped_count",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Discrete for this input."
+    },
+    {
+      "path": "results.cc_gradient.response.unknowns",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Discrete for this input."
+    },
+    {
+      "path": "results.cc.alpha.active_occupied",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Discrete for this input."
+    },
+    {
+      "path": "results.cc.alpha.active_virtual",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Discrete for this input."
+    },
+    {
+      "path": "results.cc.beta.active_occupied",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Discrete for this input."
+    },
+    {
+      "path": "results.cc.beta.active_virtual",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "Discrete for this input."
+    }
+  ]
+}

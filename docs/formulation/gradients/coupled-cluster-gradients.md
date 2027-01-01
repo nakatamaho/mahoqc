@@ -60,7 +60,7 @@ $$
 - *Relaxed pair:* the total derivative along the branch of stationary determinants, with a solved response equation.
 - General operators fix every element. For RHF these are the operators that do not change when alpha and beta are exchanged at all indices at once, as in [M10](../mp2/mp2-density-matrices.md#mpg-eq-013). The statement is made for a regular root and a regular response matrix only.
 
-For two active electrons, with a fixed core, the converged amplitudes and multipliers of a regular root give, as the **unrelaxed** pair, the matrices of the full CI state that belongs to this root. Other $t$ and $\lambda$ do not, and neither does the relaxed pair: with a core that follows the determinant it has the difference $-D_{MI}$ of the table below.
+For two active electrons, with a fixed core, the converged amplitudes and multipliers of a regular root give, as the **unrelaxed** pair, the matrices of the full CI state that belongs to this root. Other $t$ and $\lambda$ in general do not. Without a frozen core this full CI energy does not change with the orbitals, so that $z=0$ and the relaxed pair is the same; a core that follows the determinant can change it, by $z$ and $D_{MI}$, with the difference $-D_{MI}$ of the table below. This holds for CCSD(T) too, which then has no triples.
 
 ### Partial traces
 

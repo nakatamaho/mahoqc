@@ -4,7 +4,7 @@ Verified at M11 part E
 
 Run an RHF, UHF or ROHF calculation, add the CCSD or CCSD(T) energy of [`mahoqc-cc`](mahoqc-cc.md), and give the analytic nuclear gradient of the sum and its one- and two-particle density matrices, all at one geometry.
 
-**Status.** The program was written in M11 part E by an AI agent (2026-12-30); it was reviewed and judged by AI agents on 2026-12-31; acceptance by the owner is open. The gradients of the library behind it were tested against differences of energies with 512 bits, the density matrices against exact reference values and as derivatives of the energy ([record](../verification/cc-gradients.md#part-e-results)). There is no comparison with another program yet.
+**Status.** The program was written in M11 part E by an AI agent (2026-12-30); it was reviewed and judged by AI agents and accepted by the owner on 2026-12-31. The gradients of the library behind it were tested against differences of energies with 512 bits, the density matrices against exact reference values and as derivatives of the energy ([record](../verification/cc-gradients.md#part-e-results)). There is no comparison with another program yet.
 
 - `results.gradient` is the derivative of the energy of the model, $E_{\mathrm{CCSD}}$ or $E_{\mathrm{CCSD(T)}}$, with the orbitals and, if asked for, the frozen core following the nuclei.
 - `results.cc` is the record of `mahoqc-cc`. `results.cc_gradient.corrected_energy` is the energy that [goes with the gradient](#two-energies). They differ in the last digits.
@@ -34,7 +34,7 @@ Both matrices are in files, `h2.cc_rdm1_relaxed.bin` and `h2.cc_rdm2_relaxed.bin
 <a id="input"></a>
 ## Input
 
-The [SCF input](mahoqc-scf.md#input) for one function kind, `cc` as for [`mahoqc-cc`](mahoqc-cc.md#input), and `cc_gradient`, which no other program accepts. `method.correlation` is refused: `cc.model` names the model.
+The [SCF input](mahoqc-scf.md#input) for one function kind, `cc` as for [`mahoqc-cc`](mahoqc-cc.md#input), and `cc_gradient`; [`mahoqc-optimize`](mahoqc-optimize.md#optimization-with-cc) and [`mahoqc-frequencies`](mahoqc-frequencies.md#frequencies-with-cc) accept its member `max_iterations` but not `density`. Here `cc.model` names the model, and `method.correlation`, the key of those two, is refused.
 
 | Key | Type and default | Values |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ No final name is touched before every check of the run has passed and every dens
 | --- | --- |
 | Those of the [SCF](mahoqc-scf.md#warnings-errors-and-exit-status) | As there |
 | `spin_squared is that of the reference determinant; the coupled-cluster wave function is in general not a spin eigenfunction` | UHF and ROHF, always |
-| Those of the [gradient](mahoqc-scf-gradient.md#warnings-errors-and-exit-status) for the total | As there |
+| Those of the [gradient](mahoqc-scf-gradient.md#warnings-errors-and-exit-status) for the total | As there, with [these gates](mahoqc-mp2-gradient.md#force-and-torque-gates) |
 | `stability of the RHF solution was not tested`, `UHF`, `ROHF` likewise | Always |
 | `Negative curvature was observed in the response equation: the Hartree-Fock solution appears not to be a minimum.` | Observed by the solver |
 | `The response appears nearly singular. Relaxed density matrices and natural occupations may be nonunique or inaccurate. A small residual does not establish the accuracy of the forces.` | Observed by the solver |
@@ -163,6 +163,7 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results and
 | `cc` with its two thresholds, formulation and core, as [`mahoqc-cc`](mahoqc-cc.md#warnings-errors-and-exit-status) | `invalid_input` | At the key |
 | `cc_gradient`: unknown key, value out of range, unknown or repeated name in `write`, a file of order two with `max_order` 1 | `invalid_input` | At the key or element, for example `cc_gradient.density.write[1]` |
 | `cc_multipliers`, then `cc_response` not positive | `invalid_input` | `numerics.thresholds.cc_multipliers`, `numerics.thresholds.cc_response` |
+| A [complex scalar type](input-document.md#complex-types) | `unsupported` | `numerics.scalar_type` |
 | Guess, SCF | As `mahoqc-scf` | |
 | Reference, gaps and core; an energy denominator too close to zero | As `mahoqc-cc` | |
 | A size is not representable | `unsupported` | null |
@@ -174,6 +175,7 @@ Exit 0 on success, 1 on [error](outputs.md#error-documents), without results and
 | Multipliers that the point group forbids are too large | `numerical_failure` | null |
 | Checks of the unrelaxed matrix, `trace`, `energy_one`: `CC density check <name>, <matrix>, ...: value=<v> must be at most <l>` ([meaning](#checks)) | `numerical_failure` | null |
 | `Orbital response: ... did not converge ...` after `cc_gradient.max_iterations` steps | `not_converged` | null |
+| The response solver did not reach the threshold, or invalid arithmetic in it | `numerical_failure` | null |
 | Checks of the relaxed matrix, then `occupations` of both | `numerical_failure` | null |
 | A term of the gradient not finite, a gap in the overlap spectrum, the covariance defect above its gate | `numerical_failure` | null, as `mahoqc-scf-gradient` |
 | With `max_order` 2: `partial_trace` and `energy_two` of the unrelaxed matrix, its file, then the same for the relaxed one | `numerical_failure`; for a file as below | null |
@@ -188,13 +190,13 @@ The text of an error can begin with `Detected group: <name>;`. A number that is 
 - **Nearly dependent basis functions.** In binary64 the residual can come to rest above the default threshold, whatever the number of iterations. Six hydrogen atoms in a chain, 1 bohr apart, in cc-pVDZ (smallest overlap eigenvalue $8\cdot10^{-6}$) stay near $4\cdot10^{-10}$ hartree after 1000 evaluations, 25 times the default, and the run ends with `not_converged`. A larger `cc_residual` [does not help here](#thresholds). What does:
   - a larger `numerics.thresholds.overlap_eigenvalue`, which drops the dependent combinations. With `1e-5` this run drops one and converges in 19 evaluations; the CCSD energy rises by $7\cdot10^{-4}$ hartree, because the basis is smaller, so use the same number of functions for energies that you compare;
   - a wider scalar type: in binary128 it converges in 43 evaluations with the whole basis, in 106 s in place of 2 s.
-- **MPFR.** 300 evaluations, the default, can be too few for thresholds with so many digits: N2 in STO-3G with 256 bits needs 321 for the amplitudes and 561 for the multipliers. Raise `cc.max_iterations`; it counts for each of the two.
+- **MPFR.** 300 evaluations, the default, can be too few for thresholds with so many digits: N2 in STO-3G at 2.0821 bohr, RHF, CCSD, all electrons, 256 bits, took 354 for the amplitudes and 655 for the multipliers. Another orientation or `symmetry.enabled` changes these numbers. Raise `cc.max_iterations`; it counts for each of the two.
 - **Stretched bonds** converge slowly or not at all, and may converge to [another solution](#another-solution). Look at the determinant first: slow convergence can be a sign of a wrong one. If it is right, a larger `cc.max_iterations` can help.
 
 <a id="limits"></a>
 ## Limits
 
-- One geometry. Optimization and frequencies with coupled cluster do not exist yet. No dipole moments or other properties; form them from the density files.
+- One geometry; [`mahoqc-optimize`](mahoqc-optimize.md#optimization-with-cc) and [`mahoqc-frequencies`](mahoqc-frequencies.md#frequencies-with-cc) use the same gradient along a path since part F. No dipole moments or other properties; form them from the density files.
 - Real orbitals, the four scalar types, no frozen virtual orbitals, no `closed_shell` for UHF and ROHF. The AO repulsion tensor is resident, as in every program here. The cost grows with the sixth power of the size, for `ccsd(t)` with the seventh.
 - **`binary32`** is for tests and small systems. Its default thresholds are $5.1\cdot10^{-5}$ hartree for the response and $4.6\cdot10^{-5}$ for the energy change; those of the amplitudes and the multipliers begin at $5.1\cdot10^{-5}$ and grow with the number of orbitals, $7.6\cdot10^{-5}$ for 20 and $3.8\cdot10^{-4}$ for 100. They do not say how accurate the forces are; compare with binary64.
 - **What was tested.** Gradients: molecules of two to six light atoms with at most 48 functions, both models, all three references. No heavier elements, no comparison with another program.
@@ -226,7 +228,7 @@ Compare forces with differences of `corrected_energy`, and with tight thresholds
 
 <a id="another-solution"></a>
 **Another solution.** The coupled-cluster equations have many solutions. The iteration starts from zero amplitudes and takes the one that it reaches, which need not be the one that describes the ground state. **No threshold, check or diagnostic of this program can see that it is the wrong one**: every residual is as small, the density matrices give back the energy, and the gradient is the correct derivative of the wrong energy. That is why each run prints a warning.
-It happens. N2 in 6-31G at 1.5 times its bond length, CCSD, two frozen orbitals, symmetry off, up to 2000 evaluations: with `cc.diis_size` 8 and with 0 every threshold is met, but the energies are 0.31 hartree and the gradients 0.2 hartree/bohr apart, also with thresholds of $10^{-12}$. The cause lies before CCSD: both runs start from the same **wrong determinant**, 0.19 hartree above the one with the occupations of N2 near equilibrium. With these occupations fixed both settings give one energy, below the two others ([record](../verification/cc-gradients.md#n2-determinant)).
+It happens. N2 in 6-31G at 3.1232 bohr, CCSD, two frozen orbitals, symmetry off, up to 2000 evaluations: with `cc.diis_size` 8 and with 0 every threshold is met, but the energies are 0.31 hartree and the gradients 0.2 hartree/bohr apart, also with thresholds of $10^{-12}$. The cause lies before CCSD: both runs start from the same **wrong determinant**, 0.19 hartree above the one with the occupations of N2 near equilibrium. With these occupations fixed both settings give one energy, below the two others ([record](../verification/cc-gradients.md#n2-determinant)).
 What you can do:
 
 - **Check the determinant first.** Along a path `results.energy.total` must not jump, nor, with symmetry on, `results.symmetry.occupations`. [Another SCF state](mahoqc-scf.md#higher-state) is the first thing to exclude; the key `symmetry.occupations` can fix the right one.
@@ -260,7 +262,7 @@ Verification: [gradient against differences of energies](../verification/cc-grad
 
 **What they contain.** All retained orbitals and **all** electrons, frozen ones too, over the coefficient files named in `frame`. For ROHF these are the common orbitals of both spins, and a frozen orbital is in general [no column](mahoqc-mp2-gradient.md#mp2-density-matrices) of the file. $\gamma^{P}_{Q}$ has the creation index above, and $E=E_{\mathrm{nuc}}+\sum h_{PQ}\gamma^{P}_{Q}+\tfrac14\sum\langle PQ\Vert RS\rangle\Gamma^{PQ}_{RS}$ over spin orbitals. The relaxed pair gives `corrected_energy`, the unrelaxed one the energy of the model plus `energy_correction.amplitudes`; `order_two` shows both.
 
-**What they are not.** None of them is the matrix of a wave function, except that the unrelaxed CCSD pair of two active electrons is that of full CI.
+**What they are not.** They are derivatives of an energy and in general not the matrices of a wave function. For two active electrons the converged unrelaxed pair is that of full CI in the space of the active orbitals; without a frozen core the relaxed pair is the same.
 
 - An occupation can lie outside the range from 0 to 1 (2 for the sum). In the relaxed matrix a frozen core alone causes it: water in the sample has 2.00000013. That is no sign of an error.
 - Tracing an index of the *same* spin out of $\Gamma$ gives $(N_\sigma-1)\gamma$ for CCSD, unrelaxed, and also relaxed if no core is frozen. [Another term](../formulation/gradients/coupled-cluster-gradients.md#ccg-eq-070) can be added by the triples in both pairs, and by the response of a frozen core in the relaxed one. For `ccsd(t)` `whole_trace` can therefore differ from $N(N-1)$; without a possible triple excitation it does not.

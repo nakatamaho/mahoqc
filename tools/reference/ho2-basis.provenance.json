@@ -1,0 +1,30 @@
+{
+  "file": "ho2-basis.json",
+  "sha256": "6b73622baebb5df568e579d9cb06626414595363593f5020547c336896287f00",
+  "content": "Basis section of a MahoQC input for the atoms O (0) and H (1), as published: exponents in bohr^-2, coefficients of normalized primitives, hydrogen s functions for the scale factor 1. A test input of cc-published-values.py, which scales them; not offered to users.",
+  "sources": [
+    {
+      "data": "s and p functions",
+      "reference": "docs/references/bibliography.md#dunning-1970",
+      "locator": "p. 2831, table IV.A, [4s] and [2p] of oxygen; table VI.A, [2s] of hydrogen"
+    },
+    {
+      "data": "choice of these sets, d exponent of oxygen, p exponent of hydrogen, Cartesian functions",
+      "reference": "docs/references/bibliography.md#watts-1992",
+      "locator": "p. 5"
+    }
+  ],
+  "transcription": {
+    "date": "2026-12-31",
+    "by": "Pi, Claude Opus 5.6 (AI agent), from page images"
+  },
+  "check": {
+    "date": "2026-12-31",
+    "by": "Pi, GPT 6.3 Astra (AI agent), typed again from the pages without the first file; Pi, Claude Opus 5.6, compared the two files",
+    "result": "every number equal; no human has read the tables"
+  },
+  "conventions": [
+    "The coefficient 1 of a function of one primitive is written without the printed zeros; that of the two polarization functions is a convention and not printed."
+  ],
+  "corrections": []
+}

@@ -1,0 +1,52 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "unit": "bohr",
+      "atoms": [
+        {
+          "element": "O",
+          "position": [
+            5.454549839173348e-17,
+            0.0,
+            0.02580988907068238
+          ]
+        },
+        {
+          "element": "H",
+          "position": [
+            1.5029727881648534,
+            0.0,
+            1.0977419017183143
+          ]
+        },
+        {
+          "element": "H",
+          "position": [
+            -1.5029727881648534,
+            0.0,
+            1.0977419017183148
+          ]
+        }
+      ]
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "basis": {
+    "name": "6-31g"
+  },
+  "method": {
+    "name": "rhf",
+    "correlation": "ccsd(t)"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  },
+  "cc": {
+    "frozen_core": 1
+  }
+}

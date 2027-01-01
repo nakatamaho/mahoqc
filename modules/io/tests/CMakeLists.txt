@@ -83,7 +83,7 @@ add_test(NAME io-check-input-usage
          COMMAND ${CMAKE_COMMAND}
                  -DPROGRAM=$<TARGET_FILE:io_check_input>
                  -DEXPECTED_EXIT=2
-                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc[|]--cc-gradient[|]--mp2-gradient[|]--mp2-optimize[|]--mp2-frequencies\\] <input\\.json>\n$"
+                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc[|]--cc-gradient[|]--mp2-gradient[|]--mp2-optimize[|]--mp2-frequencies[|]--cc-optimize[|]--cc-frequencies\\] <input\\.json>\n$"
                  -P ${mahoqc_io_expect_script})
 add_test(NAME io-check-input-usage-two-inputs
          COMMAND ${CMAKE_COMMAND}
@@ -91,7 +91,7 @@ add_test(NAME io-check-input-usage-two-inputs
                  -DARGUMENT_1=first.json
                  -DARGUMENT_2=second.json
                  -DEXPECTED_EXIT=2
-                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc[|]--cc-gradient[|]--mp2-gradient[|]--mp2-optimize[|]--mp2-frequencies\\] <input\\.json>\n$"
+                 "-DEXPECTED_OUTPUT=^usage: io_check_input \\[--symmetry[|]--mp2[|]--ci[|]--cc[|]--cc-gradient[|]--mp2-gradient[|]--mp2-optimize[|]--mp2-frequencies[|]--cc-optimize[|]--cc-frequencies\\] <input\\.json>\n$"
                  -P ${mahoqc_io_expect_script})
 set_tests_properties(io-check-input-valid io-check-input-rejects io-check-input-usage
                      io-check-input-usage-two-inputs PROPERTIES LABELS "M0;io")
@@ -120,6 +120,10 @@ endforeach()
 foreach(entry IN ITEMS
         "valid|--cc-gradient|cc-gradient|0|json: valid"
         "for-cc|--cc|cc-gradient|1|json: invalid_input at cc_gradient: "
+        "optimize|--cc-optimize|cc-optimize|0|json: valid"
+        "frequencies|--cc-frequencies|cc-frequencies|0|json: valid"
+        "path-for-mp2|--mp2-optimize|cc-optimize|1|json: invalid_input at cc: "
+        "for-path|--cc-optimize|cc-gradient|1|json: invalid_input at method\\.correlation: Expected ccsd"
         "correlation|--cc-gradient|mp2-correlation|1|json: invalid_input at mp2: ")
     string(REPLACE "|" ";" entry "${entry}")
     list(GET entry 0 name)

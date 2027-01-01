@@ -19,7 +19,7 @@ find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
     # One test for each mode; those that take long with sanitizers are in parts.
     set(modes keys limits output:rhf output:uhf output:rohf special types files names publication replay hostile errors
-        response memory m9:cc-h2 m9:cc-li m9:cc-n-rohf m9:cc-nh2:all m9:cc-nh2:core)
+        response memory harness m9:cc-h2 m9:cc-li m9:cc-n-rohf m9:cc-nh2:all m9:cc-nh2:core)
     # The larger inputs of M9: seconds in an optimized build, up to minutes with sanitizers.
     if(CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo)$" AND NOT MAHOQC_ENABLE_SANITIZERS)
         list(APPEND modes m9:cc-ch2 m9:cc-n2 m9:cc-o2 m9:cc-acetylene m9:cc-water-r m9:cc-water-2r)

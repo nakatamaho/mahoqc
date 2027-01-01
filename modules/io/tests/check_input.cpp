@@ -7,11 +7,14 @@
 // docs/design/regression-harness.md, "Samples".
 //
 // Usage: io_check_input
-// [--symmetry|--mp2|--ci|--cc|--cc-gradient|--mp2-gradient|--mp2-optimize|--mp2-frequencies]
+// [--symmetry|--mp2|--ci|--cc|--cc-gradient|--mp2-gradient|--mp2-optimize|--mp2-frequencies|
+//  --cc-optimize|--cc-frequencies]
 //                       <input.json>
 //
 // --mp2-optimize and --mp2-frequencies are for inputs with `method.correlation` "mp2", which must
-// be there; mahoqc-mp2-gradient and mahoqc-cc-gradient refuse the key. Other keys of `method` are not looked at.
+// be there, --cc-optimize and --cc-frequencies for those with "ccsd" or "ccsd(t)";
+// mahoqc-mp2-gradient and mahoqc-cc-gradient refuse the key. Other keys of `method` are not looked
+// at.
 //
 // Exit status: 0 when the input is valid; 1 when it is not or cannot be read,
 // with the error kind, its location in the document, and the message on
@@ -43,12 +46,13 @@ struct Mode {
     std::string_view option;
     Names thresholds;
     Names sections;
-    // "mp2" for a path, "" where the key is unknown, null where `method` is not looked at.
+    // "mp2" or "cc" for a path, "" where the key is unknown, null where `method` is not looked at.
     const char* correlation = nullptr;
 };
 constexpr Mode plain{"", {}, {}};
-// The three modes of M10 have the thresholds of their programs: apps/mp2_gradient/main.cpp,
-// apps/optimize/optimize.hpp and apps/frequencies/frequencies.hpp, which no test can include.
+// The modes of a path and of the gradients have the thresholds of their programs:
+// apps/mp2_gradient/main.cpp, apps/optimize/optimize.hpp and apps/frequencies/frequencies.hpp,
+// which no test can include.
 constexpr Mode modes[] = {
     {"--symmetry", {"symmetry_distance"}, {}},
     {"--mp2", {"symmetry_distance"}, {"mp2"}},
@@ -75,20 +79,35 @@ constexpr Mode modes[] = {
       "finite_difference_step", "mp2_response"},
      {"mp2", "mp2_gradient", "frequencies"},
      "mp2"},
+    {"--cc-optimize",
+     {"overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance", "max_force",
+      "rms_force", "max_displacement", "rms_displacement", "cc_residual", "cc_energy_change",
+      "cc_multipliers", "cc_response"},
+     {"cc", "cc_gradient", "optimization"},
+     "cc"},
+    {"--cc-frequencies",
+     {"overlap_eigenvalue", "energy_change", "orbital_gradient", "symmetry_distance",
+      "finite_difference_step", "cc_residual", "cc_energy_change", "cc_multipliers", "cc_response"},
+     {"cc", "cc_gradient", "frequencies"},
+     "cc"},
 };
 constexpr std::string_view usage =
     "usage: io_check_input [--symmetry|--mp2|--ci|--cc|--cc-gradient|--mp2-gradient|"
-    "--mp2-optimize|--mp2-frequencies] <input.json>\n";
+    "--mp2-optimize|--mp2-frequencies|--cc-optimize|--cc-frequencies] <input.json>\n";
 
 void check_correlation(const mahoqc::io::JsonValue& method, std::string_view wanted) {
     const auto* found = method.find("correlation");
+    const auto is = [&](const char* name) -> bool {
+        return found != nullptr && *found == mahoqc::io::JsonValue::string(name);
+    };
     const bool right =
-        wanted.empty()
-            ? found == nullptr
-            : found != nullptr && *found == mahoqc::io::JsonValue::string(std::string(wanted));
+        wanted.empty() ? found == nullptr
+                       : is(wanted == "cc" ? "ccsd" : "mp2") || (wanted == "cc" && is("ccsd(t)"));
     if (!right)
         throw mahoqc::Error(mahoqc::ErrorKind::invalid_input,
-                            wanted.empty() ? "Unknown key \"correlation\"" : "Expected mp2",
+                            wanted.empty()   ? "Unknown key \"correlation\""
+                            : wanted == "cc" ? "Expected ccsd or ccsd(t)"
+                                             : "Expected mp2",
                             "method.correlation");
 }
 

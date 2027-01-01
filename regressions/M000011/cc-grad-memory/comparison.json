@@ -1,0 +1,20 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-cc-gradient",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary64": {
+      "kind": "invalid_input",
+      "location": "cc.memory_mib",
+      "message_contains": [
+        "CC order-two phase needs",
+        "bytes and the limit is 2097152"
+      ],
+      "justification": "With 24 functions and 5 pairs every phase of the gradient fits into two MiB; the matrix of order two of CCSD(T) does not, docs/design/cc-gradients.md, \"Memory plan\"."
+    }
+  }
+}
