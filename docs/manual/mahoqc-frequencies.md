@@ -3,7 +3,7 @@
 Verified at M11
 
 Harmonic frequencies from central differences of analytic gradients: of Hartree–Fock, or with `method.correlation` since M10 of the [second-order energy](#frequencies-with-mp2) (`"mp2"`) and since M11 of [CCSD and CCSD(T)](#frequencies-with-cc) (`"ccsd"`, `"ccsd(t)"`). MP2 frequencies were added in M10 part E by an AI agent (2026-12-29); the owner accepted them on 2026-12-30. Small molecules have been compared with [second differences of energies and with another program](../verification/mp2-gradients.md#part-e-step-3).
-Those with coupled cluster were added in M11 part F by an AI agent (2026-12-31); reviewed and judged by AI agents, acceptance by the owner open. One row of a Hessian has been compared with [second differences of energies](../verification/cc-gradients.md#part-f-results), and nothing with another program.
+Those with coupled cluster were added in M11 part F by an AI agent (2026-12-31); reviewed and judged by AI agents; the owner accepted them on 2027-01-01. One row of a Hessian has been compared with [second differences of energies](../verification/cc-gradients.md#part-f-results), and nothing with another program.
 
 See [M5](../../regressions/M000005/README.md), [M10](../../regressions/M000010/README.md#gradients) and [M11 regressions](../../regressions/M000011/README.md) and the
 [external Hessian and wavenumber comparison](../verification/gradients.md#black-box-comparison-plan).

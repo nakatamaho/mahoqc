@@ -17,10 +17,10 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M8 | Reduced density matrices | 1- to 4-particle reduced density matrices from CI wave functions, with checks of contraction, symmetry, N-representability conditions, and the energy recomputed from them | Done |
 | M9 | CCSD and CCSD(T) | Coupled-cluster singles and doubles on a Hartree-Fock reference, verified against full CI, and the perturbative triples correction (T) | Done |
 | M10 | MP2 gradients | Analytic MP2 gradients (relaxed densities and the response equations they need), with geometry optimization and frequencies through the M5 machinery; MP2 reduced density matrices. RHF, UHF and ROHF references; for ROHF first the second-order energy itself | Done |
-| M11 | CCSD and CCSD(T) gradients | Analytic CCSD and CCSD(T) gradients (Lambda equations, the triples contributions, and relaxed densities), with geometry optimization and frequencies through the M5 machinery; CCSD and CCSD(T) reduced density matrices | In progress |
+| M11 | CCSD and CCSD(T) gradients | Analytic CCSD and CCSD(T) gradients (Lambda equations, the triples contributions, and relaxed densities), with geometry optimization and frequencies through the M5 machinery; CCSD and CCSD(T) reduced density matrices | Done |
 | M12 | Coupled-cluster methods beyond CCSD(T) | CC3, CCSDT, CCSDT(Q) and CCSDTQ energies; CCSDTQ is practical for small molecules only | Not started |
 | M13 | EOM-CC | Equation-of-motion coupled cluster after the ground-state methods: excitation, ionization, electron attachment, spin flip, double ionization and double electron attachment with CCSD; EOM-CC3, EOM-CCSDT and EOM-CCSDTQ; left vectors, one-particle density and transition density matrices; analytic EOM-CCSD gradients with geometry optimization and frequencies through the M5 machinery | Not started |
-| M14 | MNDO, AM1, PM3 and PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | Not started |
+| M14 | MNDO, AM1, PM3 and PM6 | Slater-orbital overlaps, NDDO integrals, core-core terms, energies | In progress |
 | M15 | PM6 corrections | Dispersion and hydrogen-bond corrections to PM6: PM6-DH2 and PM6-D3H4 | Not started |
 | M16 | PM7 | The PM7 method | Not started |
 | M17 | xTB | Extended tight-binding methods GFN2-xTB and g-xTB, with their dispersion models | Not started |
@@ -29,6 +29,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M20 | DFT gradients | Analytic DFT gradients, including the grid contributions, with geometry optimization and frequencies through the M5 machinery | Not started |
 | M21 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
 | M22 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
+| M23 | Larger basis sets and faster Hartree-Fock | Start from atomic densities; cc-pVTZ and larger correlation-consistent sets, also augmented; Fock matrix without a stored repulsion tensor, screening of integrals, parallel integrals. Made before M12 | Not started |
 
 Owner decisions of 2026-12-10: ROHF was added to M3; Hartree-Fock gradients,
 geometry optimization and frequencies follow Hartree-Fock; configuration
@@ -70,6 +71,16 @@ committed under the rules for
 numbers only, in a format of MahoQC, each file with its paper, table and DOI,
 without layout, captions or text of the papers, and nothing from another
 program. PM7 is decided in M16, after its supplement has been checked.
+
+Owner decision of 2027-01-01: M23 is added and is made after M11 and **before M12**;
+the numbers of the other milestones do not change. The repulsion tensor is stored
+in full today, which for benzene in aug-cc-pVTZ would take about 235 GB. Order of the work:
+
+1. a start from atomic densities, as an option, the default start stays; cc-pVTZ and aug-cc-pVDZ;
+2. a Fock matrix from integrals that are not stored, screening with a derived bound, and parallel integrals. Screening is an option and off by default; with the documents of M23 this replaces the decision that [no integral is screened](docs/design/integrals.md);
+3. aug-cc-pVTZ and larger sets, with the Hartree-Fock energy of benzene against published values.
+
+Scope and parts are proposed with the first documents of M23.
 
 Owner decision of 2026-12-27 on the scope of M13. It contains, as methods for users:
 
@@ -161,7 +172,7 @@ Each part brings its own documents before its code, and is reviewed, judged and 
 <a id="m11-parts"></a>
 **M11**, started on 2026-12-30 with the documents and the symbolic programs of part A. The owner decisions of that day are in the
 [M11 notes](docs/notes/cc/m11-cc-gradients-notes.md#scope): forces for RHF, UHF and ROHF with and without a frozen core, with the closed-shell equations and spin blocks; full density blocks of the triples; one published open-shell molecule as an outside check.
-All parts are implemented, reviewed and judged by AI agents, and A to E are accepted. Open are the [CI with all long jobs](docs/verification/cc-gradients.md#closure-ci) and what the owner has [not yet accepted](docs/verification/cc-gradients.md#owner-acceptance), M11 as a whole included; the [exit criteria](docs/verification/cc-gradients.md#exit-criteria) are listed with their limits.
+All parts are implemented, reviewed and judged by AI agents, and accepted. The [CI with all long jobs](docs/verification/cc-gradients.md#closure-ci) passed, and the owner [accepted](docs/verification/cc-gradients.md#owner-acceptance) M11 on 2027-01-01; the [exit criteria](docs/verification/cc-gradients.md#exit-criteria) are listed with their limits.
 Each part is reviewed, judged and accepted alone and has its own record. B and C can be made side by side, because the hand-over between them is fixed in the [conventions](docs/formulation/cc/cc-gradient-conventions.md).
 
 | Part | Content | Needs |
@@ -171,7 +182,7 @@ Each part is reviewed, judged and accepted alone and has its own record. B and C
 | C | Triples: energy, sources, density and weights in two passes, both forms. Implemented on 2026-12-30 as library code ([results](docs/verification/cc-gradients.md#part-c-results)), [reviewed and judged](docs/verification/cc-gradients.md#review-c) the same day by AI agents, and [joined with part B](docs/verification/cc-gradients.md#part-bc-results); accepted by the owner on 2026-12-30 | A; for $\Theta$ the contraction of B |
 | D | Gradient library for both models: full reference, response, contraction with derivative integrals, corrected energy, noise constants; energy differences with many digits. Implemented on 2026-12-30: the library ([results](docs/verification/cc-gradients.md#part-d-results)), [reviewed and judged](docs/verification/cc-gradients.md#review-d) by AI agents, and its [measurements](docs/verification/cc-gradients.md#part-d-measured); accepted by the owner on 2026-12-30, with the noise constants $c_t=c_\lambda=1$ per bohr and the factor 1 of the two passes | B, C |
 | E | [`mahoqc-cc-gradient`](docs/manual/mahoqc-cc-gradient.md) with the density matrices of orders one and two, manual page. Implemented on 2026-12-30 ([results](docs/verification/cc-gradients.md#part-e-results)), [reviewed and judged](docs/verification/cc-gradients.md#review-e) by AI agents and accepted by the owner on 2026-12-31 | D |
-| F | [Optimization](docs/manual/mahoqc-optimize.md#optimization-with-cc) and [frequencies](docs/manual/mahoqc-frequencies.md#frequencies-with-cc), regression cases, samples: implemented on 2026-12-31 ([results](docs/verification/cc-gradients.md#part-f-results)), [reviewed and judged](docs/verification/cc-gradients.md#review-f) on 2027-01-01 by AI agents, acceptance by the owner open. [Published values](docs/verification/cc-gradients.md#part-f-published) of HO2 and F2 compared on 2026-12-31: 17 of 19 numbers within the limits, the two misses accepted by the owner on 2027-01-01. [Second reading of the sources](docs/verification/cc-gradients.md#source-fidelity) made on 2026-12-31, [reading of the manual](docs/verification/cc-gradients.md#manual-limits) on 2027-01-01. [Closure run](docs/verification/cc-gradients.md#closure-run) of 2027-01-01 with the [exit criteria](docs/verification/cc-gradients.md#exit-criteria); [CI with all long jobs](docs/verification/cc-gradients.md#closure-ci) open | E |
+| F | [Optimization](docs/manual/mahoqc-optimize.md#optimization-with-cc) and [frequencies](docs/manual/mahoqc-frequencies.md#frequencies-with-cc), regression cases, samples: implemented on 2026-12-31 ([results](docs/verification/cc-gradients.md#part-f-results)), [reviewed and judged](docs/verification/cc-gradients.md#review-f) on 2027-01-01 by AI agents, accepted by the owner on 2027-01-01. [Published values](docs/verification/cc-gradients.md#part-f-published) of HO2 and F2 compared on 2026-12-31: 17 of 19 numbers within the limits, the two misses accepted by the owner on 2027-01-01. [Second reading of the sources](docs/verification/cc-gradients.md#source-fidelity) made on 2026-12-31, [reading of the manual](docs/verification/cc-gradients.md#manual-limits) on 2027-01-01. [Closure run](docs/verification/cc-gradients.md#closure-run) of 2027-01-01 with the [exit criteria](docs/verification/cc-gradients.md#exit-criteria); the [CI with all long jobs](docs/verification/cc-gradients.md#closure-ci) passed; [acceptance](docs/verification/cc-gradients.md#owner-acceptance) on 2027-01-01 | E |
 
 <a id="m14-parts"></a>
 **M14**, parts decided by the owner on 2027-01-01, who accepted part A on that day after review and judgement by AI agents. A holdout of the [list of cases](docs/verification/nddo-cases.tsv) that is missed keeps its part open until the cause is found or the owner accepts it. The owner decisions of that day are in the
