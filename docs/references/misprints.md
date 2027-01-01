@@ -10,9 +10,9 @@ For a reader who has the source open. The page lists the places found so far dur
 | Class | Meaning | Entries |
 | --- | --- | ---: |
 | **A**, misprint | The print contradicts itself, a definition beside it, a symmetry or a free label, or our independent derivation with a numerical or symbolic test, and a plain reading leaves no other meaning. At least two readers have looked at the page image | 94 |
-| **B**, not settled | **No claim of an error.** The print differs from our result or from another paper, but another convention, another reading, a change that involves several equations, or an error of ours is not excluded | 42 |
+| **B**, not settled | **No claim of an error.** The print differs from our result or from another paper, but another convention, another reading, a change that involves several equations, or an error of ours is not excluded | 45 |
 | **C**, corrected | The authors or the publisher have printed a correction for this place | 4 |
-| All | 39 papers, no book | 140 |
+| All | 40 papers, no book | 143 |
 
 *Normally not listed,* though an unresolved reading may be recorded in class B: differences of convention or notation, omissions that the text announces, rounding, faults of text recognition, and wrong statements of ours about a source. Except for the errata of class C, which we have, no errata were searched for.
 
@@ -509,3 +509,14 @@ Reader S made small calculations of its own, without these programs, for (32) to
 | <a id="mis-stewart2007-1"></a>`MIS-Stewart2007-1` | p. 1178, sentence before (7) | Size grows with the "third power" of the atomic number | Power 1/3 | B | (7) of the paper | M14: D |
 | <a id="mis-stewart2007-2"></a>`MIS-Stewart2007-2` | p. 1178, (8) | Factor $R$ at both exponentials | At the one of N or O only | B | (22) of Dewar and Thiel (1977a), which it describes | M14: D |
 | <a id="mis-stewart2007-3"></a>`MIS-Stewart2007-3` | pp. 1182–1189, table 3 | Unit bohr$^{-1}$ of $\rho(\mathrm{core})$ | bohr | B | (33) of Thiel and Voityuk (1992) | M14: D |
+
+<a id="frisch2009"></a>
+### Frisch, Scalmani, Vreven, and Zheng (2009)
+
+[Bibliography](bibliography.md#frisch-2009). One reader so far.
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-frisch2009-1"></a>`MIS-Frisch2009-1` | p. 883, (12), second formula | $F^{(y)}=h^y+G^x(P)$ | $G^y(P)$ | B | (14) of the paper has $h^x+G^x(P)=F^{(x)}$; the left side of (12) has only the label $y$ | M14: D |
+| <a id="mis-frisch2009-2"></a>`MIS-Frisch2009-2` | p. 887, reference 4 | Three authors: Dewar, Zoebisch, Healy | Stewart as the fourth | B | First page of [the paper](bibliography.md#dewar-1985) and its Crossref record | M14: D |
+| <a id="mis-frisch2009-3"></a>`MIS-Frisch2009-3` | p. 887, reference 18 | Page 129 | S129 | B | First page of [the paper](bibliography.md#pople-santry-segal-1965) and its Crossref record | M14: D |

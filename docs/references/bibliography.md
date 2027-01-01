@@ -1313,3 +1313,13 @@ records ([`modules/basis/data/bse/README.md`](../../modules/basis/data/bse/READM
 - DOI: [`10.1007/s00894-007-0233-4`](https://doi.org/10.1007/s00894-007-0233-4) (checked against the Crossref record, 2027-01-01)
 - Verification: journal, volume, pages and year read on the article; author, title, issue and the same fields in the Crossref record.
 - Relevance to MahoQC: defines PM6 and its parameters. What it leaves open is in the notes.
+
+<a id="frisch-2009"></a>
+### Frisch, Scalmani, Vreven, and Zheng — Second derivatives of semiempirical methods
+
+- Authors: Michael Frisch; Giovanni Scalmani; Thom Vreven; Guishan Zheng
+- Title: Analytic second derivatives for semiempirical models based on MNDO
+- Container: Molecular Physics, 107 (8–12), 881–887, 2009
+- DOI: [`10.1080/00268970802676057`](https://doi.org/10.1080/00268970802676057) (checked against the Crossref record, 2027-01-01)
+- Verification: authors, title, journal, volume, issue, pages and year read on the article and in the Crossref record.
+- Relevance to MahoQC: analytic first and second derivatives of the energies of MNDO type. It does not settle the open points of PM6.
