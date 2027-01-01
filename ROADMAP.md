@@ -29,6 +29,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M20 | DFT gradients | Analytic DFT gradients, including the grid contributions, with geometry optimization and frequencies through the M5 machinery | Not started |
 | M21 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
 | M22 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
+| M23 | Larger basis sets and faster Hartree-Fock | Start from atomic densities; cc-pVTZ and larger correlation-consistent sets, also augmented; Fock matrix without a stored repulsion tensor, screening of integrals, parallel integrals. Made before M12 | Not started |
 
 Owner decisions of 2026-12-10: ROHF was added to M3; Hartree-Fock gradients,
 geometry optimization and frequencies follow Hartree-Fock; configuration
@@ -54,6 +55,16 @@ Owner decision of 2026-12-27: the coupled-cluster methods beyond CCSD(T) and
 EOM-CC follow the CCSD and CCSD(T) gradients directly. They were M19 and M20 and
 are now M12 and M13; the milestones that were M12 to M18 are now M14 to M20. M12
 contains CC3, CCSDT, CCSDT(Q) and CCSDTQ, each as a method for users.
+
+Owner decision of 2027-01-01: M23 is added and is made after M11 and **before M12**;
+the numbers of the other milestones do not change. The repulsion tensor is stored
+in full today, which for benzene in aug-cc-pVTZ would take about 235 GB. Order of the work:
+
+1. a start from atomic densities, as an option, the default start stays; cc-pVTZ and aug-cc-pVDZ;
+2. a Fock matrix from integrals that are not stored, screening with a derived bound, and parallel integrals. Screening is an option and off by default; with the documents of M23 this replaces the decision that [no integral is screened](docs/design/integrals.md);
+3. aug-cc-pVTZ and larger sets, with the Hartree-Fock energy of benzene against published values.
+
+Scope and parts are proposed with the first documents of M23.
 
 Owner decision of 2026-12-27 on the scope of M13. It contains, as methods for users:
 
