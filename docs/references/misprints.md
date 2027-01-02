@@ -9,10 +9,10 @@ For a reader who has the source open. The page lists the places found so far dur
 
 | Class | Meaning | Entries |
 | --- | --- | ---: |
-| **A**, misprint | The print contradicts itself, a definition beside it, a symmetry or a free label, or our independent derivation with a numerical or symbolic test, and a plain reading leaves no other meaning. At least two readers have looked at the page image | 94 |
-| **B**, not settled | **No claim of an error.** The print differs from our result or from another paper, but another convention, another reading, a change that involves several equations, or an error of ours is not excluded | 19 |
+| **A**, misprint | The print contradicts itself, a definition beside it, a symmetry or a free label, or our independent derivation with a numerical or symbolic test, and a plain reading leaves no other meaning. At least two readers have looked at the page image | 100 |
+| **B**, not settled | **No claim of an error.** The print differs from our result or from another paper, but another convention, another reading, a change that involves several equations, or an error of ours is not excluded | 26 |
 | **C**, corrected | The authors or the publisher have printed a correction for this place | 4 |
-| All | 33 papers, no book | 117 |
+| All | 39 papers, no book | 130 |
 
 *Normally not listed,* though an unresolved reading may be recorded in class B: differences of convention or notation, omissions that the text announces, rounding, faults of text recognition, and wrong statements of ours about a source. Except for the errata of class C, which we have, no errata were searched for.
 
@@ -30,12 +30,12 @@ For a reader who has the source open. The page lists the places found so far dur
 | Code | Reader |
 | --- | --- |
 | D | The AI agent that wrote or judged the documents of the milestone (Claude models); without a milestone, an earlier reading of a paper not used so far |
-| R | The second AI reader of the milestone: Claude Opus 5.5 for M2 and M7, GPT 6.3 Astra for M6, M8 to M11 and the metric step |
+| R | The second AI reader of the milestone: Claude Opus 5.5 for M2 and M7, GPT 6.3 Astra for M6, M8 to M11, M23 and the metric step |
 | L | The first reading for this list: Pi, Claude Opus 5.6, 2027-01-01, every entry on the page image |
 | S | The second reading of this list: Pi, GPT 6.3 Astra, 2027-01-01, every entry on the page image |
 | Pr | No reader: the correction printed by the authors |
 
-D and L are often the same model; S is another one. Every entry has L and S.
+D and L are often the same model; S is another one. Every entry made up to 2027-01-01 has L and S; those of M23 have D and R, where D stands for several sessions of one model and counts as one reader.
 
 *To add an entry:* take the next free number of the source, give page, place (equation, table, reference or text), evidence and class, and adjust the counts above. The class is C for a published correction of that place and otherwise B, until the evidence and a second reader of the page image meet the definition of A. The evidence is an independent derivation or the source itself, never another program. IDs are never renumbered or used again; an entry that turns out wrong stays, is marked as withdrawn and is counted in a row of its own. The rule is in [`AGENTS.md`](../../AGENTS.md).
 
@@ -90,6 +90,19 @@ Reader S made small calculations of its own, without these programs, for (32) to
 | --- | --- | --- | --- | :---: | --- | --- |
 | <a id="mis-bjorck1971-1"></a>`MIS-Bjorck1971-1` | p. 360, last display | $2(-1)^p$ in front of the binomial coefficient | $2(-1)^{p+1}$ | A | For $p=1$ the print gives $-\tfrac34Q^2$, (5) and (6) of the paper give $+\tfrac34Q^2$; [`SCF-EQ-006`](../formulation/scf/hartree-fock.md#scf-eq-006); [notes](../notes/scf/m3-scf-notes.md#metric-comparison) | Metric step: D; R, L, S |
 | <a id="mis-bjorck1971-2"></a>`MIS-Bjorck1971-2` | p. 360, display before it | $+(-1)^{p+1}$ in front of the first term left out | A minus sign: the finite sum is the full series minus the rest | A | Expansion of $(I-Q)^{-1/2}$, for $p=1$ the rest begins with $+\tfrac38Q^2$; the sign of the entry above follows from it | L; S |
+
+<a id="almlof1982"></a>
+### Almlöf, Faegri and Korsell (1982)
+
+[Bibliography](bibliography.md#almlof-faegri-korsell-1982)
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-almlof1982-1"></a>`MIS-Almlof1982-1` | p. 387, right column | The original approach of Wilhite and Euwema is cited as 12, 13 | 16, 17 | A | The same column cites these authors as 16, 17; in the list, pp. 398–399, these are their papers, and 12 and 13 are by others | M23: D; R |
+| <a id="mis-almlof1982-2"></a>`MIS-Almlof1982-2` | p. 392, footnote | $2^{-1/2}(d_{x^2}-d_{y^2})$ has the norm $2/\sqrt3$ | $\sqrt{2/3}$ | A | For normalized functions $\langle d_{x^2}\vert d_{y^2}\rangle=1/3$, so the integral of the square is $2/3$. The remedy named next, to normalize to $3/2$, agrees with $2/3$ if it means the integral of the square | M23: D; R |
+| <a id="mis-almlof1982-3"></a>`MIS-Almlof1982-3` | p. 393, text after (29) | The functions $i=1,\ldots,l$ span a one-dimensional representation | An $l$-dimensional one | A | For the identity (29) gives the character $l$; the next sentence speaks of degenerate sets | M23: D; R |
+| <a id="mis-almlof1982-4"></a>`MIS-Almlof1982-4` | p. 387, (2) | $T_{ijkl}$ with the factor $\alpha_{ij}\alpha_{kl}/[\pi(\alpha_{ij}+\alpha_{kl})]$ | Its square root, if $f_m$ in (1) has no dimension | B | By [`ERI-EQ-004`](../formulation/integrals/molecular-integrals.md#eri-eq-004) an integral over four normalized s functions scales with the root of the exponent; four equal ones with exponent $a$ on one center give $2\sqrt{a/\pi}$, the factor gives $a/\pi$. Not settled because $f_m$ is not defined and the factor is later used as an estimate only | M23: D; R |
+| <a id="mis-almlof1982-5"></a>`MIS-Almlof1982-5` | p. 395, caption of table I | Criterion (7) was used for contributions to the Fock matrix | Perhaps (6) | B | By p. 388 (6) belongs to the Fock matrix and (7) to the energy, and (7) caused trouble with convergence. That (7) was used to select the contributions is possible | M23: D; R |
 
 <a id="knowles1984"></a>
 ### Knowles and Handy (1984)
@@ -191,6 +204,16 @@ Reader S made small calculations of its own, without these programs, for (32) to
 | <a id="mis-dunning1989-1"></a>`MIS-Dunning1989-1` | p. 1017, text | The primitive set of cc-pVDZ is $(9s5p1d)$ | $(9s4p1d)$ | A | Table X, p. 1019, p. 1022 and the recommendation of the $(4p)$ set on p. 1017; [record](../verification/basis.md#source-fidelity-of-imported-data) | M2: R; L, S |
 | <a id="mis-dunning1989-2"></a>`MIS-Dunning1989-2` | p. 1014, table VII | Most diffuse $p$ exponent of the $(4p)$ set of oxygen 0.2754 | Comparison value: 0.2753, in the data of the Basis Set Exchange | B | Cause not known, and not known which value was meant; [record](../verification/basis.md#cc-pvdz-oxygen-p-exponent). MahoQC uses the data as they are (owner decision) | M2: R; L, S |
 | <a id="mis-dunning1989-3"></a>`MIS-Dunning1989-3` | p. 1019, table X, note a | Reference 32 for the accurate Hartree–Fock energies | Reference 33 | A | The caption of the table names 33 for the same energies, as does the text on p. 1017 | L; S |
+| <a id="mis-dunning1989-4"></a>`MIS-Dunning1989-4` | p. 1023, note 26 | The initial exponents were taken from Duijneveldt, Ref. 26 | Ref. 27 | A | The note cites itself; 27 is the report of van Duijneveldt, and p. 1020 cites it as 27 | M23: D; R |
+
+<a id="haser1989"></a>
+### Häser and Ahlrichs (1989)
+
+[Bibliography](bibliography.md#haser-ahlrichs-1989)
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-haser1989-1"></a>`MIS-Haser1989-1` | p. 106, (16) | The factor $\alpha_{\mathrm{NM}}\alpha_{\mathrm{KL}}/[\pi(\alpha_{\mathrm{NM}}+\alpha_{\mathrm{KL}})]$ as an estimate of the largest integral | Its square root | B | As for [`MIS-Almlof1982-4`](#mis-almlof1982-4), from which it is taken. (17) and (18) follow from the print as it stands, so a slip at this place is not shown | M23: D; R |
 
 <a id="koch1990"></a>
 ### Koch et al. (1990)
@@ -329,6 +352,15 @@ Reader S made small calculations of its own, without these programs, for (32) to
 | <a id="mis-gauss1992-2"></a>`MIS-Gauss1992-2` | p. 7826, text after (6) | Iterative solution of (1) and (2) | (2) and (3) | A | (1) is the energy | M10: D; L, S |
 | <a id="mis-gauss1992-3"></a>`MIS-Gauss1992-3` | p. 7826, (4), first term in the bracket | A denominator $\lambda$ without $\partial$ | $\partial\lambda$ | A | The numerator has $\partial$, and so have all other derivatives of the equation | L; S |
 
+<a id="kendall1992"></a>
+### Kendall, Dunning and Harrison (1992)
+
+[Bibliography](bibliography.md#kendall-dunning-harrison-1992)
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-kendall1992-1"></a>`MIS-Kendall1992-1` | p. 6798, table II, hydrogen, cc-pVDZ, $\zeta(p)$ | 0.727 | A smaller exponent; its value is open | B | 0.727 is the polarization exponent of cc-pVDZ itself ([Dunning (1989)](bibliography.md#dunning-1989), table XI, p. 1020), so the added function would be a copy. The next rows have 0.102 and 0.0848 | M23: D; R |
+
 <a id="watts1992"></a>
 ### Watts, Gauss and Bartlett (1992)
 
@@ -357,6 +389,15 @@ Reader S made small calculations of its own, without these programs, for (32) to
 | <a id="mis-watts1993-10"></a>`MIS-Watts1993-10` | p. 8726, (70), $I_{ij}$ | No term with $f_{ie}D_{ej}$ | $-2\sum_ef_{ie}D_{ej}$ with the response part of $D$ | B | (15) of [Gauss et al. (1991)](bibliography.md#gauss-1991); gradient at second order, $3.7\cdot10^{-6}$, then $2\cdot10^{-33}$; not tested with triples; [notes](../notes/mp2/m10-mp2-gradients-notes.md#rohf-gradient-comparison) | M10: D; R, L, S |
 | <a id="mis-watts1993-11"></a>`MIS-Watts1993-11` | p. 8727, table II, note a | State $2\,{}^1A_1$ | $2\,{}^2A_1$ | A | The head of the column; $\mathrm{CH}_2^+$ has an odd number of electrons | L; S |
 | <a id="mis-watts1993-12"></a>`MIS-Watts1993-12` | p. 8730, table VI | UHF-CCSD(T) energy $-150.612353$; O–O distance 1.3434 Å with ROHF-CCSD(T) | Our values: energy $1.03\cdot10^{-6}$ hartree higher, distance 1.1 units of the last digit longer | B | Just outside the limits of our plan; cause not known, the exponents used are not certain; [result](../verification/cc-gradients.md#part-f-published) | M11: D; R, L, S |
+
+<a id="gill1994"></a>
+### Gill, Johnson and Pople (1994)
+
+[Bibliography](bibliography.md#gill-johnson-pople-1994)
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-gill1994-1"></a>`MIS-Gill1994-1` | p. 68, text on table 1 | With a largest exponent 1000 times the smallest, $\langle P_1\rangle$ is greater than 0.9 | About 0.75; greater than 0.9 up to a ratio of about 35 | A | $N$ is the range of $\ln\zeta$ (p. 68), so a ratio of 1000 is $N=6.9$. The table itself has 0.751 for $N=7$ and 0.924 for $N=3$; integration of (21) gives 0.754 and 0.924 | M23: D; R |
 
 <a id="koch1996"></a>
 ### Koch et al. (1996)
@@ -407,6 +448,16 @@ Reader S made small calculations of its own, without these programs, for (32) to
 | <a id="mis-hald2003-9"></a>`MIS-Hald2003-9` | p. 2992, (68), second and third line | The second sum, over the second and third line, runs over $d,l,e$ | Over $d,l,m$ | A | The summand has $m$ and no $e$; the first sum | L; S |
 | <a id="mis-hald2003-10"></a>`MIS-Hald2003-10` | p. 2998, reference 42 | J. Chem. Phys. 1901, 719 (1984) | 81, 1901 (1984) | A | Volume and page are misplaced; [Koch et al. (1990)](bibliography.md#koch-1990), reference 32, cites the same authors, journal and year so. The article itself was not seen | L; S |
 
+<a id="yanai2004"></a>
+### Yanai et al. (2004)
+
+[Bibliography](bibliography.md#yanai-2004)
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-yanai2004-1"></a>`MIS-Yanai2004-1` | p. 6685, text, H2, value of reference 26 | $-1.113\ldots$ | $-1.133\ldots$ | A | The sentence calls it close to $-1.133\,629\,593$, and all values for H2 in table II begin with $-1.133$ | M23: D; R |
+| <a id="mis-yanai2004-2"></a>`MIS-Yanai2004-2` | p. 6685, table II, H2, "Numerical" | $-1.133\,626\,57$ | $-1.133\,629\,57$, if the later digits of the text are right | B | The text gives the digits $629\,5717$ for the same reference 26, which was not seen | M23: D; R |
+
 <a id="zhao2004"></a>
 ### Zhao et al. (2004)
 
@@ -415,6 +466,16 @@ Reader S made small calculations of its own, without these programs, for (32) to
 | ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
 | --- | --- | --- | --- | :---: | --- | --- |
 | <a id="mis-zhao2004-1"></a>`MIS-Zhao2004-1` | p. 2098, (15) | Equal to (14) | The transpose of (14), for complex matrices only | B | **No effect in the paper**, which takes its matrices as real (p. 2099). It matters only to a reader who extends (15) to complex ones; integer arithmetic on a state; [`RDM-EQ-019`](../formulation/rdm/rdm.md#rdm-eq-019); [notes](../notes/rdm/m8-rdm-notes.md#operator-comparisons) | M8: D; R, L, S |
+
+<a id="van-lenthe2006"></a>
+### Van Lenthe et al. (2006)
+
+[Bibliography](bibliography.md#van-lenthe-2006)
+
+| ID | Place | In the print | Proposed reading | Class | Evidence | Readers |
+| --- | --- | --- | --- | :---: | --- | --- |
+| <a id="mis-vanlenthe2006-1"></a>`MIS-VanLenthe2006-1` | p. 931, reference 8 | "Jørgen, H.; Jensen, A." as two authors | One author, H. J. Aa. Jensen | B | The form of the name; the cited paper was not seen | M23: D; R |
+| <a id="mis-vanlenthe2006-2"></a>`MIS-VanLenthe2006-2` | p. 927, right column, reference 24 | The original code ignores the exchange part of the open shell, which amounts to an average over spin functions | – | B | The paper of 1982 to which the statement belongs (Almlöf, Faegri and Korsell, p. 394, item 2) speaks of an average of states and not of ignored exchange. Which energy expression is meant is not clear; our average of a configuration scales Coulomb and exchange of the open shell together | M23: D; R |
 
 <a id="nakata2008"></a>
 ### Nakata et al. (2008)

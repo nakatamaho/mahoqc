@@ -12,11 +12,14 @@ stay at this level.
   functions (M2).
 - [`integrals/molecular-integrals.md`](integrals/molecular-integrals.md):
   overlap, kinetic-energy, nuclear-attraction, and electron-repulsion
-  integrals in McMurchie–Davidson form (M2).
+  integrals in McMurchie–Davidson form (M2); kept pair data and the range test (M23, proposed).
 - [`integrals/boys-function.md`](integrals/boys-function.md): the Boys
   function, its recursion, series, and asymptotic expansion (M2).
 - [`scf/hartree-fock.md`](scf/hartree-fock.md): M3 Hartree–Fock, retained-space
-  stationarity, and DIIS (M3).
+  stationarity, and DIIS (M3); Coulomb and exchange matrices from unique quartets without a stored
+  tensor (M23, proposed).
+- [`scf/atomic-densities.md`](scf/atomic-densities.md): averaged atoms and the optional start of an SCF
+  from their densities (M23, proposed).
 - [`symmetry/point-groups.md`](symmetry/point-groups.md): molecular symmetry,
   projection, real species and Hartree–Fock blocks (M4).
 - [`gradients/derivative-integrals.md`](gradients/derivative-integrals.md):

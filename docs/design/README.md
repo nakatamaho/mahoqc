@@ -51,3 +51,5 @@ mathematics in [`../formulation/`](../formulation/README.md).
 - [`cc-gradients.md`](cc-gradients.md): multipliers, densities, derivative of the triples, response, memory plan and
   interfaces for CCSD and CCSD(T) gradients, `mahoqc-cc-gradient`, and both models in `mahoqc-optimize` and
   `mahoqc-frequencies` (M11, part A, reviewed, judged and accepted by the owner on 2026-12-30; parts B and C implemented, reviewed, judged and accepted by the owner on 2026-12-30; part D likewise; part E likewise, accepted on 2026-12-31; part F implemented on 2026-12-31, reviewed and judged on 2027-01-01, accepted by the owner on 2027-01-01; [closed](../verification/cc-gradients.md#closure-run) on 2027-01-01).
+- [`larger-bases.md`](larger-bases.md): M23 parts 1 and 2, atomic start and first
+  basis imports, shared quartet evaluation, workers and direct SCF (proposed).

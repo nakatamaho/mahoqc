@@ -38,6 +38,7 @@ equation numbers. The prefix meanings are centrally defined here.
 | `PTH` | Correlated energies and gradients of separate calculations along a path of geometries: exchange of frozen and active orbitals, errors that the tests of M5 cover (M10) |
 | `MNR` | Linear solver for symmetric systems by minimum residuals; general numerical mathematics, like `DAV` (M10) |
 | `CC` | Coupled cluster: CCSD energy and residuals, dressing, spin blocks, closed shell, triples correction, reference orbitals for them (M9) |
+| `ATD` | Averaged atoms with fractional occupations and the start of an SCF from their densities; radial integrals of one center for their independent check (M23, proposed) |
 | `CCG` | Derivatives of the CCSD and CCSD(T) energies: multipliers, densities, contributions of the triples, hand-over to the response, density matrices (M11) |
 
 `MP2` is introduced for M6 (2026-12-17, proposed); see the
@@ -62,6 +63,10 @@ label equations of the owner decision on full-group labels use `CI`.
 
 `CCG` is introduced with the documents of M11, part A (2026-12-30, proposed), as `MPG` was for the second-order energy; see the
 [M11 notes](../notes/cc/m11-cc-gradients-notes.md). The response of the orbitals to a density correction with an occupied–virtual block keeps `RSP`.
+
+`ATD` is introduced with the documents of M23 (2027-01-02, proposed): the atom has its own functional, occupations and
+radial integrals, which belong to none of the SCF prefixes; see the [M23 notes](../notes/scf/m23-larger-bases-notes.md).
+The matrices from unique quartets keep `SCF` and `ROH`, the pair data and the range test `ERI`.
 
 The five SCF prefixes are introduced by the M3 documentation (proposed).
 

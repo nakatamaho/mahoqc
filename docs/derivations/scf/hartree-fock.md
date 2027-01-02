@@ -30,6 +30,12 @@ that do not themselves specify implementation have local canonical anchors.
 | [`ROH-EQ-102`](#roh-eq-102) | Half-closed-shell exchange coupling translation | [`ROH-EQ-102`](#roh-eq-102) |
 | [`UHF-EQ-102`](#uhf-eq-102) | Spin-raising norm as a sum over beta holes | [`UHF-EQ-102`](#uhf-eq-102) |
 | [`DII-EQ-101`](#dii-eq-101) | DIIS objective variation | [`DII-EQ-101`](#dii-eq-101) |
+| [`SCF-EQ-114`](#scf-eq-114) | Sum over ordered quartets as a sum over unique ones | [`SCF-EQ-114`](#scf-eq-114) |
+| [`SCF-EQ-115`](#scf-eq-115) | Eight contributions of a quartet to the Coulomb matrix | [`SCF-EQ-007`](../../formulation/scf/hartree-fock.md#scf-eq-007) |
+| [`SCF-EQ-116`](#scf-eq-116) | Eight contributions of a quartet to the exchange matrix | [`SCF-EQ-008`](../../formulation/scf/hartree-fock.md#scf-eq-008) |
+| [`SCF-EQ-117`](#scf-eq-117) | Exact identity for a tree of additions | [`SCF-EQ-010`](../../formulation/scf/hartree-fock.md#scf-eq-010) |
+| [`SCF-EQ-118`](#scf-eq-118) | Size of the rounding errors in such a tree | [`SCF-EQ-011`](../../formulation/scf/hartree-fock.md#scf-eq-011) |
+| [`SCF-EQ-119`](#scf-eq-119) | Error of one accumulated element | [`SCF-EQ-011`](../../formulation/scf/hartree-fock.md#scf-eq-011) |
 
 <a id="determinant-expectation-and-density-contraction"></a>
 ## Determinant expectation and density contraction
@@ -641,3 +647,131 @@ zero-sum coefficient subspace. A singular Gram matrix alone does not prove
 nonuniqueness of the constrained problem. Extrapolation chooses a trial
 operator only; the next determinant is built by diagonalization, and its
 physical energy and residual must be evaluated anew.
+
+<a id="unique-quartets-derivation"></a>
+## Coulomb and exchange matrices from unique quartets
+
+M23, part 2, proposed on 2027-01-02. What follows uses only that the basis is cut into disjoint, numbered blocks; they are the shells here. $A$ is symmetric.
+
+### Weights
+
+Let $\mathcal G$ be the group of the eight permutations of [`ERI-EQ-005`](../../formulation/integrals/molecular-integrals.md#eri-eq-005), acting on quartets $x$ of shells, and $v(x)$ any quantity of a quartet, for example its contribution to a matrix. An image $y$ of $x$ is met by $8/m_x$ of the eight permutations, where $m_x$ is the number of distinct images ([`RSP-EQ-123`](../gradients/correlated-gradients.md#rsp-eq-123)), since the permutations that leave $x$ unchanged form a subgroup. Each ordered quartet is the image of exactly one canonical quartet, so
+
+<a id="scf-eq-114"></a>
+**Equation `SCF-EQ-114`**
+
+$$
+\sum_{x\ \mathrm{ordered}}v(x)=\sum_{x\ \mathrm{canonical}}\frac{m_x}8\sum_{\pi\in\mathcal G}v(\pi x) .
+$$
+
+Nothing is assumed about equal shells: the same quartet can occur more than once among its eight images, and the weight corrects for it.
+
+*Coulomb.* In [`SCF-EQ-001`](../../formulation/scf/hartree-fock.md#scf-eq-001) the ordered quartet $(\mathrm{MN}|\mathrm{KL})$ contributes $j_{\mu\nu}=\sum_{\lambda\in\mathrm K,\kappa\in\mathrm L}(\mu\nu|\lambda\kappa)A_{\lambda\kappa}$ to the block $\mathrm{MN}$. Exchange of $\mathrm K$ and $\mathrm L$ gives the same numbers again, since $A$ is symmetric. Exchange of $\mathrm M$ and $\mathrm N$ gives the transposed block at $\mathrm{NM}$. With $j'_{\lambda\kappa}=\sum_{\mu\in\mathrm M,\nu\in\mathrm N}(\mu\nu|\lambda\kappa)A_{\mu\nu}$, and $[b]_{\mathrm{XY}}$ for the matrix with the block $b$ at $\mathrm{XY}$ and zeros elsewhere, the eight contributions are
+
+<a id="scf-eq-115"></a>
+**Equation `SCF-EQ-115`**
+
+$$
+\sum_{\pi\in\mathcal G}v_J(\pi x)=2\bigl([j]_{\mathrm{MN}}+[j]_{\mathrm{MN}}^T+[j']_{\mathrm{KL}}+[j']_{\mathrm{KL}}^T\bigr) .
+$$
+
+*Exchange.* The quartet contributes $\sum_{\nu\in\mathrm N,\kappa\in\mathrm L}(\mu\nu|\lambda\kappa)A_{\nu\kappa}$ to the block $\mathrm{MK}$. The permutations that exchange only inside the pairs give this for the four choices of one shell from each pair; each followed by the exchange of the pairs gives the transpose:
+
+<a id="scf-eq-116"></a>
+**Equation `SCF-EQ-116`**
+
+$$
+\begin{aligned}
+&\sum_{\pi\in\mathcal G}v_K(\pi x)=\sum_{i=1}^4(k_i+k_i^T),\\
+&k_1=\Bigl[\sum_{\nu\kappa}(\mu\nu|\lambda\kappa)A_{\nu\kappa}\Bigr]_{\mathrm{MK}},\quad
+k_2=\Bigl[\sum_{\mu\kappa}(\mu\nu|\lambda\kappa)A_{\mu\kappa}\Bigr]_{\mathrm{NK}},\quad
+k_3=\Bigl[\sum_{\nu\lambda}(\mu\nu|\lambda\kappa)A_{\nu\lambda}\Bigr]_{\mathrm{ML}},\quad
+k_4=\Bigl[\sum_{\mu\lambda}(\mu\nu|\lambda\kappa)A_{\mu\lambda}\Bigr]_{\mathrm{NL}} .
+\end{aligned}
+$$
+
+With the weight of [`SCF-EQ-114`](#scf-eq-114) each term has the factor $\tfrac m8\cdot2=\tfrac m4$ for the Coulomb and $\tfrac m8$ for the exchange matrix, and each term comes with its transpose. Summing the terms and adding the transposed sum once at the end is [`SCF-EQ-007`](../../formulation/scf/hartree-fock.md#scf-eq-007) to [`SCF-EQ-009`](../../formulation/scf/hartree-fock.md#scf-eq-009). [`ROH-EQ-003`](../../formulation/scf/hartree-fock.md#roh-eq-003) is the linearity of $\mathcal K$ with $P^{\alpha}=P^{\beta}+P_{\mathrm o}$.
+
+*A check by hand.* One function: $m=1$, $\bar J=\tfrac14+\tfrac14$ and $\bar K=4\cdot\tfrac18$ of $(11|11)A_{11}$, and twice that is the right value.
+
+For the stored tensor one representative of equal elements stands at all its places. If the block of a diagonal quartet is replaced by the same representatives before the additions, [`SCF-EQ-114`](#scf-eq-114) applies to the stored numbers, which then have the eight permutations exactly. Without this the two paths would sum different numbers.
+
+### Sums with carried errors
+
+Here $t$ are numbers of the type. Add them in any order and any grouping, and carry the errors along: each node of the tree of additions holds a pair $(s,c)$, a leaf $(t,0)$, and two nodes are joined by [`SCF-EQ-010`](../../formulation/scf/hartree-fock.md#scf-eq-010). Under [`SCF-AS-001`](#scf-as-001) and [`SCF-AS-002`](#scf-as-002) the error $q$ of an addition is a number of the type, as for [`SCF-EQ-104`](#scf-eq-104), which is the case of a tree with one branch. Adding the definitions of all $q$ over the tree,
+
+<a id="scf-eq-117"></a>
+**Equation `SCF-EQ-117`**
+
+$$
+\sum t=s+\sum q .
+$$
+
+Let every $t$ pass at most $n$ additions on its way to the root, and let $z=\sum|t|$. The magnitude of a computed sum at a node is at most the sum of $|t|(1+\varepsilon_p)^{i}$ over the leaves below it, $i$ the number of additions passed. An error $q$ is at most $\varepsilon_p$ times the magnitudes of the two numbers added. So the leaf $t$ contributes at most $\varepsilon_p(1+\varepsilon_p)^{i-1}|t|$ to the error of its $i$-th addition, and the sum over $i\le n$ is geometric. In the second components every $q$ passes at most two roundings at each node, its own included. With $g_k=(1+\varepsilon_p)^k-1$
+
+<a id="scf-eq-118"></a>
+**Equation `SCF-EQ-118`**
+
+$$
+\sum|q|\le g_nz,\qquad\Bigl|c-\sum q\Bigr|\le g_{2n}\sum|q|\le g_{2n}g_nz .
+$$
+
+For one element of $\bar J$ or $\bar K$ the leaves are the computed terms of the quartets. Let $y$ be the exact sum of the exact terms and $z_0$ that of the magnitudes $|(\mu\nu|\lambda\kappa)A|$ of their products, each with its power of two. Each product passes at most $r$ roundings inside its term, so the computed terms miss $y$ by at most $g_rz_0$, and their magnitudes add up to at most $(1+\varepsilon_p)^rz_0$. Together with the last rounding of $s+c$
+
+<a id="scf-eq-119"></a>
+**Equation `SCF-EQ-119`**
+
+$$
+|\mathrm{fl}(s+c)-y|\le\left[(1+\varepsilon_p)^{r+1}(1+g_ng_{2n})-1\right]z_0 .
+$$
+
+[`SCF-EQ-009`](../../formulation/scf/hartree-fock.md#scf-eq-009) adds the element and its transposed one with one more rounding. The same weights applied to $|(\mu\nu|\lambda\kappa)|$ and $|A|$ give $z_0+z_0^T=Z$, because these have the same symmetry. This is [`SCF-EQ-011`](../../formulation/scf/hartree-fock.md#scf-eq-011). In the groups a term passes at most as many additions as its group makes to the element, and then at most $n_{\mathrm{gr}}$.
+
+For the plain sums over the stored tensor no product passes more than $K^2$ roundings, its own and those of the additions after the first, which is exact. Their error is at most $g_{K^2}Z$, and the triangle inequality gives [`SCF-EQ-012`](../../formulation/scf/hartree-fock.md#scf-eq-012). The loops with compensation that the stored path uses with symmetry on carry their errors in another way; no bound for them is derived here.
+
+*Workers.* The pair of a group depends on the integrals, $A$ and the quartets of the group. The total is formed from these pairs in the order of their numbers. Neither contains the number of workers or the time at which a group was finished.
+
+<a id="unique-quartets-checks"></a>
+### Verification of these transformations
+
+[`verify_direct_fock.py`](../../../tools/symbolic/verify_direct_fock.py) (CTest `symbolic-direct-fock`), in rational arithmetic. Rounding is imitated exactly with few bits.
+
+```text
+SCF-TR-007
+
+From: ERI-EQ-005
+To: SCF-EQ-114
+Assumptions: none
+Verification: tools/symbolic/verify_direct_fock.py (all canonical quartets of five shells)
+```
+
+```text
+SCF-TR-008
+
+From: SCF-EQ-001
+To: SCF-EQ-115, SCF-EQ-116, SCF-EQ-007 to SCF-EQ-009, ROH-EQ-003
+Assumptions: symmetric A; stored numbers with one representative of equal elements
+Verification: tools/symbolic/verify_direct_fock.py (exact, shells of one to three functions,
+              every kind of equal shells also alone; controls: eight images for every quartet,
+              blocks without the representative)
+```
+
+```text
+SCF-TR-009
+
+From: SCF-EQ-010
+To: SCF-EQ-117, SCF-EQ-118
+Assumptions: SCF-AS-001, SCF-AS-002
+Verification: tools/symbolic/verify_direct_fock.py (random trees with 4, 8 and 11 bits);
+              proved by hand above
+```
+
+```text
+SCF-TR-010
+
+From: SCF-EQ-118
+To: SCF-EQ-119, SCF-EQ-011, SCF-EQ-012
+Assumptions: SCF-AS-001, SCF-AS-002; same integrals on both paths
+Verification: tools/symbolic/verify_direct_fock.py (six functions, 8, 11 and 24 bits, seven
+              groups finished in another order); proved by hand above
+```

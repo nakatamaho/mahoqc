@@ -29,7 +29,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M20 | DFT gradients | Analytic DFT gradients, including the grid contributions, with geometry optimization and frequencies through the M5 machinery | Not started |
 | M21 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
 | M22 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
-| M23 | Larger basis sets and faster Hartree-Fock | Start from atomic densities; cc-pVTZ and larger correlation-consistent sets, also augmented; Fock matrix without a stored repulsion tensor, screening of integrals, parallel integrals. Made before M12 | Not started |
+| M23 | Larger basis sets and faster Hartree-Fock | Start from atomic densities; cc-pVTZ and larger correlation-consistent sets, also augmented; Fock matrix without a stored repulsion tensor, screening of integrals, parallel integrals. Made before M12 | In progress |
 
 Owner decisions of 2026-12-10: ROHF was added to M3; Hartree-Fock gradients,
 geometry optimization and frequencies follow Hartree-Fock; configuration
@@ -64,7 +64,10 @@ in full today, which for benzene in aug-cc-pVTZ would take about 235 GB. Order o
 2. a Fock matrix from integrals that are not stored, screening with a derived bound, and parallel integrals. Screening is an option and off by default; with the documents of M23 this replaces the decision that [no integral is screened](docs/design/integrals.md);
 3. aug-cc-pVTZ and larger sets, with the Hartree-Fock energy of benzene against published values.
 
-Scope and parts are proposed with the first documents of M23.
+The [owner decisions of 2027-01-02](docs/notes/scf/m23-larger-bases-notes.md#owner-decisions-2027-01-02)
+settle direct energies only, a complete final phase after screening, basis sets
+through aug-cc-pVQZ and partial comparison of basis parameters with the print.
+The proposed parts are [below](#m23-parts).
 
 Owner decision of 2026-12-27 on the scope of M13. It contains, as methods for users:
 
@@ -167,6 +170,19 @@ Each part is reviewed, judged and accepted alone and has its own record. B and C
 | D | Gradient library for both models: full reference, response, contraction with derivative integrals, corrected energy, noise constants; energy differences with many digits. Implemented on 2026-12-30: the library ([results](docs/verification/cc-gradients.md#part-d-results)), [reviewed and judged](docs/verification/cc-gradients.md#review-d) by AI agents, and its [measurements](docs/verification/cc-gradients.md#part-d-measured); accepted by the owner on 2026-12-30, with the noise constants $c_t=c_\lambda=1$ per bohr and the factor 1 of the two passes | B, C |
 | E | [`mahoqc-cc-gradient`](docs/manual/mahoqc-cc-gradient.md) with the density matrices of orders one and two, manual page. Implemented on 2026-12-30 ([results](docs/verification/cc-gradients.md#part-e-results)), [reviewed and judged](docs/verification/cc-gradients.md#review-e) by AI agents and accepted by the owner on 2026-12-31 | D |
 | F | [Optimization](docs/manual/mahoqc-optimize.md#optimization-with-cc) and [frequencies](docs/manual/mahoqc-frequencies.md#frequencies-with-cc), regression cases, samples: implemented on 2026-12-31 ([results](docs/verification/cc-gradients.md#part-f-results)), [reviewed and judged](docs/verification/cc-gradients.md#review-f) on 2027-01-01 by AI agents, accepted by the owner on 2027-01-01. [Published values](docs/verification/cc-gradients.md#part-f-published) of HO2 and F2 compared on 2026-12-31: 17 of 19 numbers within the limits, the two misses accepted by the owner on 2027-01-01. [Second reading of the sources](docs/verification/cc-gradients.md#source-fidelity) made on 2026-12-31, [reading of the manual](docs/verification/cc-gradients.md#manual-limits) on 2027-01-01. [Closure run](docs/verification/cc-gradients.md#closure-run) of 2027-01-01 with the [exit criteria](docs/verification/cc-gradients.md#exit-criteria); the [CI with all long jobs](docs/verification/cc-gradients.md#closure-ci) passed; [acceptance](docs/verification/cc-gradients.md#owner-acceptance) on 2027-01-01 | E |
+
+<a id="m23-parts"></a>
+**M23**, started on 2027-01-01. Four parts are **proposed**; each is reviewed,
+judged and accepted alone. [Verification and exit checks](docs/verification/larger-bases.md)
+are proposed on 2027-01-02. The documents of parts 1 and 2 were [reviewed and judged](docs/verification/larger-bases.md#review-documents)
+on the same day by AI agents; acceptance by the owner open. No implementation yet.
+
+| Part | Content | Needs |
+| --- | --- | --- |
+| 1 | [Atomic density start](docs/formulation/scf/atomic-densities.md), off by default, and cc-pVTZ and aug-cc-pVDZ. [Design](docs/design/larger-bases.md#part-1-atomic-densities-and-the-start), [symbolic record](docs/verification/larger-bases.md#symbolic-record) and [plan](docs/verification/larger-bases.md#part-1) proposed, acceptance open | M2, M3, M4 |
+| 2 | [Bit-preserving quartet evaluation](docs/formulation/integrals/molecular-integrals.md#pair-data), workers and [direct SCF](docs/formulation/scf/hartree-fock.md#unique-quartets), without screening. [Design](docs/design/larger-bases.md#part-2-direct-and-stored-integrals) and [plan](docs/verification/larger-bases.md#part-2-one-evaluator-workers-direct-scf) proposed, acceptance open | 1 |
+| 3 | Optional screening with estimates and a complete final phase. Formulation and detailed plan to follow | 2 |
+| 4 | aug-cc-pVTZ and aug-cc-pVQZ, published diatomic energies, required benzene aug-cc-pVTZ comparison and one aug-cc-pVQZ calculation | 1, 2; after 3 in the milestone order, not dependent on screening |
 
 <a id="exit-criteria"></a>
 ## Exit criteria for every milestone

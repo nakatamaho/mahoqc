@@ -94,8 +94,9 @@ the following rules.
    `core` implementation.
 3. **Every thread, before any value.** The function is called in every thread
    that computes, before that thread creates a value of the scalar type. No
-   object of a scalar type has static storage duration, because such an object
-   could be created before the context exists.
+   object of a scalar type may be initialized before the context exists.
+   Function-local caches initialized after context setup are allowed; see the
+   integral constants in [`integrals.md`](integrals.md#public-interface).
 4. **The environment has no effect.** gmpfrxx_mkII reads default precision,
    rounding mode, and exponent range from environment variables, separately for
    its real and its complex type. Because `core` sets every one of these
@@ -122,13 +123,17 @@ Mathematical constants are cached per thread and per precision. Because of rule
 <a id="threads"></a>
 ## Threads
 
-- MahoQC code is serial. A design document that introduces parallelism into a
-  module specifies its summation order and extends this section.
+- In the current implementation MahoQC code is serial. **Proposed for M23,
+  part 2:** parallel evaluation of repulsion quartets and direct Coulomb/exchange
+  builds only; see [workers and order of sums](larger-bases.md#groups-sums-memory-and-errors)
+  and the [worker key](larger-bases.md#application-contract). One-electron and
+  derivative integral evaluation remain serial.
 - The linear-algebra back ends may use threads internally. The number of threads
   they use is `numerics.threads`, with default 1. How the count is passed to each
   back end is part of the `linalg` implementation, and the count in effect for
   each back end is recorded in the output.
-- Regression runs use one thread.
+- Regression runs use one back-end thread. **Proposed for M23, part 2:** keep
+  one integral worker by default; verify worker independence in dedicated tests.
 
 <a id="reproducibility"></a>
 ## Reproducibility
@@ -148,6 +153,12 @@ differ in the last bits, for these reasons:
 
 The build disables floating-point contraction for MahoQC targets only; it does
 not control the libraries MahoQC links.
+
+**Proposed for M23, part 2:** changing `numerics.integral_threads` does not
+change integral or Fock bits with other settings fixed, including the
+back-end thread count. This does not extend the reproducibility guarantee
+of a multithreaded back end itself, or promise equality between the two
+SCF contraction paths.
 
 <a id="errors"></a>
 ## Errors

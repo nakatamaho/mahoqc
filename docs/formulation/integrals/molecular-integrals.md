@@ -55,6 +55,8 @@ verification in [`integrals.md`](../../verification/integrals.md).
 | [`ERI-EQ-003`](#eri-eq-003) | Reduced exponent of two pairs | [`ERI-EQ-003`](#eri-eq-003) |
 | [`ERI-EQ-004`](#eri-eq-004) | Primitive electron-repulsion integral | [`ERI-EQ-004`](#eri-eq-004) |
 | [`ERI-EQ-005`](#eri-eq-005) | Permutational symmetry | [`ERI-EQ-005`](#eri-eq-005) |
+| [`ERI-EQ-006`](#eri-eq-006) | Contracted integral from data of the two pairs of shells | [`ERI-EQ-006`](#eri-eq-006) |
+| [`ERI-EQ-007`](#eri-eq-007) | One range test for all products of two tables | [`ERI-EQ-007`](#eri-eq-007) |
 
 <a id="assumptions"></a>
 ## Assumptions
@@ -414,6 +416,62 @@ all; it holds for primitive, Cartesian, and
 solid-harmonic integrals alike. In M2 the full tensor is computed and stored
 (owner decision 7); the symmetry is a property used in verification and in the
 design of the evaluation order, not a storage format.
+
+<a id="pair-data"></a>
+## Pair data and the range test
+
+M23, part 2, proposed on 2027-01-02, [reviewed and judged](../../verification/larger-bases.md#review-documents)
+by AI agents; acceptance by the owner open. It changes no
+integral and no bit of one: it says which numbers depend on one pair of shells
+only, and when the [range checks](../../design/integrals.md#range-of-the-scalar-type)
+of many products may be replaced by one. Every integral is still evaluated
+([`INT-AS-003`](#int-as-003)). See the
+[derivation](../../derivations/integrals/electron-repulsion.md#pair-data-derivation).
+
+Let $\mathsf b=(g_1,g_2)$ run over the pairs of primitives of the shells of $\mu$ and
+$\nu$, with $\zeta_{\mathsf b}$ and $\mathbf P_{\mathsf b}$, and $\mathsf k=(g_3,g_4)$
+over those of $\lambda$ and $\kappa$, with $\eta_{\mathsf k}$ and $\mathbf Q_{\mathsf k}$.
+With $\bar D$ of [`GBS-EQ-019`](../basis/gaussian-basis.md#gbs-eq-019), for Cartesian functions,
+
+<a id="eri-eq-006"></a>
+**Equation `ERI-EQ-006`**
+
+$$
+\begin{aligned}
+(\mu\nu|\lambda\kappa)&=\sum_{\mathsf b}\sum_{\mathsf k}\frac{2\pi^{5/2}}{\zeta_{\mathsf b}\eta_{\mathsf k}\sqrt{\zeta_{\mathsf b}+\eta_{\mathsf k}}}\sum_{tuv}\mathfrak E^{\mathsf b}_{\mu\nu,tuv}\sum_{t'u'v'}(-1)^{t'+u'+v'}\mathfrak E^{\mathsf k}_{\lambda\kappa,t'u'v'}\mathcal R^{(0)}_{t+t',u+u',v+v'}(\vartheta_{\mathsf b\mathsf k},\mathbf P_{\mathsf b}-\mathbf Q_{\mathsf k}),\\
+\mathfrak E^{\mathsf b}_{\mu\nu,tuv}&=\bar D_{\mu g_1}\bar D_{\nu g_2}E^{\mathbf a_{\mu}\mathbf a_{\nu}}_{tuv}(\mathsf b),\qquad
+\vartheta_{\mathsf b\mathsf k}=\frac{\zeta_{\mathsf b}\eta_{\mathsf k}}{\zeta_{\mathsf b}+\eta_{\mathsf k}} .
+\end{aligned}
+$$
+
+So exponents, centers, prefactors, coefficients and contraction factors belong to
+one pair of shells and can be formed once and kept. A program keeps the factors of
+$\mathfrak E$ apart and multiplies them in the order of its
+[design](../../design/integrals.md#evaluation-order); then a kept number has the bits
+of a number formed again, because it comes from the same operations on the same input.
+
+For a finite table $A$ of computed numbers let $\mathsf m(A)$ be the smallest
+magnitude of its elements that are not zero, and $+\infty$ if there is none. With
+$t_{\min}$ of the design, for every scalar type,
+
+<a id="eri-eq-007"></a>
+**Equation `ERI-EQ-007`**
+
+$$
+\mathrm{fl}\bigl(\mathsf m(A)\mathsf m(B)\bigr)\ge t_{\min}\quad\Longrightarrow\quad|\mathrm{fl}(ab)|\ge t_{\min}\ \text{for all }a\in A,\ b\in B\text{ with }ab\ne0 .
+$$
+
+If the left side holds, every term of every sum of products $ab$ has an exactly zero
+factor or is admissible, and the rule of the design holds for all these sums,
+whatever their values are. In the recurrences
+[`HER-EQ-011`](#her-eq-011) to [`HER-EQ-013`](#her-eq-013) the products with an integer
+factor $\ge1$ are covered as well if $\min(1,\mathsf m(\mathbf X))$ stands for the table
+of the coordinates. Finiteness, the Boys values, the powers of $-2\varpi$, the pair
+quantities and the limit of the cofactors are tested as before.
+
+The condition is sufficient and not necessary. **If it fails, nothing is refused:**
+the evaluation with a test of each single quantity decides for this quartet, with its
+result, its refusal and its message. So the two ways differ in time only.
 
 ## Scope
 

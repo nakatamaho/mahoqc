@@ -20,6 +20,8 @@ It builds on [`hermite-gaussians.md`](hermite-gaussians.md) and
 | [`ERI-EQ-106`](#eri-eq-106) | Exchange of the two electrons | [`ERI-EQ-005`](../../formulation/integrals/molecular-integrals.md#eri-eq-005) |
 | [`ERI-EQ-107`](#eri-eq-107) | Gaussian kernel as an integral of products | [`ERI-EQ-107`](#eri-eq-107) |
 | [`ERI-EQ-108`](#eri-eq-108) | Nonnegativity of the self-repulsion of a real distribution | [`ERI-EQ-108`](#eri-eq-108) |
+| [`ERI-EQ-109`](#eri-eq-109) | Rounded products keep the order of their factors | [`ERI-EQ-007`](../../formulation/integrals/molecular-integrals.md#eri-eq-007) |
+| [`ERI-EQ-110`](#eri-eq-110) | A zero term does not change a sum of admissible terms | [`ERI-EQ-110`](#eri-eq-110) |
 
 ## Sources
 
@@ -242,6 +244,65 @@ Verification: tools/symbolic/verify_integrals.py (ERI-EQ-107 as an
               exact SymPy identity in one dimension, cubed); numerically, the
               eigenvalues of the K^2 x K^2 matrix in verification/integrals.md
 ```
+
+<a id="pair-data-derivation"></a>
+## Pair data, range test and identical bits
+
+M23, part 2, proposed on 2027-01-02.
+
+*Pair data.* Insert [`ERI-EQ-004`](../../formulation/integrals/molecular-integrals.md#eri-eq-004) into [`GBS-EQ-021`](../../formulation/basis/gaussian-basis.md#gbs-eq-021). The coefficients $E^{\mathbf a_\mu\mathbf a_\nu}_{tuv}$ depend on the primitives $g_1,g_2$ only, those of the ket on $g_3,g_4$ only, and the contraction factors split in the same way. Collecting them gives [`ERI-EQ-006`](../../formulation/integrals/molecular-integrals.md#eri-eq-006). Only $\vartheta$, the constant in front and $\mathcal R^{(0)}$ depend on both pairs.
+
+*Range test.* Rounding to nearest does not decrease: $x\le y$ gives $\mathrm{fl}(x)\le\mathrm{fl}(y)$, also below the normal range and with a flush to zero. For $|a|\ge a_0>0$ and $|b|\ge b_0>0$ the exact products satisfy $|ab|\ge a_0b_0$, hence
+
+<a id="eri-eq-109"></a>
+**Equation `ERI-EQ-109`**
+
+$$
+|\mathrm{fl}(ab)|=\mathrm{fl}(|a||b|)\ge\mathrm{fl}(a_0b_0) .
+$$
+
+With $a_0=\mathsf m(A)$, $b_0=\mathsf m(B)$ this is [`ERI-EQ-007`](../../formulation/integrals/molecular-integrals.md#eri-eq-007). For an integer $k\ge1$ and a coordinate $X\ne0$ both $k|b|$ and $|X||b|$ are at least $\min(1,|X|)b_0$, which covers the recurrences of $\mathcal R^{(n)}_{tuv}$. The rule of the design asks for admissible terms only if the sum is small; the test asks for them always, so it is stricter and can fail where the rule is met. Then the single tests decide.
+The rule also asks that every checked quantity is finite. An overflow inside a sum leaves an infinity or a NaN in its value, because no later addition makes it finite again. It is found by testing each element of each table that is formed, before a table is used as a factor.
+
+*Zero terms.* Let a sum be built from $s=+0$ by additions that are rounded to nearest, and let **every term be zero or admissible**, $|t|\ge t_{\min}$, with $t_{\min}$ and the smallest normal number $n_{\min}$ of the [design](../../design/integrals.md#range-of-the-scalar-type). We assume the usual rule for signed zeros in this direction of rounding, for the IEEE types and for MPFR: two numbers of opposite sign and equal magnitude give $+0$, and so does $(+0)+(-0)$.
+Then a partial sum can be $-0$ only if an exact sum that is negative is rounded to zero, and this does not happen. All terms are integer multiples of $2^{1-p}t_{\min}$, which is a number of every type: the smallest subnormal number of an IEEE type, and $2n_{\min}$ for MPFR. A rounded sum of two such multiples is again one, because rounding either changes nothing or goes to a multiple of a larger power of two. So a partial sum is zero or has at least this magnitude. Hence for every partial sum $s$ that occurs
+
+<a id="eri-eq-110"></a>
+**Equation `ERI-EQ-110`**
+
+$$
+\mathrm{fl}(s+(\pm0))=s\quad\text{including the sign of a zero.}
+$$
+
+Terms with an exactly zero coefficient may be left out without a change of any bit, if the other factor is finite.
+
+*The condition is needed.* A type with gradual underflow never rounds a sum to zero, and there the statement holds for all terms. MPFR has no subnormal numbers: with its smallest positive number $x$ the sum of $x$ and $-\tfrac54x$ is $-\tfrac14x$ and is rounded to $-0$, which a further term $+0$ turns into $+0$. Nor does it hold for a sum whose first term is a product, as in the recurrences, since that can be $-0$.
+
+*Consequence.* An evaluation gives the bits of the reference evaluation if (i) kept numbers come from the same operations on the same input, (ii) each number is formed by the same operations in the same order, whatever is done for other numbers in between, (iii) terms are left out only under the conditions of [`ERI-EQ-110`](#eri-eq-110), for which a passed test [`ERI-EQ-007`](../../formulation/integrals/molecular-integrals.md#eri-eq-007) of the two tables is sufficient, and (iv) a quartet for which [`ERI-EQ-007`](../../formulation/integrals/molecular-integrals.md#eri-eq-007) or a test of finiteness fails is given to the reference evaluation. Another order of a contraction or of the harmonics is not covered: it changes the order of sums.
+
+```text
+ERI-TR-004
+From: ERI-EQ-109
+To: ERI-EQ-007
+Assumptions: rounding to nearest; finite factors
+Verification: tools/symbolic/verify_direct_fock.py (all products of the positive
+              numbers of a format with four bits, with and without gradual underflow;
+              random rounded sums against the rule of the design, with the cases
+              that are left to the single tests)
+```
+
+```text
+ERI-TR-005
+From: rules of addition for signed zeros
+To: ERI-EQ-110
+Assumptions: rounding to nearest; the usual rule for signed zeros; the sum starts
+             from +0; every term is zero or at least t_min
+Verification: tools/symbolic/verify_direct_fock.py (all sums that a format with three
+              bits can reach, with and without gradual underflow; control: the
+              counterexample without the last condition)
+```
+
+[`ERI-EQ-006`](../../formulation/integrals/molecular-integrals.md#eri-eq-006) only collects factors and has no program.
 
 ## Properties used in verification
 

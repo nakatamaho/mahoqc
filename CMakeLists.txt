@@ -373,6 +373,17 @@ if(Python3_Interpreter_FOUND)
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_cc_gradient.py --only 16)
     set_tests_properties(symbolic-cc-gradient-derivative symbolic-cc-gradient-matrices symbolic-cc-gradient-energy
                          PROPERTIES LABELS "M11;cc;response_gradient;symbolic")
+    # Averaged atoms and the start from their densities (M23 part 1, ATD-TR-001 to 011).
+    add_test(NAME symbolic-averaged-atom
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_averaged_atom.py)
+    add_test(NAME symbolic-density-start
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_density_start.py)
+    set_tests_properties(symbolic-averaged-atom symbolic-density-start PROPERTIES LABELS "M23;scf;symbolic")
+    # Coulomb and exchange matrices from unique quartets, ordered sums, range test
+    # (M23 part 2, SCF-TR-007 to 010, ERI-TR-004 and 005).
+    add_test(NAME symbolic-direct-fock
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_direct_fock.py)
+    set_tests_properties(symbolic-direct-fock PROPERTIES LABELS "M23;scf;integrals;symbolic")
     # Linear solver by minimum residuals (M10 part B, MNR-TR-001 to 006).
     add_test(NAME symbolic-minimum-residuals
         COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_minimum_residuals.py)
