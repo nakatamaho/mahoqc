@@ -92,4 +92,27 @@ set_tests_properties(integrals-derivatives-hostile-environment PROPERTIES
     ENVIRONMENT "${mahoqc_integrals_hostile_environment}"
 )
 
+# Slater functions and their overlap (docs/verification/nddo.md). The references are read from the data
+# file of tools/reference/slater-overlap-test-values.py.
+add_executable(integrals_test_slater_overlap test_slater_overlap.cpp)
+target_link_libraries(integrals_test_slater_overlap PRIVATE mahoqc::integrals mahoqc_warnings Threads::Threads)
+set(slater_types narrow)
+if(MAHOQC_ENABLE_BINARY128)
+    list(APPEND slater_types binary128)
+endif()
+if(MAHOQC_ENABLE_MPFR)
+    list(APPEND slater_types mpfr)
+endif()
+foreach(type IN LISTS slater_types)
+    foreach(group grid-0 grid-1 checks)
+        set(name integrals-slater-overlap-${type}-${group})
+        set(args ${CMAKE_CURRENT_SOURCE_DIR}/data/slater-overlap-references.txt ${type} ${group})
+        add_test(NAME ${name} COMMAND integrals_test_slater_overlap ${args})
+        add_test(NAME ${name}-hostile-environment COMMAND integrals_test_slater_overlap ${args})
+        set_tests_properties(${name} ${name}-hostile-environment PROPERTIES LABELS "M14;integrals")
+        set_tests_properties(${name}-hostile-environment PROPERTIES SKIP_RETURN_CODE 77
+            ENVIRONMENT "${mahoqc_integrals_hostile_environment}")
+    endforeach()
+endforeach()
+
 mahoqc_isolate_directory_tests()

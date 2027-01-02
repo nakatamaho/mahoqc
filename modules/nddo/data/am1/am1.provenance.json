@@ -1,0 +1,69 @@
+{
+  "schema": {
+    "name": "mahoqc-nddo-parameters-provenance",
+    "version": 1
+  },
+  "name": "am1",
+  "file": "am1.json",
+  "sha256": "2072e3702bcd4ce2dbad7d6c4c2611462b17d5a0dff837ae1ea2d4b15671b56a",
+  "date": "2027-01-01",
+  "blocks": [
+    {
+      "content": "u, zeta, beta, alpha, gaussians",
+      "elements": [
+        "H",
+        "C",
+        "N",
+        "O"
+      ],
+      "source": "dewar-1985",
+      "doi": "10.1021/ja00299a024",
+      "place": "table I, p. 3903",
+      "units_as_printed": "not printed; the paper refers to MNDO for the symbols",
+      "entered_by": "two AI agents, each alone, from the page image; the two transcriptions are equal but for the value under corrections, if any",
+      "seen_again_by": "Claude Opus 5.6 (AI agent, Pi), on the page image",
+      "note": "a, b, c of a Gaussian term are printed as K, L, M."
+    },
+    {
+      "content": "g_ss, g_sp, g_pp, g_p2, h_sp",
+      "elements": [
+        "H",
+        "C",
+        "N",
+        "O"
+      ],
+      "source": "bingham-1975",
+      "doi": "10.1021/ja00839a001",
+      "place": "table I, p. 1290",
+      "units_as_printed": "eV",
+      "entered_by": "two AI agents, each alone, from the page image; the two transcriptions are equal but for the value under corrections, if any",
+      "seen_again_by": "Claude Opus 5.6 (AI agent, Pi), on the page image",
+      "note": "g_p2 is printed as g_pp'. h_pp is not stored; it follows from NDO-EQ-008. The paper of the method gives no table of these integrals; that they are its numbers is derived in MND-EQ-106 and MND-TR-005."
+    },
+    {
+      "content": "atomic_heats",
+      "elements": [
+        "H",
+        "C",
+        "N",
+        "O"
+      ],
+      "source": "dewar-thiel-1977a",
+      "doi": "10.1021/ja00457a004",
+      "place": "table IV, p. 4905",
+      "units_as_printed": "kcal/mol",
+      "entered_by": "two AI agents, each alone, from the page image; the two transcriptions are equal but for the value under corrections, if any",
+      "seen_again_by": "Claude Opus 5.6 (AI agent, Pi), on the page image",
+      "note": "The paper of the method prints no atomic heats; printed heats of molecules agree with these values."
+    }
+  ],
+  "corrections": [],
+  "not_printed": [
+    {
+      "content": "n, core_charge, ground_configuration",
+      "reason": "Valence shell and valence electrons of main-group atoms. Not listed in the paper; printed energies of atoms and heats agree."
+    }
+  ],
+  "other_programs": "No number comes from a program, from its files or from its output.",
+  "decision": "Owner decision of 2027-01-01: the numbers are committed as data, under the rules for published parameter sets in SOURCE_INDEPENDENCE.md."
+}

@@ -29,6 +29,7 @@ energy. See the [derivation](../../derivations/scf/hartree-fock.md),
 | [`DII-EQ-002`](#dii-eq-002) | Bordered equations and extrapolation | [`DII-EQ-002`](#dii-eq-002) |
 | [`SCF-EQ-005`](#scf-eq-005) | Joint convergence criterion | [`SCF-EQ-005`](#scf-eq-005) |
 | [`SCF-EQ-006`](#scf-eq-006) | Correction step of a nearly orthonormal frame | [`SCF-EQ-006`](#scf-eq-006) |
+| [`SCF-EQ-051`](#scf-eq-051) | Operator with lowered occupied levels | [`SCF-EQ-051`](#scf-eq-051) |
 
 ## Shared definitions
 
@@ -260,3 +261,22 @@ individual MOs.
 $$
 |E_t-E_{t-1}|<\tau_E,\qquad \max_{\text{blocks},u,v}|\mathcal E_{t,uv}|<\tau_g.
 $$
+
+<a id="level-shift"></a>
+## Lowered occupied levels
+
+Added on 2027-01-02 for the third start of the [`nddo` module](../../design/nddo.md#starts); the solver of the `scf` module does not use it.
+For one determinant with spin densities (RHF: $\widetilde D^{\alpha}=\widetilde D^{\beta}=\tfrac12\widetilde D$) a step without extrapolation
+may take the next orbitals from
+
+<a id="scf-eq-051"></a>
+**Equation `SCF-EQ-051`**
+
+$$
+\widetilde F^{\sigma}_{\eta}=\widetilde F^{\sigma}-\eta\widetilde D^{\sigma},\qquad \eta\ge0 .
+$$
+
+$\eta$ is an energy. The commutator with $\widetilde D^{\sigma}$ is that of $\widetilde F^{\sigma}$, so the stationary determinants
+are the same for every $\eta$. At such a determinant the occupied levels are lower by $\eta$ and the empty ones are unchanged. The energy falls if $\eta$ is above the bound $q$ and the step changes the density ([`SCF-EQ-151`](../../derivations/scf/hartree-fock.md#scf-eq-151)). The 3 eV shift in `nddo` has not been shown to be above $q$. Occupying the
+lowest levels of the shifted operator allows a fixed point with an occupied level above an empty one by less than $\eta$. So the result is a start
+for the iteration without a shift and no result of its own.

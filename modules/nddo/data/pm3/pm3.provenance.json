@@ -1,0 +1,144 @@
+{
+  "schema": {
+    "name": "mahoqc-nddo-parameters-provenance",
+    "version": 1
+  },
+  "name": "pm3",
+  "file": "pm3.json",
+  "sha256": "d2d0643c3fc156de6f1dc530831599ef80aee75595484fcbee79866420808e98",
+  "date": "2027-01-01",
+  "blocks": [
+    {
+      "content": "u, zeta, beta, g, h, alpha, gaussians",
+      "elements": [
+        "H",
+        "C",
+        "N",
+        "O",
+        "F",
+        "Al",
+        "Si",
+        "P",
+        "S",
+        "Cl",
+        "Br",
+        "I"
+      ],
+      "source": "stewart-1989",
+      "doi": "10.1002/jcc.540100208",
+      "place": "table II, p. 219",
+      "units_as_printed": "not printed in the table",
+      "entered_by": "two AI agents, each alone, from the page image; the two transcriptions are equal but for the value under corrections, if any",
+      "seen_again_by": "Claude Opus 5.6 (AI agent, Pi), on the page image",
+      "note": "zeta is printed as Z, alpha as ALP. The range of b is printed with the unit angstrom on p. 218; (4) needs the inverse square."
+    },
+    {
+      "content": "atomic_heats",
+      "elements": [
+        "H",
+        "C",
+        "N",
+        "O",
+        "F"
+      ],
+      "source": "dewar-thiel-1977a",
+      "doi": "10.1021/ja00457a004",
+      "place": "table IV, p. 4905",
+      "units_as_printed": "kcal/mol",
+      "entered_by": "two AI agents, each alone, from the page image; the two transcriptions are equal but for the value under corrections, if any",
+      "seen_again_by": "Claude Opus 5.6 (AI agent, Pi), on the page image",
+      "note": "The paper of the method prints no atomic heats; printed heats of molecules agree with these values."
+    },
+    {
+      "content": "atomic_heats",
+      "elements": [
+        "Al",
+        "Si"
+      ],
+      "source": "stewart-2007",
+      "doi": "10.1007/s00894-007-0233-4",
+      "place": "supplement, table S1, rows of the atoms",
+      "units_as_printed": "kcal/mol",
+      "entered_by": "one AI agent, from the converted text of the supplement",
+      "seen_again_by": "Claude Opus 5.6 (AI agent, Pi), on the page image",
+      "note": "One decimal, accepted by the owner on 2027-01-01 (U-05). Table S5 of the supplement does not list these two atoms."
+    },
+    {
+      "content": "atomic_heats",
+      "elements": [
+        "P",
+        "S",
+        "Cl",
+        "Br",
+        "I"
+      ],
+      "source": "stewart-2007",
+      "doi": "10.1007/s00894-007-0233-4",
+      "place": "supplement, table S5, rows of the atoms",
+      "units_as_printed": "kcal/mol",
+      "entered_by": "one AI agent, from the converted text of the supplement",
+      "seen_again_by": "Claude Opus 5.6 (AI agent, Pi), and the orchestrating AI agent, each on the page image",
+      "note": "Two decimals, in place of the one decimal of table S1 and of part II of PM3 (p. 238: Cl 29.0, Br 26.7, I 25.5), by the owner decision of 2027-01-01 (U-05). White phosphorus is the standard state of P (part II, p. 223)."
+    }
+  ],
+  "corrections": [
+    {
+      "element": "P",
+      "value": "atomic_heats",
+      "former": "75.6",
+      "stored": "75.57",
+      "former_sha256": "e99669c5a9d762352c2f29269af483712b55e44dc53c7f907cc66f3c77b99904",
+      "source": "stewart-2007, supplement, table S5",
+      "reason": "More digits of the same quantity, owner decision of 2027-01-01, after a holdout had been missed.",
+      "undecidable": "U-05"
+    },
+    {
+      "element": "S",
+      "value": "atomic_heats",
+      "former": "66.4",
+      "stored": "66.40",
+      "former_sha256": "e99669c5a9d762352c2f29269af483712b55e44dc53c7f907cc66f3c77b99904",
+      "source": "stewart-2007, supplement, table S5",
+      "reason": "More digits of the same quantity, owner decision of 2027-01-01, after a holdout had been missed.",
+      "undecidable": "U-05"
+    },
+    {
+      "element": "Cl",
+      "value": "atomic_heats",
+      "former": "29.0",
+      "stored": "28.99",
+      "former_sha256": "e99669c5a9d762352c2f29269af483712b55e44dc53c7f907cc66f3c77b99904",
+      "source": "stewart-2007, supplement, table S5",
+      "reason": "More digits of the same quantity, owner decision of 2027-01-01, after a holdout had been missed.",
+      "undecidable": "U-05"
+    },
+    {
+      "element": "Br",
+      "value": "atomic_heats",
+      "former": "26.7",
+      "stored": "26.74",
+      "former_sha256": "e99669c5a9d762352c2f29269af483712b55e44dc53c7f907cc66f3c77b99904",
+      "source": "stewart-2007, supplement, table S5",
+      "reason": "More digits of the same quantity, owner decision of 2027-01-01, after a holdout had been missed.",
+      "undecidable": "U-05"
+    },
+    {
+      "element": "I",
+      "value": "atomic_heats",
+      "former": "25.5",
+      "stored": "25.52",
+      "former_sha256": "e99669c5a9d762352c2f29269af483712b55e44dc53c7f907cc66f3c77b99904",
+      "source": "stewart-2007, supplement, table S5",
+      "reason": "More digits of the same quantity, owner decision of 2027-01-01, after a holdout had been missed.",
+      "undecidable": "U-05"
+    }
+  ],
+  "not_printed": [
+    {
+      "content": "n, core_charge, ground_configuration",
+      "reason": "Valence shell and valence electrons of main-group atoms. The paper says so for the electrons (p. 211) and does not list the quantum numbers; printed heats agree."
+    }
+  ],
+  "other_programs": "No number comes from a program, from its files or from its output.",
+  "decision": "Owner decision of 2027-01-01: the numbers are committed as data, under the rules for published parameter sets in SOURCE_INDEPENDENCE.md."
+}

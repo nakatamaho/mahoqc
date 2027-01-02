@@ -11,7 +11,7 @@ Not normative. Made on 2027-01-01 (part A) by an AI agent, Pi with Claude Opus 5
 4. Pi with Claude Opus implements and judges, Pi with GPT Astra reviews.
 5. MNDO, AM1 and PM3 are methods for users next to PM6. Their elements are those whose parameters are printed in the papers at hand: [Dewar and Thiel 1977a](../../references/bibliography.md#dewar-thiel-1977a), [Dewar et al. 1985](../../references/bibliography.md#dewar-1985), [Stewart 1989](../../references/bibliography.md#stewart-1989).
 
-6. Further decisions of that day: the limit of 0.1 eV for PM3, atomic heats of Al, Si, P, S, Cl, Br and I with one decimal, two starts by default with the lower solution and a warning if they differ, the program for MNDO, AM1 and PM3 before PM6 is complete if useful, the parameters committed as data.
+6. Further decisions of that day: the limit of 0.1 eV for PM3, atomic heats of Al, Si, P, S, Cl, Br and I with one decimal (later that day two decimals for the last five in PM3, [U-05](../../../UNDECIDABLES.md)), two starts by default with the lower solution and a warning if they differ (later that day three, U-07), the program for MNDO, AM1 and PM3 before PM6 is complete if useful, the parameters committed as data.
 7. For now only the papers. No open point is settled with MOPAC, neither a choice between readings nor a number.
 
 Gradients are M18.

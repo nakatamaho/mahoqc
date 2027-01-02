@@ -10,6 +10,25 @@ separate, as in [M2](integrals.md). Parts A–C must each verify their formulati
 and implementation before D freezes reference values.
 
 <a id="source-fidelity"></a>
+<a id="m14-steps-with-lowered-occupied-levels"></a>
+## M14: steps with lowered occupied levels
+
+The [`nddo-components` test](../../modules/nddo/tests/test_components.cpp) checks
+[`SCF-EQ-151`](../derivations/scf/hartree-fock.md#scf-eq-151) on four UHF steps
+at each shift (0 and 2 hartree), on triplet formamide for each of MNDO, AM1 and
+PM3 in every enabled real type. It compares the physical energy change with
+the bound using the two spin projectors and allows rounding at the energy
+limit. At 2 hartree it also checks that the energy does not rise beyond rounding.
+The steps use [`SCF-EQ-051`](../formulation/scf/hartree-fock.md#scf-eq-051) in
+`nddo`, not in the `scf` solver.
+
+[`verify_scf_level_shift.py`](../../tools/symbolic/verify_scf_level_shift.py)
+(`symbolic-scf-level-shift`) checks the quadratic energy expansion, the
+projector trace identity and the bound in exact rational arithmetic on
+paired and unequal spin projectors, both with a gap and with tied shifted
+levels. The examples check strict inequality and equality; the general
+proof is in the derivation.
+
 ## Source fidelity
 
 For the equation-by-equation source scope see the [working notes](../notes/scf/m3-scf-notes.md#sources-consulted).

@@ -10,9 +10,9 @@ For a reader who has the source open. The page lists the places found so far dur
 | Class | Meaning | Entries |
 | --- | --- | ---: |
 | **A**, misprint | The print contradicts itself, a definition beside it, a symmetry or a free label, or our independent derivation with a numerical or symbolic test, and a plain reading leaves no other meaning. At least two readers have looked at the page image | 121 |
-| **B**, not settled | **No claim of an error.** The print differs from our result or from another paper, but another convention, another reading, a change that involves several equations, or an error of ours is not excluded | 37 |
+| **B**, not settled | **No claim of an error.** The print differs from our result or from another paper, but another convention, another reading, a change that involves several equations, or an error of ours is not excluded | 38 |
 | **C**, corrected | The authors or the publisher have printed a correction for this place | 4 |
-| All | 43 papers, no book | 162 |
+| All | 43 papers, no book | 163 |
 
 *Normally not listed,* though an unresolved reading may be recorded in class B: differences of convention or notation, omissions that the text announces, rounding, faults of text recognition, and wrong statements of ours about a source. Except for the errata of class C, which we have, no errata were searched for.
 
@@ -481,6 +481,7 @@ Reader S made small calculations of its own, without these programs, for (32) to
 | <a id="mis-dewar1985-10"></a>`MIS-Dewar1985-10` | p. 3904, table II, AM1 error of cyclobutane | $-7.8$ | $-6.6$, or another heat | B | The same row has 0.2 calculated and 6.8 observed | M14: another agent than D |
 | <a id="mis-dewar1985-11"></a>`MIS-Dewar1985-11` | p. 3904, table II, AM1 error of propionic acid | $-0.4$ | $0.4$ | B | The same row has $-108.0$ calculated and $-108.4$ observed | M14: another agent than D |
 | <a id="mis-dewar1985-12"></a>`MIS-Dewar1985-12` | p. 3904, table II, name "norborane" | norborane | norbornane | B | The next row is norbornadiene; table XII on p. 3908 has norbornane | M14: another agent than D |
+| <a id="mis-dewar1985-13"></a>`MIS-Dewar1985-13` | p. 3904, table II, acetic anhydride | AM1 heat $-142.8$ with error $-6.7$; MNDO error 3.7, hence $-132.4$ | $-131.7$; $-132.6$ | B | The [second part of PM3](bibliography.md#stewart-1989-ii), p. 226, gives $-131.7$ and $-132.6$ as experiment plus error, and our reference program $-131.67$ and $-132.60$. Another structure is not excluded | M14: another agent than D |
 
 <a id="stewart1989"></a>
 ### Stewart (1989)
@@ -505,6 +506,7 @@ Reader S made small calculations of its own, without these programs, for (32) to
 | <a id="mis-stewart1989b-1"></a>`MIS-Stewart1989b-1` | p. 228, table I, formula of the row with 33.3 and 38.2 | HS$^-$, named hydrogen sulfide | HS, neutral | B | The row above is the ion HS$^-$ with $-17.1$ and $-15.9$ | M14: D, second look by two other agents; S |
 | <a id="mis-stewart1989b-2"></a>`MIS-Stewart1989b-2` | p. 229, table I, CH3F with 233.3 | Trifluoromethane (+) | Fluoromethane (+) | A | The formula; CHF3 has its own rows | M14: D, second look by another agent; S |
 | <a id="mis-stewart1989b-3"></a>`MIS-Stewart1989b-3` | p. 232, table I, second row AlFCl, 66.0 and 74.9 | No charge | Perhaps the cation | B | The row before has the neutral molecule with $-117.0$ | M14: D, second look by two other agents; S |
+| <a id="mis-stewart1989b-4"></a>`MIS-Stewart1989b-4` | p. 226, table I, row HCCOH | PM3 heat 23.2; errors $-12.8$, $-16.7$ (MNDO) and $-11.5$ (AM1) with the observed 36.0 | None. **A difference, not a proved error** | B | Our reference program gives 14.0, 12.5 and 18.9, against 23.2, 19.3 and 24.5; heat and error of the print agree with each other. Other isomers that were tried do not fit ([results](../verification/nddo.md#holdouts-b1), [U-28](../../UNDECIDABLES.md)) | M14: D, second look by another agent |
 
 <a id="thiel1992"></a>
 ### Thiel and Voityuk (1992)

@@ -347,6 +347,93 @@ template <class R> Matrix<R> physical(const ScfProblem<R>& problem, const Matrix
     return f;
 }
 
+// A sum with the rounding errors of its additions carried along. Each error is exact for a
+// rounding to nearest, whichever operand is larger.
+template <class R> class CompensatedSum {
+  public:
+    void add(const R& term) {
+        const R next = sum_ + term;
+        const R part = next - sum_;
+        const R rest = next - part;
+        const R lost_sum = sum_ - rest;
+        const R lost_term = term - part;
+        const R lost = lost_sum + lost_term;
+        error_ = error_ + lost;
+        sum_ = next;
+    }
+    void add(const CompensatedSum& other) {
+        add(other.sum_);
+        add(other.error_);
+    }
+    R value() const { return sum_ + error_; }
+
+  private:
+    R sum_{0}, error_{0};
+};
+
+// SCF-EQ-001, RHF-EQ-001 and UHF-EQ-001/003 with the two-electron parts from the caller.
+// `p` is the total density; without spin resolution `alpha` and `beta` are not used.
+template <class R> struct GivenTwoElectron {
+    Matrix<R> f;
+    R one, two, total;
+};
+template <class R>
+GivenTwoElectron<R> physical_from_function(const ScfProblem<R>& problem, const Matrix<R>& h,
+                                           const Matrix<R>& p, const Matrix<R>& alpha,
+                                           const Matrix<R>& beta, Matrix<R>& fb,
+                                           bool spin_resolved) {
+    const Index k = h.rows();
+    Matrix<R> half;
+    if (!spin_resolved) {
+        half = Matrix<R>(k, k);
+        for (Index j = 0; j < k; ++j) {
+            for (Index i = 0; i < k; ++i) { half(i, j) = p(i, j) / R(2); }
+        }
+    }
+    const TwoElectronPart<R> g =
+        problem.two_electron(spin_resolved ? alpha : half, spin_resolved ? beta : half);
+    for (const Matrix<R>* part : {&g.alpha, &g.beta}) {
+        if (part->rows() != k || part->columns() != k) {
+            invalid("The two-electron function returned a matrix of a wrong size");
+        }
+        for (Index j = 0; j < k; ++j) {
+            for (Index i = j; i < k; ++i) {
+                if (!math::is_finite((*part)(i, j)) || (*part)(i, j) != (*part)(j, i)) {
+                    invalid("The two-electron function returned a matrix that is not finite and symmetric");
+                }
+            }
+        }
+    }
+    Matrix<R> f(k, k);
+    CompensatedSum<R> one, two, total;
+    for (Index j = 0; j < k; ++j) {
+        for (Index i = j; i < k; ++i) {
+            const R multiplicity(i == j ? 1 : 2);
+            const R weight = multiplicity * p(i, j);
+            f(i, j) = f(j, i) = h(i, j) + g.alpha(i, j);
+            one.add(R(weight * h(i, j)));
+            if (spin_resolved) {
+                fb(i, j) = fb(j, i) = h(i, j) + g.beta(i, j);
+                const R half_weight = multiplicity / R(2);
+                two.add(R(half_weight * alpha(i, j) * g.alpha(i, j)));
+                two.add(R(half_weight * beta(i, j) * g.beta(i, j)));
+            } else {
+                two.add(R(weight * g.alpha(i, j) / R(2)));
+            }
+        }
+    }
+    total.add(one);
+    total.add(two);
+    total.add(problem.nuclear_repulsion);
+    return {std::move(f), one.value(), two.value(), total.value()};
+}
+
+template <class R> void refuse_function(const ScfProblem<R>& p, const std::string& name) {
+    if (p.two_electron) {
+        invalid(name + " needs the ERI array and does not take a two-electron function");
+    }
+}
+
 template <class R> void validate_shape(const ScfProblem<R>& p, Index k) {
     Index size = 1;
     for (const Index extent : p.eri_shape) {
@@ -370,7 +457,14 @@ template <class R> void validate(const ScfProblem<R>& p, const ScfOptions<R>& o)
     for (const auto a : {p.overlap, p.kinetic, p.attraction}) {
         if (a.rows() != k || a.columns() != k) { invalid("Invalid one-electron matrix shape"); }
     }
-    validate_shape(p, k);
+    if (p.two_electron) {
+        if (!p.eri.empty() || p.eri_shape != std::array<Index, 4>{}) {
+            invalid("Exactly one of the ERI array and the two-electron function must be given");
+        }
+        if (o.method == Method::rohf) { refuse_function(p, "ROHF"); }
+    } else {
+        validate_shape(p, k);
+    }
     for (const auto a : {p.overlap, p.kinetic, p.attraction}) {
         for (Index j = 0; j < k; ++j) {
             for (Index i = j; i < k; ++i) {
@@ -380,6 +474,7 @@ template <class R> void validate(const ScfProblem<R>& p, const ScfOptions<R>& o)
             }
         }
     }
+    if (p.two_electron) { return; }
     const auto integral = [&](Index i, Index j, Index l, Index m) -> const R& {
         return p.eri[static_cast<std::size_t>(i + k * (j + k * (l + k * m)))];
     };
@@ -400,6 +495,7 @@ template <class R> void validate(const ScfProblem<R>& p, const ScfOptions<R>& o)
 template <RealScalar Real>
 SpinFock<Real> spin_fock(const ScfProblem<Real>& p, Method method, ConstMatrixView<Real> alpha,
                          ConstMatrixView<Real> beta, bool compensated) {
+    refuse_function(p, "spin_fock");
     const Index k = p.overlap.rows();
     ScfOptions<Real> options = default_options<Real>();
     options.method = method;
@@ -438,6 +534,7 @@ template <RealScalar Real>
 TwoElectronPart<Real> two_electron_part(const ScfProblem<Real>& p, Method method,
                                         ConstMatrixView<Real> alpha, ConstMatrixView<Real> beta,
                                         bool compensated) {
+    refuse_function(p, "two_electron_part");
     const Index k = p.overlap.rows();
     if (k <= 0) { invalid("Invalid one-electron matrix shape"); }
     validate_shape(p, k);
@@ -579,9 +676,19 @@ ScfResult<Real> detail::solve_with_trial_eigen(const ScfProblem<Real>& p, const 
             }
         }
         Real one(0), two(0);
-        f[0] = physical(p, h, density, one, two, spin_density[0], spin_density[1], f[1],
-                        spin_resolved, open, exchange_open, symmetry != nullptr);
-        const Real total = one + two + p.nuclear_repulsion;
+        Real total(0);
+        if (p.two_electron) {
+            auto given = physical_from_function(p, h, density, spin_density[0], spin_density[1], f[1],
+                                                spin_resolved);
+            f[0] = std::move(given.f);
+            one = given.one;
+            two = given.two;
+            total = given.total;
+        } else {
+            f[0] = physical(p, h, density, one, two, spin_density[0], spin_density[1], f[1],
+                            spin_resolved, open, exchange_open, symmetry != nullptr);
+            total = one + two + p.nuclear_repulsion;
+        }
         if (!math::is_finite(total)) { numerical(stage + ": nonfinite physical Fock or energy"); }
         const Index columns = uhf ? 2 * rank : rank;
         Matrix<Real> error(rank, columns);

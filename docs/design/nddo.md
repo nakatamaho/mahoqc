@@ -1,6 +1,6 @@
 # The `nddo` module and `mahoqc-nddo`
 
-Status: proposed on 2027-01-01 with M14, part A, by an AI agent, reviewed and judged by AI agents and accepted by the owner on that day, not implemented. Mathematics: [overlap](../formulation/nddo/slater-overlap.md), [two-center integrals](../formulation/nddo/two-center-integrals.md), [Fock matrices and energies](../formulation/nddo/nddo.md), [MNDO, AM1 and PM3](../formulation/nddo/mndo-am1-pm3.md), [PM6](../formulation/nddo/pm6.md). Evidence: [plan](../verification/nddo.md). Parts: [roadmap](../../ROADMAP.md#m14-parts).
+Status: proposed on 2027-01-01 with M14, part A, by an AI agent, reviewed and judged by AI agents and accepted by the owner on that day. The module is implemented for MNDO, AM1 and PM3 (part B, 2027-01-02, [as implemented](#as-implemented)); PM6 and the program follow. Mathematics: [overlap](../formulation/nddo/slater-overlap.md), [two-center integrals](../formulation/nddo/two-center-integrals.md), [Fock matrices and energies](../formulation/nddo/nddo.md), [MNDO, AM1 and PM3](../formulation/nddo/mndo-am1-pm3.md), [PM6](../formulation/nddo/pm6.md). Evidence: [plan](../verification/nddo.md). Parts: [roadmap](../../ROADMAP.md#m14-parts).
 
 <a id="modules"></a>
 ## Modules
@@ -20,8 +20,8 @@ Status: proposed on 2027-01-01 with M14, part A, by an AI agent, reviewed and ju
 | `derived` | $D_1$, $D_2$, $\rho_0$, $\rho_1$, $\rho_2$ and $E_{\mathrm{at}}$ of each element in the molecule |
 | `pair_integrals` | 100 numbers for a pair of atoms with p functions, 10 or 1 with H; local, then rotated |
 | `hamiltonian` | $h$; the contraction [`NDO-EQ-005`](../formulation/nddo/nddo.md#ndo-eq-005), [`NDO-EQ-006`](../formulation/nddo/nddo.md#ndo-eq-006) |
-| `core_terms` | Two functions: [`MND-EQ-001`](../formulation/nddo/mndo-am1-pm3.md#mnd-eq-001), [`MND-EQ-002`](../formulation/nddo/mndo-am1-pm3.md#mnd-eq-002) for MNDO, AM1 and PM3; [`PM6-EQ-003`](../formulation/nddo/pm6.md#pm6-eq-003) to [`PM6-EQ-008`](../formulation/nddo/pm6.md#pm6-eq-008) for PM6 |
-| `energy` | Total energy, heat of formation or the reason why there is none |
+| `core_terms` | Two functions, of which part B has the first: [`MND-EQ-001`](../formulation/nddo/mndo-am1-pm3.md#mnd-eq-001), [`MND-EQ-002`](../formulation/nddo/mndo-am1-pm3.md#mnd-eq-002) for MNDO, AM1 and PM3; [`PM6-EQ-003`](../formulation/nddo/pm6.md#pm6-eq-003) to [`PM6-EQ-008`](../formulation/nddo/pm6.md#pm6-eq-008) for PM6 |
+| `calculation` | The starts, the choice among their solutions, total energy, heat of formation or the elements without an atomic value |
 
 <a id="methods"></a>
 ## One path for four methods
@@ -35,6 +35,7 @@ A method is a name, a parameter set, one of the two functions for the core terms
 - **Range of the terms.** The prefactor is that of [`STO-EQ-110`](../derivations/nddo/slater-overlap.md#sto-eq-110), and the powers of $p$ are joined before anything is evaluated, so that none is negative. $p^{n_a+n_b-k}$, $e^{-p-|q|}$ and $M$ can each leave the range of binary32 where their product does not: for 6s–6s with $q=0$ and $p=110$ the exponential is zero and the first term is $4\cdot10^{-33}$. So the **whole term** is kept as a number between 1 and 2 and an integer power of two, the exponential too, and only the finished term is turned into a number of the type.
 - **The function $M$.** Direct summation of [`STO-EQ-007`](../formulation/nddo/slater-overlap.md#sto-eq-007) with $x=2|q|$, in the same form with a separate power of two. The ratio of two terms is below $r_m=x/(m+1)$, which falls. So the sum may stop after term $m$ if $m+1>x$ and the rest, at most $r_m/(1-r_m)$ times this term, is below the spacing relative to the sum. One small term alone is no reason to stop.
 - **Long distances.** $M\le e^{x}$ put into the sum **with the absolute values of its coefficients**, that is with the positive signs of [`STO-EQ-107`](../derivations/nddo/slater-overlap.md#sto-eq-107), bounds the integral without the series. With the signed coefficients it is no bound: their terms can cancel, and the $zz$ integral changes its sign. If this bound is below $\varepsilon^2$, the result is zero. This is tested first, so that $|q|$, and with it the number of terms, stays bounded for a given ratio of exponents.
+- **As implemented (part B).** The finished *sum* of the terms, in units of its largest term, is turned into a number of the type, not each term. $e^{-x}$ and $M$ get the same rounded $x=2|q|$, and the rest of the exponent is $\zeta_<R$ with the smaller exponent: $p$ and $|q|$ rounded apart would bring a relative error of $x\varepsilon$. Above $x=2^{16}$ the integral is refused. Details: [`integrals.md`](integrals.md#slater-overlap).
 - **Charges.** The integrals are summed over the charges of [`NDI-EQ-001`](../formulation/nddo/two-center-integrals.md#ndi-eq-001). The explicit forms [`NDI-EQ-103`](../derivations/nddo/two-center-integrals.md#ndi-eq-103) are not needed and would be a second source of errors. Cost is no issue: at most 16 roots for one integral.
 - **Additive terms.** Newton steps on the forms without subtraction of [`NDI-EQ-006`](../formulation/nddo/two-center-integrals.md#ndi-eq-006), [`NDI-EQ-007`](../formulation/nddo/two-center-integrals.md#ndi-eq-007), kept in a bracket whose upper end is [`NDI-EQ-008`](../formulation/nddo/two-center-integrals.md#ndi-eq-008); a step that leaves the bracket is replaced by bisection. Stop when the bracket or the step is at the spacing of the type. For PM3 and PM6 the caller passes the limited value of [`MND-EQ-003`](../formulation/nddo/mndo-am1-pm3.md#mnd-eq-003). For $h\le0$ the function returns "no solution".
 - **Rotation.** $O$ has the third row $\mathbf e$; the first is made from the Cartesian axis with the smallest $|e_{\iota}|$. The result does not depend on it.
@@ -109,28 +110,85 @@ Change, accepted on 2027-01-01: `ScfProblem` gets one more member, `two_electron
 | Energy | $\tfrac12\sum P(h+F)$ and the repulsion of the cores with compensated sums, on this path only |
 | Existing path | Not one operation changes. **No output of an existing program may change by a bit**, tested over the regression and sample inputs, as the [rules](../../regressions/README.md) ask. The new path is tested against the old one with the same integrals in a full array |
 
+Implemented in part B; the interface and its errors are in [`scf.md`](scf.md#two-electron-function).
+
 The overlap is the unit matrix, $h$ is given in place of the kinetic part with a zero attraction, the core repulsion in place of the nuclear one.
+
+<a id="starts"></a>
+## Starts
+
+The equations can have several solutions ([PM3 examples](../notes/nddo/m14-pm6-notes.md#aluminium)). By default **three starts** are run, always, and the lowest is taken up to the tolerance below
+(owner decisions, 2027-01-01). Each is a calculation of its own with its own count of iterations:
+
+| Start | Occupied orbitals at the beginning | Why |
+| --- | --- | --- |
+| `core` | Lowest eigenvectors of $h$ | The default of `scf`. Alone it ends far too high for P2, Br2 and others |
+| `atoms` | From the densities of free atoms, below | Good for most molecules, not for some nearly straight ones |
+| `shifted` | Those of `atoms`, disturbed, then followed by steps with [lowered occupied levels](../formulation/scf/hartree-fock.md#scf-eq-051) without extrapolation | Heuristic: can leave an unstable solution, but need not |
 
 **Start from atoms.** Densities of free atoms with equal p occupation, $\mathrm s^ap^b$ with $b/3$ electrons in each p function, are no projector and cannot be given as a `ScfGuess`, which has orthonormal occupied columns. So:
 
 1. The total density is diagonal, $a$ and $b/3$ from `ground_configuration`; H and the alkali metals have $\mathrm s^1$, Ne to Xe $\mathrm s^0\mathrm p^6$. Half of it is taken for each spin. Its trace need not be the number of electrons of an ion.
 2. One Fock matrix is made from it and diagonalized.
-3. The lowest $N_{\alpha}$ and $N_{\beta}$ columns are the `ScfGuess`. If the last occupied and the first empty orbital agree within $K\varepsilon$ times the largest absolute eigenvalue, the order of the eigensolver is used, and the output says that the start was ambiguous.
+3. The lowest $N_{\alpha}$ and $N_{\beta}$ columns are the `ScfGuess`. If the last occupied and the first empty orbital agree within $K\varepsilon$ times the largest absolute eigenvalue, the order of the eigensolver is used, and the output says that the start was ambiguous. The flag describes only this first diagonalization from atoms (with the disturbance for `shifted`), not degeneracies in later steps.
 
-**Both starts** are run by default and the lower solution is taken (owner decision, 2027-01-01). The equations can have several solutions ([PM3 examples](../notes/nddo/m14-pm6-notes.md#aluminium)); from the eigenvectors of $h$ P2 and Br2 end far too high, from atoms they do not.
+<a id="third-start"></a>
+**Third start.** All four numbers are choices of MahoQC and no parameters of a method; they are in `constants.hpp`.
+
+1. Add a symmetric disturbance of at most $10^{-4}$ hartree per element to the first atomic Fock matrix. The owner accepted it on 2027-01-02 **before the examples of review 2 were known**. Its entries follow the function indices, so it depends on atom order and the orientation of the molecule relative to the axes. It broke symmetry in the cases tested but is not guaranteed to do so. Both spins get the same disturbance, so UHF with equal spin counts does not search for broken spin symmetry.
+2. Steps with [`SCF-EQ-051`](../formulation/scf/hartree-fock.md#scf-eq-051) and $\eta=3$ eV, without extrapolation and without the disturbance, until the largest element of the commutator is below $10^{-6}$ hartree, or below the
+   threshold of the run if that is larger. At most `min(max_iterations / 2, max_iterations - 2)` steps are taken, with the half rounded down.
+3. The orbitals are the `ScfGuess` of an ordinary run, without a shift and with the iterations that are left. So its result meets the same conditions as the others.
+
+*What was found in the trials.* The third start is a heuristic. The disturbance and plain iteration can leave an unstable solution but need not. DIIS looks for a nearby stationary point. With the limit at $10^{-3}$ instead of $10^{-6}$ hartree
+eight molecules of the [fixture](../../modules/nddo/tests/data/nddo-reference.json) ended too high, with $10^{-5}$ or less only AlN, whatever the shift from 0 to 4 eV. The shift protects against swinging to and fro and is not decisive in these molecules. Without the
+disturbance **exactly straight** molecules stay in a wrong filling of their $\pi$ levels, since the iteration keeps the symmetry: C2F2 in MNDO and PM3 and C3O2 in AM1 and PM3 end 200 to 250 kcal/mol too high from all three starts.
+The tested disturbances from $10^{-5}$ to $10^{-3}$ hartree removed this problem in those cases. The values were chosen on the molecules of the fixture after seeing these results; that is a calibration and no proof for others.
+
+Results for the 208 entries of the fixture with RHF or UHF, kcal/mol above the lowest solution known, in binary64:
+
+| Molecule | `core` | `atoms` | `shifted` |
+| --- | ---: | ---: | ---: |
+| C2F2, MNDO / PM3 | 247.4 / 202.2 | 247.4 / 202.2 | 0 / 0 |
+| C3O2, MNDO / AM1 / PM3 | 0 / 226.0 / 204.6 | 282.9 / not converged / 204.6 | 0 / 0 / 0 |
+| AlI3, PM3 | not converged | not converged | 0 |
+| AlN, PM3 | 55.2 | 40.8 | **40.8** |
+| 13 others | 58 to 243 | 0 | 0 |
+| 5 others | 0 | 112 to 287 | 0 |
+
+Among these 208 entries, **PM3 AlN is the only molecule whose lowest known solution no default start finds**. The owner accepted its result 40.8 kcal/mol above the lowest known solution on 2027-01-02, with the warning and the record in [U-07](../../UNDECIDABLES.md); no fourth start. Lowered levels from the eigenvectors of $h$ instead of `atoms` find it, and miss about ten others. The [examples of review 2](../verification/nddo.md#review-2-examples) show further limitations outside the fixture.
+
+**Choice and warnings.** Two energies are equal if they differ by no more than ten times the energy threshold. Of the solutions equal to the lowest one, that of the first start in the order of the table is given, so that rounding does not decide which orbitals are written.
 
 | Outcome | Result |
 | --- | --- |
-| Both converge, energies equal within ten times the energy threshold | The lower one |
-| Both converge, energies differ | The lower one and a warning with both energies |
-| One converges | That one and a warning that the other start failed |
+| All converge to equal energies | That solution, no warning |
+| At least two converge, energies differ | The lowest one and a warning with the energy of every start that converged |
+| Some converge | The lowest of them and a warning for each start that failed, with its reason; the warning above too, if they differ |
 | None converges | `not_converged` |
+| Levels equal across the limit of occupation in `atoms` | A warning that the eigensolver decided |
 
-This costs a factor of two in a fast step and is no proof that the solution is the lowest.
+A failure other than `not_converged` in any start ends the calculation with that error. Three starts take about four times the steps of `atoms` alone (16, 14 and 30 on average in the fixture), and the steps are fast. Equal energies of all starts, and therefore no warning about different solutions, are no proof that the solution is the lowest.
+
+**`method.guess`** is `all` by default; `core`, `atoms` and `shifted` run one start alone and give the same numbers as within `all`; `restart` is described next.
 
 **Restart** runs one start only. It reads the occupied orbitals of an earlier output of `mahoqc-nddo`. Method, SHA-256 of the parameter set, elements in their order, charge, multiplicity and reference must be the same; the geometry may differ. The columns must be finite and orthonormal within the limit `scf` has for a start. Anything else is `invalid_input`; nothing is repaired.
 
 - RHF and UHF. ROHF would work without new mathematics, but is not part of the scope.
+
+<a id="as-implemented"></a>
+## As implemented (part B)
+
+`modules/nddo`, library only: `ParameterSet` and `read_parameter_set`, `Element` with the derived numbers, `Hamiltonian`, `calculate`. All enabled real types.
+
+- **Parameter data.** The top-level CMake file copies `modules/nddo/data/` to `<datadir>/mahoqc/nddo/` in the build and install trees, in the same way as the basis-set data. The reader gets the directory from its caller; how the program finds it belongs to the part of the program.
+  It compares the SHA-256 with the provenance record, accepts exactly the members of the format and refuses a second entry, a unit that is not expected, a number that is not a decimal string and a ground configuration without `core_charge` electrons. Every such error is `io_failure` at `method.name`.
+- **Additive terms.** The Newton steps are made for $\ln h$ as a function of $\ln\rho$, whose slope lies between $-5$ and $-1$, so that they need no good starting value.
+- **Two-electron part.** One function for both spins. Integrals of a pair are stored once as products, at most $10\times10$.
+- **Given orbitals.** `calculate` takes occupied orbitals in place of the starts, for the restart of the program and for solutions that are not the lowest.
+- **Heat of formation.** Left out if an element has no atomic value; the result names the elements. No set of this part has such an element.
+- **Half-electron energy** ([`NDO-EQ-014`](../formulation/nddo/nddo.md#ndo-eq-014)) is not in the C++ code (point 6 [below](#decisions)).
+- Not made here: program, restart file, `inferred_rules`, manual.
 
 <a id="program"></a>
 ## The program
@@ -143,7 +201,7 @@ This costs a factor of two in a fast step and is no proof that the solution is t
 | `method.name` | `"mndo"`, `"am1"`, `"pm3"` or `"pm6"` | Required; no default, since the results are not comparable |
 | `method.reference` | `"rhf"` or `"uhf"` | `"rhf"` for multiplicity 1, otherwise required |
 | `method.max_iterations` | Integer, at least 2 | 200, as in `mahoqc-scf` |
-| `method.guess` | `both`, `core`, `atoms` or `restart` | `both` (owner decision, 2027-01-01, see [above](#scf)) |
+| `method.guess` | `all`, `core`, `atoms`, `shifted` or `restart` | `all`, three starts (owner decision, 2027-01-01, see [above](#starts)) |
 | `numerics.thresholds` | `energy_change`, `orbital_gradient` | Those of `mahoqc-scf` |
 | `basis` | Not allowed: the method fixes it | |
 | `symmetry` | Only `{"enabled": false}`; see below | Off |
@@ -154,7 +212,8 @@ This costs a factor of two in a fast step and is no proof that the solution is t
 | `heat_of_formation` | In hartree, with the additional field in kcal/mol; `null` if it is not given |
 | `heat_of_formation_note` | The elements without a verified atomic value; in PM6 the nitrogen atoms with the term [`PM6-EQ-009`](../formulation/nddo/pm6.md#pm6-eq-009), or the [C–C bond](../formulation/nddo/pm6.md#alkynes) for which there is no heat; absent if there is nothing to say |
 | `inferred_rules` | For each rule in use that no paper states: its ID in [`UNDECIDABLES.md`](../../UNDECIDABLES.md), `"inferred"` (printed results single it out) or `"choice"` (they do not decide), and a sentence, by the [table below](#inferred) |
-| `warnings` | Two solutions, one start without convergence, an ambiguous start |
+| `warnings` | Different solutions, a start without convergence, an ambiguous start ([table](#starts)) |
+| `starts` | For each start: name, whether it converged, total energy, iterations, those with lowered levels |
 | `orbitals`, `densities`, `electron_counts`, `spin_squared`, `iterations` | As in [`mahoqc-scf`](scf.md); counts are valence electrons |
 | `atoms` | Core charge, population $\sum_{\mu\in A}P_{\mu\mu}$ and net charge of each atom |
 | `parameter_set` | Name, file, SHA-256, reference |
@@ -165,7 +224,7 @@ This costs a factor of two in a fast step and is no proof that the solution is t
 | U-01, U-08 | The limit of $h_{\mathrm{pp}}$ changes an element: Cl in PM3; 16 elements in PM6 | Inferred |
 | U-02 | MNDO with O | Inferred |
 | U-03 | AM1 with a pair N–H or O–H | Inferred |
-| U-05, U-14 | A heat of formation uses an atomic value with one decimal; PM6 always, since its paper prints none | U-05 accepted data; U-14 inferred, the digits for H, C, N, O and F a choice |
+| U-05, U-14 | U-05 for PM3 with Al, Si, P, S, Cl, Br or I; U-14 for PM6 always, since its paper prints none | U-05 accepted data; U-14 inferred, the digits for H, C, N, O and F a choice |
 | U-09 | PM6 with a pair C–H | Inferred |
 | U-10 | The nitrogen term is used, with the atoms | Atoms inferred; criterion for a neighbour, neighbours other than C, N, O and H, and place of the term choices |
 | U-12, U-20 | PM6 with two atoms or more | Inferred |
@@ -182,9 +241,10 @@ New unit names: `electronvolt`, `kilocalorie_per_mole`, and for data files `reci
 | Element that the paper of the method does not have | `unsupported`, at the atom, with the elements of the method |
 | Element with d functions, before the later part | `unsupported`, at the atom |
 | PM6: pair without numbers in table 4 | `unsupported`, with both atoms |
-| Charge and multiplicity against the valence electrons and functions, [`NDO-EQ-009`](../formulation/nddo/nddo.md#ndo-eq-009) | `invalid_input` |
+| Pair distance out of range (squared Å distance not finite or below the smallest normal; four times the squared distance in method bohr not finite) | `invalid_input` at `system.geometry`, with both atom numbers |
+| Charge and multiplicity against the valence electrons and functions, [`NDO-EQ-009`](../formulation/nddo/nddo.md#ndo-eq-009) | `invalid_input` at `system.charge` or `system.multiplicity` |
 | No convergence | `not_converged`, as in `mahoqc-scf` |
-| Data file does not match its hash | `io_failure` |
+| Data file is missing, malformed or does not match its hash | `io_failure` |
 
 Symmetry: the detection of M4 needs only the geometry, its adapted functions need shells of a `basis` object. Whether Slater shells can be given to it unchanged is examined in the part of the program. Until then symmetry is off.
 
@@ -203,7 +263,7 @@ Two rules go beyond the printed equations. That the heat is left out for short C
 <a id="decisions"></a>
 ## For the owner
 
-Decided on 2027-01-01 ([`UNDECIDABLES.md`](../../UNDECIDABLES.md)): the limit of 0.1 eV for PM3, whose condition, an independent repetition, is met; atomic heats of Al, Si, P, S, Cl, Br and I with one decimal; two starts as the default, the lower solution, a warning if they differ; the program for MNDO, AM1 and PM3 may come before PM6 is complete; the parameters are committed as data. Points 1, 2 and 7 are decided, the others open:
+Decided on 2027-01-01 ([`UNDECIDABLES.md`](../../UNDECIDABLES.md)): the limit of 0.1 eV for PM3, whose condition, an independent repetition, is met; atomic heats of Al and Si with one decimal, of P, S, Cl, Br and I with two in PM3; at first two and later that day three starts as the default, the lowest solution, a warning if they differ; the program for MNDO, AM1 and PM3 may come before PM6 is complete; the parameters are committed as data. Points 1, 2 and 7 are decided, the others open:
 
 1. PM6: the same limit for its 16 elements (U-08), the form of C–H (U-09), the factor 2 in the pair term (U-20) and the atoms with the nitrogen term (U-10). **Accepted on 2027-01-01**, named as inferred in manual and output.
 2. Heat of formation with C≡C in PM6 (U-21): left out with the reason, $E_{\mathrm{tot}}$ is given. **Decided on 2027-01-01.** The distance of 1.29 Å that recognizes such a bond, its use for cumulated bonds and its [limits](#heat-pm6) are still proposed.

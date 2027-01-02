@@ -41,8 +41,8 @@ For milestone M2 it
   and the matrices $\mathsf U^{(\ell)}$ of
   [`GBS-EQ-015`](../formulation/basis/gaussian-basis.md#gbs-eq-015).
 
-Slater-type functions, which [`architecture.md`](architecture.md) also assigns
-to `basis`, are added in M14 (PM6).
+Slater functions, which [`architecture.md`](architecture.md) also assigns to
+`basis`, were added in M14, part B ([Slater functions](#slater-functions)).
 
 The library depends on `core`, `io` (the JSON value of the `basis` section and
 of the basis-set data, SHA-256, and `io::visible_text` for messages), and `system` (the
@@ -200,6 +200,29 @@ Notes on the interface:
   `read_basis_set` and builds the basis at several geometries
   (`mahoqc-optimize`); `data` is null for inline shells. The tests may call
   either form.
+
+<a id="slater-functions"></a>
+## Slater functions
+
+M14, part B. The header
+[`slater.hpp`](../../modules/basis/include/mahoqc/basis/slater.hpp) has nothing
+to do with `BasisSet`, the data directory or the input. Its user is the `nddo`
+module ([`nddo.md`](nddo.md)), by way of the
+[overlap integrals](integrals.md#slater-overlap).
+
+| Name | Content |
+| --- | --- |
+| `SlaterShell<Real>` | $n$, $\ell$ (0 or 1) and $\zeta$ in bohr$^{-1}$; no center |
+| `check_slater_shell` | [STO-AS-001](../formulation/nddo/slater-overlap.md#sto-as-001): `invalid_input` for quantum numbers that do not exist or an exponent that is not positive and finite; `unsupported` for $\ell>1$ and for $n$ above `max_principal_quantum_number`, 6 |
+| `slater_functions` | The $2\ell+1$ values of [`STO-EQ-001`](../formulation/nddo/slater-overlap.md#sto-eq-001) with [`STO-EQ-002`](../formulation/nddo/slater-overlap.md#sto-eq-002) at a point; the order of p is $x,y,z$ |
+
+With $t=2\zeta r$ the radial part is $(2\zeta)^{3/2}t^{n-1}e^{-t/2}/\sqrt{(2n)!}$.
+The whole product, with the angular factor, is formed as a
+[scaled number](scalar-types.md#scaled-numbers), so that normalization,
+exponential and $t$ may leave the range of the type where the value does not.
+A value below the range is zero, one above it a `numerical_failure`. From
+$\zeta r=2^{40}$ on the value is zero in every type. The relative error grows with
+$\zeta r$, since this product is rounded: about $32\varepsilon$ at 110.
 
 <a id="limits"></a>
 ## Limits
@@ -1450,7 +1473,7 @@ Their oracles are in [`basis.md`](../verification/basis.md).
 
 ## Deferred
 
-- Slater-type functions (M14); effective core potentials; ghost centers and
+- Slater functions with d symmetry (a later part of M14); effective core potentials; ghost centers and
   basis functions not centered on a nucleus
   ([`GBS-AS-005`](../formulation/basis/gaussian-basis.md#gbs-as-005)).
 - Angular momenta above 6 ([Limits](#limits)). A basis set with such a shell

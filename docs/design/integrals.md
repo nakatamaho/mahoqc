@@ -927,6 +927,45 @@ extends to their solid-harmonic transformation (`contracted integral`), so
 that the only non-finite value that can remain in the repulsion tensor is the
 NaN of the fill.
 
+<a id="slater-overlap"></a>
+## Overlap of Slater functions
+
+M14, part B. The header
+[`slater_overlap.hpp`](../../modules/integrals/include/mahoqc/integrals/slater_overlap.hpp)
+is independent of the Gaussian integrals above and is used by no executable
+yet. The choices of method are in [`nddo.md`](nddo.md#numerical-choices).
+
+| Function | Result |
+| --- | --- |
+| `local_slater_overlap(kind, n_a, zeta_a, n_b, zeta_b, R)` | One of the five integrals of [`STO-EQ-004`](../formulation/nddo/slater-overlap.md#sto-eq-004); the first letter of `SlaterKind` belongs to atom $A$, $z$ points from $A$ to $B$ on both atoms |
+| `slater_overlap(a, A, b, B)` | The block of two [shells](basis.md#slater-functions) in the molecular frame, [`STO-EQ-009`](../formulation/nddo/slater-overlap.md#sto-eq-009); rows belong to `a` |
+
+- $R=0$ is allowed and gives the limit
+  [`STO-EQ-108`](../derivations/nddo/slater-overlap.md#sto-eq-108), and exactly
+  zero between s and p in the molecular frame. It is no rule for functions of one
+  atom: those are orthonormal by definition in an NDDO method.
+- Products are formed as [scaled numbers](scalar-types.md#scaled-numbers) of
+  `core`, from 1 to below 2 with a 64-bit power of two. Subnormal exponents and
+  distances are allowed.
+- With the smaller exponent $\zeta_<$, $p+|q|=\zeta_<R+x$ and $x=2|q|$. $e^{-x}$ and $M$ use the
+  same rounded $x$: their product changes slowly with $x$, while each factor
+  alone would bring the relative error $x\varepsilon$.
+- $e^{-y}$ is the product of powers of $e^{-64}$ and the exponential of an exact
+  rest below 64, so that its relative error is about one spacing for each 64 in
+  $y$.
+- Result zero: the bound of [`nddo.md`](nddo.md#numerical-choices) is below $\varepsilon^2$.
+- Accuracy: $200\varepsilon$, absolute ([limits](../verification/nddo.md#tolerances)).
+
+| Condition | Error |
+| --- | --- |
+| A shell that [`check_slater_shell`](basis.md#slater-functions) refuses | As there |
+| A distance that is negative or not finite, a coordinate that is not finite | `invalid_input` |
+| The distance of two finite centers is above the range of the type | `numerical_failure` |
+| $x>2^{16}$ and the result is not zero by the bound | `numerical_failure`, with exponents and distance; the series would need more than $x$ terms |
+
+For exponents of atoms $x$ stays below some hundreds, so the last case is a
+guard and not a limit of a method.
+
 <a id="changes-to-other-documents"></a>
 ## Changes to other documents
 

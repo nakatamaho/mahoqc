@@ -81,6 +81,29 @@ which only the labels do. That the copies are equivalent and their partners
 oriented alike is a precondition. A numerical failure names the `stage` given by
 the caller; messages of `solve` are unchanged.
 
+<a id="two-electron-function"></a>
+### Two-electron function
+
+M14, part B, for the [`nddo` module](nddo.md#scf). The member `two_electron` of `ScfProblem` takes the place of the array `eri`. It is empty by
+default. It receives $P^{\alpha}$ and $P^{\beta}$ as views, valid during the call, and returns
+`TwoElectronPart`, the matrices $F^{\sigma}-h$ of both spins. `solve` calls it once in every step.
+
+| Point | Contract |
+| --- | --- |
+| Exactly one of the two | With `two_electron`, `eri` must be empty and `eri_shape` all zeros, otherwise `invalid_input`. Without it the array is checked as before, so that giving neither is refused, too |
+| RHF | Gets $\tfrac12P$ twice; the first matrix is used, both are checked |
+| UHF | Gets both spin densities; without $\beta$ electrons the second is a $K\times K$ matrix of zeros |
+| ROHF, `spin_fock`, `two_electron_part` | `invalid_input`, and the message says that they need the array |
+| Returned matrices | $K\times K$, finite and exactly symmetric, or `invalid_input`. It is raised in the step in which it happens and never becomes `not_converged` or `numerical_failure` |
+| An exception of the function | Leaves `solve` unchanged |
+| Energies | One- and two-electron energy and their sum with the core repulsion are added with compensation. The total is formed from the sums with their errors, so it can differ in the last digits from the sum of the three numbers of the result |
+| Other checks | One-electron matrices, electron counts, options and guess as for the array |
+
+The third start of [`nddo`](nddo.md#third-start) makes steps with [`SCF-EQ-051`](../formulation/scf/hartree-fock.md#scf-eq-051) in its own module and hands the orbitals to `solve` as a guess. `solve` has no level shift.
+
+The path of the array has no operation more or less than before. Modules that read `eri` of a problem themselves (`posthf`,
+`ci`, `cc`, `response_gradient`) test its shape and refuse an empty one.
+
 <a id="eigenproblems-and-overlap"></a>
 ## Eigenproblems and overlap
 

@@ -1386,6 +1386,199 @@ template <class Real> void restart_species() {
     }
 }
 
+// ScfProblem::two_electron against the array with the same integrals, and its contract
+// (docs/design/scf.md, "Two-electron function").
+template <class Real> void two_electron_function() {
+    const Real e = scalar_traits<Real>::epsilon();
+    const Index k = 5;
+    const auto at = [](Index i, Index j, Index l, Index m) -> std::size_t {
+        return static_cast<std::size_t>(i + k * (j + k * (l + k * m)));
+    };
+    // (ij|lm) = sum_q b_q(i,j) b_q(l,m) is a positive form; the overlap is not the unit matrix.
+    Matrix<Real> s(k, k), t(k, k), v(k, k);
+    std::array<Matrix<Real>, 3> b{Matrix<Real>(k, k), Matrix<Real>(k, k), Matrix<Real>(k, k)};
+    for (Index j = 0; j < k; ++j)
+        for (Index i = 0; i < k; ++i) {
+            const int distance = static_cast<int>(i > j ? i - j : j - i), sum = static_cast<int>(i + j);
+            s(i, j) = i == j ? Real(1) : Real(Real(1) / Real(7 * distance + 1));
+            t(i, j) = Real(1) / Real(3 * distance + 2);
+            v(i, j) = (i == j ? Real(sum - 9) : Real(0)) - Real(1) / Real(distance + 3);
+            b[0](i, j) = Real(1) / Real(5 * distance + 1);
+            b[1](i, j) = Real(sum % 3 - 1) / Real(6);
+            b[2](i, j) = Real((sum * sum) % 5 - 2) / Real(11);
+        }
+    std::vector<Real> eri(static_cast<std::size_t>(k * k * k * k), Real(0));
+    for (Index m = 0; m < k; ++m)
+        for (Index l = 0; l < k; ++l)
+            for (Index j = 0; j < k; ++j)
+                for (Index i = 0; i < k; ++i)
+                    for (const auto& q : b)
+                        eri[at(i, j, l, m)] += Real(q(i < j ? i : j, i < j ? j : i) * q(l < m ? l : m, l < m ? m : l));
+    for (Index m = 0; m < k; ++m) // the sums of products are equal under the exchange of pairs already
+        for (Index l = 0; l < k; ++l) check(eri[at(0, 1, l, m)] == eri[at(l, m, 1, 0)], "Model integrals");
+    using View = linalg::ConstMatrixView<Real>;
+    struct Seen {
+        int calls = 0;
+        bool same = true, beta_zero = true, sized = true;
+    } seen;
+    const auto contract = [&](View alpha, View beta) {
+        ++seen.calls;
+        seen.sized = seen.sized && alpha.rows() == k && alpha.columns() == k && beta.rows() == k &&
+                     beta.columns() == k;
+        TwoElectronPart<Real> g{Matrix<Real>(k, k), Matrix<Real>(k, k)};
+        for (Index j = 0; j < k; ++j)
+            for (Index i = j; i < k; ++i) {
+                Real direct(0), exchange_a(0), exchange_b(0);
+                for (Index m = 0; m < k; ++m)
+                    for (Index l = 0; l < k; ++l) {
+                        direct += Real(alpha(l, m) + beta(l, m)) * eri[at(i, j, l, m)];
+                        exchange_a += alpha(l, m) * eri[at(i, l, j, m)];
+                        exchange_b += beta(l, m) * eri[at(i, l, j, m)];
+                    }
+                g.alpha(i, j) = g.alpha(j, i) = direct - exchange_a;
+                g.beta(i, j) = g.beta(j, i) = direct - exchange_b;
+                seen.same = seen.same && alpha(i, j) == beta(i, j);
+                seen.beta_zero = seen.beta_zero && beta(i, j) == Real(0);
+            }
+        return g;
+    };
+    auto options = default_options<Real>();
+    const Real repulsion = Real(17) / Real(3);
+    // The same steps with other sums. Energies are near 30 hartree and are sums of 50 products.
+    const Real limit = Real(1024) * e;
+    const auto compare = [&](Method method, Index n_alpha, Index n_beta) {
+        options.method = method;
+        const ScfProblem<Real> array{s, t, v, eri, {k, k, k, k}, n_alpha, n_beta, repulsion};
+        ScfProblem<Real> given{s, t, v, {}, {}, n_alpha, n_beta, repulsion, contract};
+        seen = {};
+        const auto old = solve(array, options), now = solve(given, options);
+        check(old.history.size() > 4, "The model converges too fast to be a test");
+        check(seen.calls == static_cast<int>(now.history.size()) && seen.sized, "One call for each step");
+        check(seen.same == (method == Method::rhf), "RHF passes half the density twice");
+        check(seen.beta_zero == (n_beta == 0), "A zero matrix without beta electrons");
+        // The first determinant is the same for both; no convergence enters.
+        close(now.history.front().total_energy, old.history.front().total_energy, limit);
+        close(now.history.front().max_residual, old.history.front().max_residual, limit);
+        // At convergence the error of the density is of the size of the threshold.
+        const Real loose = limit + Real(16) * options.orbital_gradient;
+        close(now.total, old.total, limit);
+        close(now.one_electron, old.one_electron, loose);
+        close(now.two_electron, old.two_electron, loose);
+        close(Real(now.one_electron + now.two_electron + repulsion), now.total, limit);
+        check(now.nuclear_repulsion == repulsion && now.unrestricted.has_value() == (method == Method::uhf),
+              "Members of the result");
+        const auto matrices = [&](const Matrix<Real>& x, const Matrix<Real>& y) {
+            for (Index j = 0; j < k; ++j)
+                for (Index i = 0; i < k; ++i) close(x(i, j), y(i, j), loose);
+        };
+        matrices(now.density, old.density);
+        for (Index i = 0; i < k; ++i) close(now.orbital_energies(i), old.orbital_energies(i), loose);
+        if (method == Method::uhf) {
+            matrices(now.unrestricted->density_alpha, old.unrestricted->density_alpha);
+            matrices(now.unrestricted->density_beta, old.unrestricted->density_beta);
+            for (Index i = 0; i < k; ++i)
+                close(now.unrestricted->orbital_energies_beta(i), old.unrestricted->orbital_energies_beta(i), loose);
+            close(now.unrestricted->spin_squared, old.unrestricted->spin_squared, loose);
+        }
+    };
+    compare(Method::rhf, 2, 2);
+    compare(Method::uhf, 3, 1);
+    compare(Method::uhf, 2, 0);
+
+    // -L + 1 + L with L = 8 / e: a plain sum loses the one.
+    TwoAo<Real> data;
+    data.t(0, 0) = -Real(4) / e;
+    data.eri[0] = Real(1);
+    options.method = Method::rhf;
+    auto plain = data.problem();
+    plain.nuclear_repulsion = Real(8) / e;
+    ScfProblem<Real> exact = plain;
+    exact.eri = {};
+    exact.eri_shape = {};
+    exact.two_electron = [&](View alpha, View beta) {
+        return two_electron_part<Real>(data.problem(), Method::rhf, alpha, beta, false);
+    };
+    check(solve(plain, options).total == Real(0), "The plain sum loses nothing: the test is empty");
+    check(solve(exact, options).total == Real(1), "The energy of the function path is not compensated");
+
+    // Refusals. Each has one fault.
+    const ScfProblem<Real> good{s, t, v, {}, {}, 2, 2, repulsion, contract};
+    const auto refused = [&](const ScfProblem<Real>& p) {
+        rejects([&] { (void)solve(p, options); }, ErrorKind::invalid_input, "");
+    };
+    (void)solve(good, options);
+    auto bad = good;
+    bad.eri = eri;
+    bad.eri_shape = {k, k, k, k};
+    refused(bad);
+    bad = good;
+    bad.eri = eri;
+    refused(bad);
+    bad = good;
+    bad.eri_shape = {k, k, k, k};
+    refused(bad);
+    bad = good;
+    bad.two_electron = nullptr; // neither
+    refused(bad);
+    bad = good;
+    bad.n_beta = 1; // the other checks stay
+    refused(bad);
+    const Matrix<Real> narrow(k, k - 1);
+    bad = good;
+    bad.kinetic = narrow;
+    refused(bad);
+    options.method = Method::rohf;
+    refused(good);
+    const Matrix<Real> zero(k, k);
+    for (const Method method : {Method::rhf, Method::uhf}) {
+        options.method = method;
+        rejects([&] { (void)spin_fock<Real>(good, method, zero, zero, false); }, ErrorKind::invalid_input, "");
+        rejects([&] { (void)two_electron_part<Real>(good, method, zero, zero, false); },
+                ErrorKind::invalid_input, "");
+        // A fault in either matrix, in the first call and in a later one.
+        const Real infinite = scalar_traits<Real>::largest() * Real(2);
+        const std::array<std::function<void(Matrix<Real>&)>, 6> faults{
+            [&](Matrix<Real>& g) { g = Matrix<Real>(k, k - 1); },
+            [&](Matrix<Real>& g) { g = Matrix<Real>(k + 1, k); },
+            [&](Matrix<Real>& g) { g = Matrix<Real>(); },
+            [&](Matrix<Real>& g) { g(1, 3) = g(1, 3) * (Real(1) + Real(4) * e); },
+            [&](Matrix<Real>& g) { g(4, 2) = g(2, 4) = infinite; },
+            [&](Matrix<Real>& g) { g(2, 2) = infinite - infinite; }};
+        for (const auto& fault : faults)
+            for (const bool beta : {false, true})
+                for (const int call : {1, 3}) {
+                    int calls = 0;
+                    bad = good;
+                    bad.two_electron = [&](View x, View y) {
+                        auto g = contract(x, y);
+                        if (++calls == call) { fault(beta ? g.beta : g.alpha); }
+                        return g;
+                    };
+                    refused(bad);
+                    check(calls == call, "The fault was not refused at once");
+                }
+        // An error of the function itself is passed on as it is.
+        for (const ErrorKind kind : {ErrorKind::internal_error, ErrorKind::numerical_failure}) {
+            int calls = 0;
+            bad = good;
+            bad.two_electron = [&](View x, View y) {
+                if (++calls == 2) { throw Error(kind, "of the caller", "there"); }
+                return contract(x, y);
+            };
+            try {
+                (void)solve(bad, options);
+                check(false, "An error of the function was lost");
+            } catch (const Error& error) {
+                check(error.kind() == kind && error.location() == "there" &&
+                          std::string_view(error.what()) == "of the caller", "An error of the function was changed");
+            }
+        }
+    }
+    // Only a run with valid matrices ends without convergence.
+    options.max_iterations = 2;
+    rejects([&] { (void)solve(good, options); }, ErrorKind::not_converged, "");
+}
+
 template <class Real> void run() {
     corrected_vectors<Real>();
     correction_stage<Real>();
@@ -1405,6 +1598,7 @@ template <class Real> void run() {
     restricted_open<Real>();
     spin_fock_and_dropped<Real>();
     two_electron_alone<Real>();
+    two_electron_function<Real>();
 }
 } // namespace
 

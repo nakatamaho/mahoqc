@@ -160,6 +160,23 @@ and which runs are accepted. Repeat the test when a library is changed. The size
 of `mpfr` is set at run time; for that type only, a call before the numerical context is established is an
 `internal_error`. The padding of the allocator is not counted. The planners multiply the size by their counts with their own range checks and messages.
 
+<a id="scaled-numbers"></a>
+### Scaled numbers
+
+Added in M14, part B. [`scaled.hpp`](../../modules/core/include/mahoqc/core/scaled.hpp), namespace
+`mahoqc::scaled`, has numbers `Scaled<Real>` that are zero or a mantissa from 1 to below 2 with a 64-bit
+power of two. They are for products whose factors leave the range of the type while the product does not,
+as in the Slater functions of [`basis`](basis.md#slater-functions) and their overlap in
+[`integrals`](integrals.md#slater-overlap). Values are not negative; the caller keeps the sign. There is no sum.
+
+- `make_scaled` is exact for every finite number, subnormal ones included. `to_real` rounds once, to a subnormal number or
+  zero below the range, and gives an infinity above it, which the caller has to test.
+- `*`, `/` and `root` round once, `power` once for each product.
+- `scaled_exponential(y)` is $e^{-y}$ with about one spacing of relative error for each 64 in $y$. For $y$ above
+  $2^{40}$ it returns the value at $2^{40}$, an upper bound.
+
+It is in `core` because `basis` and `integrals` both need it and `basis` may not use a header of `integrals`.
+
 ## Rules for templated code
 
 1. **No fixed floating-point type.** `double`, `float`, and `long double` do not

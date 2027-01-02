@@ -26,6 +26,7 @@ that do not themselves specify implementation have local canonical anchors.
 | [`SCF-EQ-106`](#scf-eq-106) | Errors of storing the step and of a lift | [`SCF-EQ-106`](#scf-eq-106) |
 | [`SCF-EQ-107`](#scf-eq-107) | Change of the Gram matrix by errors of the coefficients or the overlap | [`SCF-EQ-107`](#scf-eq-107) |
 | [`SCF-EQ-108`](#scf-eq-108) | Response of a determinant energy to a metric defect | [`SCF-EQ-108`](#scf-eq-108) |
+| [`SCF-EQ-151`](#scf-eq-151) | Energy after a step with lowered occupied levels | [`SCF-EQ-051`](../../formulation/scf/hartree-fock.md#scf-eq-051) |
 | [`ROH-EQ-101`](#roh-eq-101) | Shared rotation component of the derivative | [`ROH-EQ-101`](#roh-eq-101) |
 | [`ROH-EQ-102`](#roh-eq-102) | Half-closed-shell exchange coupling translation | [`ROH-EQ-102`](#roh-eq-102) |
 | [`UHF-EQ-102`](#uhf-eq-102) | Spin-raising norm as a sum over beta holes | [`UHF-EQ-102`](#uhf-eq-102) |
@@ -641,3 +642,29 @@ zero-sum coefficient subspace. A singular Gram matrix alone does not prove
 nonuniqueness of the constrained problem. Extrapolation chooses a trial
 operator only; the next determinant is built by diagonalization, and its
 physical energy and residual must be evaluated anew.
+
+<a id="level-shift"></a>
+## Energy after a step with lowered occupied levels
+
+Added on 2027-01-02. Write $D^{\sigma}$ for $\widetilde D^{\sigma}$ and $F^{\sigma}$ for $\widetilde F^{\sigma}$, in orthonormal coordinates.
+Assumptions: RHF or UHF, $D^{\sigma}$ and the next $D'^{\sigma}$ are projectors of the same rank $N_{\sigma}$, and $D'^{\sigma}$ occupies the lowest levels of
+[`SCF-EQ-051`](../../formulation/scf/hartree-fock.md#scf-eq-051). Let $\delta^{\sigma}=D'^{\sigma}-D^{\sigma}$, and let
+$\mathcal Q(\delta)=\sum_{\sigma}\operatorname{Tr}(G^{\sigma}[\delta]\delta^{\sigma})$ with the two-electron part $G^{\sigma}$ of the Fock matrix. The two-spin map $G$ is linear and self-adjoint in the trace pairing summed over both spins.
+The energy is quadratic in the densities, so that
+$E(D')-E(D)=\sum_{\sigma}\operatorname{Tr}(F^{\sigma}\delta^{\sigma})+\tfrac12\mathcal Q(\delta)$ exactly.
+
+The lowest levels minimize $\operatorname{Tr}[(F^{\sigma}-\eta D^{\sigma})D'^{\sigma}]$ over the projectors of rank $N_{\sigma}$. $D^{\sigma}$ itself is one of them,
+hence $\operatorname{Tr}(F^{\sigma}\delta^{\sigma})\le\eta\operatorname{Tr}(D^{\sigma}\delta^{\sigma})$. Two projectors of equal rank have
+$\operatorname{Tr}(D^{\sigma}\delta^{\sigma})=\operatorname{Tr}(D^{\sigma}D'^{\sigma})-N_{\sigma}=-\tfrac12\|\delta^{\sigma}\|_{\mathrm F}^2$. Together
+
+<a id="scf-eq-151"></a>
+**Equation `SCF-EQ-151`**
+
+$$
+E(D')-E(D)\le\tfrac12\Bigl[\mathcal Q(\delta)-\eta\sum_{\sigma}\|\delta^{\sigma}\|_{\mathrm F}^2\Bigr] .
+$$
+
+If $\mathcal Q(\delta)\le q\sum_{\sigma}\|\delta^{\sigma}\|_{\mathrm F}^2$ for every $\delta$, the energy falls in every step that changes the density as soon as $\eta>q$.
+For fixed $F$ and $D$, the norm of the step does not increase with $\eta$. For $\eta_1<\eta_2$, add the two minimizing inequalities, testing each minimizer against the other. This shows that the spin sum of $\operatorname{Tr}(D^{\sigma}X^{\sigma})$ for the minimizing projectors $X^{\sigma}$ does not decrease, so the sum of squared step norms does not increase. In RHF the same projector $P/2$ (the spin-summed density in orthonormal coordinates divided by two) stands for both spins, and both terms in the bound count twice. Neither the energy bound nor this comparison of steps covers fractional occupations, extrapolation or the disturbed initial diagonalization. The bound does not identify the stationary determinant reached or guarantee a decrease for $\eta<q$.
+The commutator does not change, since $D^{\sigma}$ commutes with itself. The inequality is tested in the [`nddo` module](../../../modules/nddo/tests/test_components.cpp) with
+densities of shifted steps.

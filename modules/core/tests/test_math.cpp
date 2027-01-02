@@ -1,6 +1,7 @@
 #include "test_support.hpp"
 
 #include "mahoqc/core/decimal.hpp"
+#include "mahoqc/core/scaled.hpp"
 #include "reference_values.hpp"
 
 #include <cstddef>
@@ -263,6 +264,53 @@ template <RealScalar From, RealScalar To> void test_conversion_pair() {
     }
 }
 
+// mahoqc/core/scaled.hpp. The conversions are exact down to the least positive
+// number, so that no tolerance appears but for the exponential, whose squares
+// double a relative error at most twice here.
+template <RealScalar Real> void test_scaled_numbers() {
+    using mahoqc::scaled::make_scaled;
+    const Real one = Real(1);
+    const Real normal = scalar_traits<Real>::smallest_normal();
+    const Real least = math::adjacent(Real(0), true);
+    const Real largest = scalar_traits<Real>::largest();
+    const auto exact = [&](const Real& x) {
+        const auto scaled = make_scaled(x);
+        MAHOQC_CHECK(scaled.mantissa >= one && scaled.mantissa < Real(2));
+        MAHOQC_CHECK(to_real(scaled) == x);
+    };
+    for (const int k : {1, 2, 3, 5, 7, 1023}) {
+        exact(Real(Real(k) * least));
+        exact(Real(Real(k) * normal));
+        exact(Real(Real(k)));
+        exact(Real(one / Real(k)));
+        exact(Real(largest / Real(k)));
+    }
+    // Every power of two from the least number to above the smallest normal one, and its neighbors.
+    for (Real x = least; x <= Real(8) * normal; x = Real(2) * x) {
+        exact(x);
+        exact(math::adjacent(x, true));
+        MAHOQC_CHECK(make_scaled(x).mantissa == one);
+    }
+    const std::int64_t below = make_scaled(normal).exponent - make_scaled(least).exponent;
+    MAHOQC_CHECK(below == (least < normal ? scalar_traits<Real>::precision() - 1 : 0));
+    const auto zero = make_scaled(Real(0));
+    MAHOQC_CHECK(zero.mantissa == Real(0) && zero.exponent == 0 && to_real(zero) == Real(0));
+
+    const auto small = make_scaled(least);
+    const auto large = make_scaled(largest);
+    MAHOQC_CHECK(to_real(small * large) == Real(least * largest));
+    MAHOQC_CHECK(to_real(make_scaled(Real(Real(3) * least)) / small) == Real(3));
+    MAHOQC_CHECK(to_real(small / make_scaled(Real(Real(4) * least))) == Real(one / Real(4)));
+    MAHOQC_CHECK((zero / large).exponent == 0);
+    MAHOQC_CHECK(to_real(power(large, 3) / power(large, 2)) > Real(largest / Real(2)));
+    MAHOQC_CHECK(to_real(root(small * small)) == least);
+    MAHOQC_CHECK(to_real(small * small) == Real(0) && !math::is_finite(to_real(large * large)));
+    for (const int y : {0, 1, 63, 64, 65}) {
+        MAHOQC_CHECK(agree(to_real(mahoqc::scaled::scaled_exponential(Real(y))), math::exp(Real(-y)),
+                           function_units));
+    }
+}
+
 } // namespace
 
 int main() {
@@ -273,6 +321,7 @@ int main() {
             test_elementary_functions<Real>();
             test_integer_power<Real>();
             test_from_integer<Real>();
+            test_scaled_numbers<Real>();
             test_against_reference_values<Real>();
         });
         mahoqc::test::for_each_real_type([]<typename From>(std::type_identity<From>) {

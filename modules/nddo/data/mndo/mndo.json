@@ -1,0 +1,21 @@
+{
+ "schema": {"name": "mahoqc-nddo-parameters", "version": 1},
+ "name": "mndo",
+ "units": {"u": "electronvolt", "beta": "electronvolt", "g": "electronvolt", "zeta": "reciprocal_bohr", "alpha": "reciprocal_angstrom", "gaussian_b": "reciprocal_angstrom_squared", "gaussian_c": "angstrom"},
+ "elements": [
+  {"symbol": "H", "core_charge": 1, "n": {"s": 1}, "ground_configuration": {"s": 1}, "u": {"s": "-11.906276"}, "beta": {"s": "-6.989064"}, "zeta": {"s": "1.331967"}, "g_ss": "12.848", "alpha": "2.544134", "gaussians": []},
+  {"symbol": "B", "core_charge": 3, "n": {"s": 2, "p": 2}, "ground_configuration": {"s": 2, "p": 1}, "u": {"s": "-34.547130", "p": "-23.121690"}, "beta": {"s": "-8.252054", "p": "-8.252054"}, "zeta": {"s": "1.506801", "p": "1.506801"}, "g_ss": "10.59", "g_sp": "9.56", "g_pp": "8.86", "g_p2": "7.86", "h_sp": "1.81", "alpha": "2.134993", "gaussians": []},
+  {"symbol": "C", "core_charge": 4, "n": {"s": 2, "p": 2}, "ground_configuration": {"s": 2, "p": 2}, "u": {"s": "-52.279745", "p": "-39.205558"}, "beta": {"s": "-18.985044", "p": "-7.934122"}, "zeta": {"s": "1.787537", "p": "1.787537"}, "g_ss": "12.23", "g_sp": "11.47", "g_pp": "11.08", "g_p2": "9.84", "h_sp": "2.43", "alpha": "2.546380", "gaussians": []},
+  {"symbol": "N", "core_charge": 5, "n": {"s": 2, "p": 2}, "ground_configuration": {"s": 2, "p": 3}, "u": {"s": "-71.932122", "p": "-57.172319"}, "beta": {"s": "-20.495758", "p": "-20.495758"}, "zeta": {"s": "2.255614", "p": "2.255614"}, "g_ss": "13.59", "g_sp": "12.66", "g_pp": "12.98", "g_p2": "11.59", "h_sp": "3.14", "alpha": "2.861342", "gaussians": []},
+  {"symbol": "O", "core_charge": 6, "n": {"s": 2, "p": 2}, "ground_configuration": {"s": 2, "p": 4}, "u": {"s": "-99.644309", "p": "-77.797472"}, "beta": {"s": "-32.688082", "p": "-32.688082"}, "zeta": {"s": "2.699905", "p": "2.699905"}, "g_ss": "15.42", "g_sp": "14.48", "g_pp": "14.52", "g_p2": "12.98", "h_sp": "3.94", "alpha": "3.160604", "gaussians": []},
+  {"symbol": "F", "core_charge": 7, "n": {"s": 2, "p": 2}, "ground_configuration": {"s": 2, "p": 5}, "u": {"s": "-131.071548", "p": "-105.782137"}, "beta": {"s": "-48.290460", "p": "-36.508540"}, "zeta": {"s": "2.848487", "p": "2.848487"}, "g_ss": "16.92", "g_sp": "17.25", "g_pp": "16.71", "g_p2": "14.91", "h_sp": "4.83", "alpha": "3.419661", "gaussians": []}
+ ],
+ "atomic_heats": [
+  {"symbol": "H", "value": "52.102", "unit": "kilocalorie_per_mole", "source": "dewar-thiel-1977a"},
+  {"symbol": "B", "value": "135.70", "unit": "kilocalorie_per_mole", "source": "dewar-thiel-1977a"},
+  {"symbol": "C", "value": "170.89", "unit": "kilocalorie_per_mole", "source": "dewar-thiel-1977a"},
+  {"symbol": "N", "value": "113.00", "unit": "kilocalorie_per_mole", "source": "dewar-thiel-1977a"},
+  {"symbol": "O", "value": "59.559", "unit": "kilocalorie_per_mole", "source": "dewar-thiel-1977a"},
+  {"symbol": "F", "value": "18.86", "unit": "kilocalorie_per_mole", "source": "dewar-thiel-1977a"}
+ ]
+}

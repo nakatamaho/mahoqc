@@ -1,6 +1,7 @@
 # The integrals module: the Boys function, the overlap, kinetic-energy,
 # nuclear-attraction, and electron-repulsion integrals over Cartesian and
-# solid-harmonic basis functions, and their range checks. See
+# solid-harmonic basis functions, and their range checks; the overlap of Slater
+# functions. See
 # docs/design/integrals.md.
 #
 # integrals depends on core, linalg (the containers Matrix and Tensor4; no BLAS
@@ -12,6 +13,7 @@ add_library(mahoqc_integrals
     src/boys_instances.cpp
     src/integrals.cpp
     src/integrals_instances.cpp
+    src/slater_overlap.cpp
 )
 add_library(mahoqc::integrals ALIAS mahoqc_integrals)
 

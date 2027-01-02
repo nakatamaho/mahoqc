@@ -161,7 +161,7 @@ for published parameter sets in
 [`SOURCE_INDEPENDENCE.md`](../../SOURCE_INDEPENDENCE.md#published-parameter-sets).
 The set is used only inside that method and its name is written to the output.
 
-The first is `MNDO1977` for MNDO, AM1, PM3 and PM6 (M14, proposed): bohr 0.529167 Å and hartree 27.21 eV ([`PM6-EQ-001`](../formulation/nddo/pm6.md#pm6-eq-001), [use](nddo.md#constants)).
+The first is `MNDO1977` for MNDO, AM1 and PM3 (M14, part B) and later PM6: bohr 0.529167 Å and hartree 27.21 eV ([`PM6-EQ-001`](../formulation/nddo/pm6.md#pm6-eq-001), [use](nddo.md#constants)). Its one definition site is [`constants.hpp`](../../modules/nddo/include/mahoqc/nddo/constants.hpp) of the `nddo` module.
 
 ## Isotope data
 

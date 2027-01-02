@@ -124,6 +124,7 @@ add_subdirectory(modules/symmetry)
 add_subdirectory(modules/optimization)
 add_subdirectory(modules/frequencies)
 add_subdirectory(modules/scf_gradient)
+add_subdirectory(modules/nddo)
 add_subdirectory(modules/rdm)
 add_subdirectory(modules/posthf)
 add_subdirectory(modules/ci)
@@ -146,6 +147,13 @@ set(isotope_directory ${CMAKE_INSTALL_DATADIR}/mahoqc/isotopes)
 mahoqc_mirror_directory(mahoqc_isotope_data ${isotope_source} ${CMAKE_BINARY_DIR}/${isotope_directory})
 install(CODE "file(REMOVE_RECURSE \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${isotope_directory}\")")
 install(DIRECTORY ${isotope_source}/ DESTINATION ${isotope_directory})
+
+# The parameter sets of the nddo module (docs/design/nddo.md, "Parameter sets").
+set(nddo_source ${CMAKE_SOURCE_DIR}/modules/nddo/data)
+set(nddo_directory ${CMAKE_INSTALL_DATADIR}/mahoqc/nddo)
+mahoqc_mirror_directory(mahoqc_nddo_data ${nddo_source} ${CMAKE_BINARY_DIR}/${nddo_directory})
+install(CODE "file(REMOVE_RECURSE \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${nddo_directory}\")")
+install(DIRECTORY ${nddo_source}/ DESTINATION ${nddo_directory})
 
 # The executables, one per module that performs a calculation. See
 # docs/design/architecture.md and apps/README.md.
@@ -391,9 +399,14 @@ if(Python3_Interpreter_FOUND)
     set_tests_properties(symbolic-slater-overlap symbolic-nddo-integrals PROPERTIES
         LABELS "M14;nddo;symbolic" SKIP_RETURN_CODE 77)
     set_tests_properties(symbolic-nddo-fock symbolic-nddo-one-center PROPERTIES LABELS "M14;nddo;symbolic")
+    add_test(NAME symbolic-scf-level-shift
+        COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/symbolic/verify_scf_level_shift.py)
+    set_tests_properties(symbolic-scf-level-shift PROPERTIES LABELS "M14;scf;symbolic" SKIP_RETURN_CODE 77)
     # The list of printed values (docs/verification/nddo.md, "Cases").
     add_test(NAME nddo-cases COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-nddo-cases.py)
-    set_tests_properties(nddo-cases PROPERTIES LABELS "M14;nddo")
+    # The parameter files and their records; planted faults (docs/design/nddo.md, "Parameter sets").
+    add_test(NAME nddo-data COMMAND Python3::Interpreter ${CMAKE_SOURCE_DIR}/tools/check-nddo-data.py --self-test)
+    set_tests_properties(nddo-cases nddo-data PROPERTIES LABELS "M14;nddo")
     # The exact verification of the M7 derivation except the angular-momentum
     # transformations (docs/verification/ci.md, "Mathematical checks"); the
     # long variant extends the exhaustive multiplet counts to ten open shells.

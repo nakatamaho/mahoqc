@@ -27,7 +27,7 @@ threads, and error reporting are specified in
 | 2 | [`frequencies`](gradients.md#modules) | Method-independent finite-difference Hessian of gradients, mass weighting, projection and harmonic analysis behind its own gradient provider interface, which also returns the energy (M5, owner decision of 2026-12-13; energy required by judge decision of 2026-12-13) |
 | 2 | [`rdm`](rdm.md) | Packed reduced density matrices of orders 1 to 4, contraction, expectation values and N-representability conditions, independent of the method that produces them (M8 part A, reviewed and judged on 2026-12-23) |
 | 3 | [`scf_gradient`](gradients.md) | Hartree–Fock nuclear gradients and the Hartree–Fock adapters to the provider interfaces of `optimization` and `frequencies` (M5); the [contraction of correlation weights](mp2-gradients.md#contraction) with the derivative integrals (M10, part C); an [evaluator with a method](mp2-gradients.md#path-evaluator) for paths (part E) |
-| 3 | `nddo` | NDDO semi-empirical Hamiltonians |
+| 3 | [`nddo`](nddo.md) | NDDO semi-empirical Hamiltonians: MNDO, AM1 and PM3 for elements with s and p functions (M14, part B) |
 | 3 | `dispersion` | Dispersion and related empirical corrections |
 | 3 | `xtb` | Extended tight-binding Hamiltonians |
 | 3 | `dft` | Grids and exchange-correlation functionals |
@@ -67,7 +67,7 @@ Gram–Schmidt) use plain arrays and keep this so (judge decision of
 `core`, `linalg`, and `system`, and not on each other (owner decision of
 2026-12-13); in layer 3, `scf_gradient` depends on `core`, `linalg`,
 `system`, `basis`, `integrals`, `symmetry`, `scf`, `optimization`, and
-`frequencies`, for whose provider interfaces it supplies adapters ([`gradients.md`](gradients.md#modules)); in layer 4, `ci` depends on `core`, `linalg`, `scf`, `symmetry` and `posthf` ([`ci.md`](ci.md)), of which M7 part A links only `core` and `linalg`. In M8 `rdm` in layer 2 depends only on `core` and `linalg` (part A), and `ci` depends on `rdm` (part B), never the reverse ([`rdm.md`](rdm.md#modules-and-dependencies)). In M9 `cc` in layer 4 may depend on `core`, `linalg`, `scf`, `symmetry` and `posthf`, of which part A links only `core` and `linalg` and part B also `scf` and `posthf`, and not on `ci` ([`cc.md`](cc.md#modules)); since M11 part E it also depends on `rdm`, for the container of its [density matrices](cc-gradients.md#order-two). In M10 `response_gradient` in layer 4 depends on `core`, `linalg`, `scf` and `symmetry` alone and on no module of a correlation method ([`mp2-gradients.md`](mp2-gradients.md#response-interfaces)); a test reads its includes and links. The rule is enforced by the CMake target graph: a module links only
+`frequencies`, for whose provider interfaces it supplies adapters ([`gradients.md`](gradients.md#modules)), and `nddo` depends on `core`, `io`, `linalg`, `system`, `basis`, `integrals` and `scf` ([`nddo.md`](nddo.md#modules)); in layer 4, `ci` depends on `core`, `linalg`, `scf`, `symmetry` and `posthf` ([`ci.md`](ci.md)), of which M7 part A links only `core` and `linalg`. In M8 `rdm` in layer 2 depends only on `core` and `linalg` (part A), and `ci` depends on `rdm` (part B), never the reverse ([`rdm.md`](rdm.md#modules-and-dependencies)). In M9 `cc` in layer 4 may depend on `core`, `linalg`, `scf`, `symmetry` and `posthf`, of which part A links only `core` and `linalg` and part B also `scf` and `posthf`, and not on `ci` ([`cc.md`](cc.md#modules)); since M11 part E it also depends on `rdm`, for the container of its [density matrices](cc-gradients.md#order-two). In M10 `response_gradient` in layer 4 depends on `core`, `linalg`, `scf` and `symmetry` alone and on no module of a correlation method ([`mp2-gradients.md`](mp2-gradients.md#response-interfaces)); a test reads its includes and links. The rule is enforced by the CMake target graph: a module links only
 the targets it is allowed to use, and its public headers include only those
 modules' public headers.
 
@@ -204,7 +204,7 @@ directory `modules/basis/data/bse/` is copied into
 `<build>/<datadir>/mahoqc/basis/bse/` and installed into
 `<prefix>/<datadir>/mahoqc/basis/bse/`. `<bindir>` and `<datadir>` are
 `CMAKE_INSTALL_BINDIR` and `CMAKE_INSTALL_DATADIR` of `GNUInstallDirs`, by
-default `bin` and `share`.
+default `bin` and `share`. The [parameter sets](nddo.md#parameter-sets) of `nddo` go to `<datadir>/mahoqc/nddo/` in both trees in the same way.
 
 - The build-tree copy mirrors the source directory: when a file is added,
   removed, or changed there, the build removes the copy and copies the

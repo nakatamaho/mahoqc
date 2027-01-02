@@ -210,6 +210,7 @@ DII-EQ-001	active	docs/formulation/scf/hartree-fock.md	dii-eq-001
 DII-EQ-002	active	docs/formulation/scf/hartree-fock.md	dii-eq-002
 SCF-EQ-005	active	docs/formulation/scf/hartree-fock.md	scf-eq-005
 SCF-EQ-006	active	docs/formulation/scf/hartree-fock.md	scf-eq-006
+SCF-EQ-051	active	docs/formulation/scf/hartree-fock.md	scf-eq-051
 SCF-EQ-101	active	docs/derivations/scf/hartree-fock.md	scf-eq-101
 RHF-EQ-101	active	docs/derivations/scf/hartree-fock.md	rhf-eq-101
 RHF-EQ-102	active	docs/derivations/scf/hartree-fock.md	rhf-eq-102
@@ -226,6 +227,7 @@ SCF-EQ-110	active	docs/derivations/scf/hartree-fock.md	scf-eq-110
 SCF-EQ-111	active	docs/derivations/scf/hartree-fock.md	scf-eq-111
 SCF-EQ-112	active	docs/derivations/scf/hartree-fock.md	scf-eq-112
 SCF-EQ-113	active	docs/derivations/scf/hartree-fock.md	scf-eq-113
+SCF-EQ-151	active	docs/derivations/scf/hartree-fock.md	scf-eq-151
 ROH-EQ-101	active	docs/derivations/scf/hartree-fock.md	roh-eq-101
 ROH-EQ-102	active	docs/derivations/scf/hartree-fock.md	roh-eq-102
 UHF-EQ-102	active	docs/derivations/scf/hartree-fock.md	uhf-eq-102

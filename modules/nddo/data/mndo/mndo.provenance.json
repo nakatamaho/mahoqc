@@ -1,0 +1,84 @@
+{
+  "schema": {
+    "name": "mahoqc-nddo-parameters-provenance",
+    "version": 1
+  },
+  "name": "mndo",
+  "file": "mndo.json",
+  "sha256": "113f36e00a09e0d0a2e7463e1de958127282025a3f9703441a9cad05c58fe90a",
+  "date": "2027-01-01",
+  "blocks": [
+    {
+      "content": "u, zeta, beta, alpha",
+      "elements": [
+        "H",
+        "B",
+        "C",
+        "N",
+        "O",
+        "F"
+      ],
+      "source": "dewar-thiel-1977a",
+      "doi": "10.1021/ja00457a004",
+      "place": "table III, p. 4905",
+      "units_as_printed": "eV; atomic units for zeta; reciprocal angstrom for alpha",
+      "entered_by": "two AI agents, each alone, from the page image; the two transcriptions are equal but for the value under corrections, if any",
+      "seen_again_by": "Claude Opus 5.6 (AI agent, Pi), on the page image",
+      "note": "One exponent is printed for s and p and stored for both. One value of beta is printed for B, N and O and stored for both."
+    },
+    {
+      "content": "g_ss, g_sp, g_pp, g_p2, h_sp",
+      "elements": [
+        "H",
+        "B",
+        "C",
+        "N",
+        "O",
+        "F"
+      ],
+      "source": "bingham-1975",
+      "doi": "10.1021/ja00839a001",
+      "place": "table I, p. 1290",
+      "units_as_printed": "eV",
+      "entered_by": "two AI agents, each alone, from the page image; the two transcriptions are equal but for the value under corrections, if any",
+      "seen_again_by": "Claude Opus 5.6 (AI agent, Pi), on the page image",
+      "note": "g_p2 is printed as g_pp'. h_pp is not stored; it follows from NDO-EQ-008. The paper of the method gives no table of these integrals; that they are its numbers is derived in MND-EQ-106 and MND-TR-005."
+    },
+    {
+      "content": "atomic_heats",
+      "elements": [
+        "H",
+        "B",
+        "C",
+        "N",
+        "O",
+        "F"
+      ],
+      "source": "dewar-thiel-1977a",
+      "doi": "10.1021/ja00457a004",
+      "place": "table IV, p. 4905",
+      "units_as_printed": "kcal/mol",
+      "entered_by": "two AI agents, each alone, from the page image; the two transcriptions are equal but for the value under corrections, if any",
+      "seen_again_by": "Claude Opus 5.6 (AI agent, Pi), on the page image"
+    }
+  ],
+  "corrections": [
+    {
+      "element": "O",
+      "value": "u.s",
+      "printed": "-99.643.09",
+      "stored": "-99.644309",
+      "source": "MND-EQ-106 in docs/derivations/nddo/mndo-am1-pm3.md",
+      "reason": "A digit is missing in the print. The printed energy of the atom with the integrals of 1975 gives the stored value.",
+      "undecidable": "U-02"
+    }
+  ],
+  "not_printed": [
+    {
+      "content": "n, core_charge, ground_configuration",
+      "reason": "Valence shell and valence electrons of main-group atoms. Not listed in the paper; printed energies of atoms and heats agree."
+    }
+  ],
+  "other_programs": "No number comes from a program, from its files or from its output.",
+  "decision": "Owner decision of 2027-01-01: the numbers are committed as data, under the rules for published parameter sets in SOURCE_INDEPENDENCE.md."
+}

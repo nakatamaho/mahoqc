@@ -31,6 +31,11 @@ Orthogonalization<R> reduce_overlap(linalg::ConstMatrixView<R> overlap, const R&
 
 enum class Method { rhf, uhf, rohf };
 
+// The two-electron parts F^alpha - h and F^beta - h of the spin Fock matrices.
+template <RealScalar Real> struct TwoElectronPart {
+    linalg::Matrix<Real> alpha, beta;
+};
+
 template <RealScalar Real> struct ScfProblem {
     linalg::ConstMatrixView<Real> overlap, kinetic, attraction;
     // All four ERI extents equal overlap.rows(); first index varies fastest.
@@ -38,6 +43,15 @@ template <RealScalar Real> struct ScfProblem {
     std::array<Index, 4> eri_shape;
     Index n_alpha, n_beta;
     Real nuclear_repulsion;
+    // In place of `eri`, which is then empty with a shape of zeros: gives the two-electron
+    // parts for the spin densities P^alpha and P^beta (docs/design/scf.md, "Two-electron
+    // function"). Only solve() for RHF and UHF takes it. RHF passes half the density twice
+    // and uses the first matrix. The views are valid during the call. Both matrices must be
+    // K x K, finite and exactly symmetric, or solve() throws invalid_input; an exception of
+    // the function passes through solve() unchanged.
+    std::function<TwoElectronPart<Real>(linalg::ConstMatrixView<Real> alpha,
+                                        linalg::ConstMatrixView<Real> beta)>
+        two_electron{};
 };
 
 // SYM-EQ-011/012. Species indices refer to the application's current
@@ -134,6 +148,7 @@ template <RealScalar Real> std::optional<Real> metric_limit(const ScfResult<Real
 // matrices and the repulsion integrals of `problem` are used; the electron
 // counts are ignored. With `compensated` the AO sums use the compensated
 // summation of the symmetry-enabled SCF. Used by the M5 gradient (GRD-EQ-003).
+// Reads `eri`; a problem with `two_electron` is refused with invalid_input.
 template <RealScalar Real> struct SpinFock {
     linalg::Matrix<Real> alpha, beta;
     Real one_electron, two_electron;
@@ -149,9 +164,7 @@ SpinFock<Real> spin_fock(const ScfProblem<Real>& problem, Method method,
 // lost for small densities, as they are in h + G - h. Used by the orbital response.
 // Only shapes are tested, invalid_input as in spin_fock. The matrices and integrals are the
 // caller's: a density that is not finite gives elements that are not finite.
-template <RealScalar Real> struct TwoElectronPart {
-    linalg::Matrix<Real> alpha, beta;
-};
+// Reads `eri`; a problem with `two_electron` is refused with invalid_input.
 template <RealScalar Real>
 TwoElectronPart<Real> two_electron_part(const ScfProblem<Real>& problem, Method method,
                                         linalg::ConstMatrixView<Real> alpha_density,
