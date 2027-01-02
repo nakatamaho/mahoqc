@@ -1,0 +1,271 @@
+{
+  "schema": {
+    "name": "mahoqc-output",
+    "version": 3
+  },
+  "status": "success",
+  "provenance": {
+    "program": "mahoqc-nddo",
+    "version": "20270102-m023-dev",
+    "source_revision": "faa2bbfecb554088961f68d87cf98db83511c2cf",
+    "compiler": "GNU 15.2.0",
+    "libraries": {
+      "c_library": "glibc 2.43",
+      "blas_lapack": "BLAS and LAPACK: libopenblas64.so; OpenBLAS configuration: OpenBLAS 0.3.32  USE64BITINT NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=128",
+      "gmp": "6.3.0",
+      "mpfr": "4.2.2",
+      "mpc": "1.3.1",
+      "gmpfrxx_mkii": "1.5.0",
+      "mplapack": "3.0.1 (revision f1575f6)"
+    },
+    "processor": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+    "scalar_type": {
+      "name": "binary128",
+      "precision_bits": 113,
+      "rounding": "nearest_even"
+    },
+    "constants_set": "CODATA2022",
+    "data_files": [
+      {
+        "kind": "nddo_parameters",
+        "name": "mndo",
+        "file": "mndo/mndo.json",
+        "sha256": "113f36e00a09e0d0a2e7463e1de958127282025a3f9703441a9cad05c58fe90a",
+        "reference": "dewar-thiel-1977a"
+      }
+    ],
+    "threads": {
+      "linear_algebra": 1
+    },
+    "method_constants_set": "MNDO1977"
+  },
+  "input": {
+    "schema": {
+      "name": "mahoqc-input",
+      "version": 2
+    },
+    "system": {
+      "geometry": {
+        "unit": "angstrom",
+        "atoms": [
+          {
+            "element": "H",
+            "position": [
+              0.018832628,
+              0.0033049056,
+              0.0524155204
+            ]
+          },
+          {
+            "element": "H",
+            "position": [
+              0.0218861909,
+              0.0011625909,
+              0.715701188
+            ]
+          }
+        ]
+      },
+      "charge": 0,
+      "multiplicity": 1
+    },
+    "output": {
+      "directory": ".",
+      "prefix": "input",
+      "inline_limit": 1024
+    },
+    "numerics": {
+      "scalar_type": "binary128",
+      "threads": 1,
+      "thresholds": {
+        "energy_change": "1.70542400297138821617099625728605450e-26",
+        "orbital_gradient": "4.13590306276513837435704346034980869e-25"
+      }
+    },
+    "symmetry": {
+      "enabled": false
+    },
+    "method": {
+      "name": "mndo",
+      "reference": "rhf",
+      "max_iterations": 200,
+      "guess": "all"
+    }
+  },
+  "thresholds": {
+    "energy_change": "1.70542400297138821617099625728605450e-26",
+    "orbital_gradient": "4.13590306276513837435704346034980869e-25"
+  },
+  "results": {
+    "energy": {
+      "total": {
+        "value": "-1.04000094700980076299798365457940990e+00",
+        "unit": "hartree"
+      },
+      "electronic": {
+        "value": "-1.59664349252043553401842175129915797e+00",
+        "unit": "hartree"
+      },
+      "core_repulsion": {
+        "value": "5.56642545510634771020438096719747968e-01",
+        "unit": "hartree"
+      },
+      "total_electronvolt": {
+        "value": "-2.82998674652698795620811125365122369e+01",
+        "unit": "electronvolt"
+      }
+    },
+    "heat_of_formation": {
+      "value": "1.15384247090249539980047005874081972e-03",
+      "unit": "hartree"
+    },
+    "heat_of_formation_kilocalorie_per_mole": {
+      "value": "7.24047082067458954004740970183694900e-01",
+      "unit": "kilocalorie_per_mole"
+    },
+    "inferred_rules": [],
+    "starts": [
+      {
+        "name": "core",
+        "converged": true,
+        "selected": true,
+        "total_energy": {
+          "value": "-1.04000094700980076299798365457940990e+00",
+          "unit": "hartree"
+        },
+        "iterations": 2,
+        "shifted_steps": 0,
+        "ambiguous": false
+      },
+      {
+        "name": "atoms",
+        "converged": true,
+        "selected": false,
+        "total_energy": {
+          "value": "-1.04000094700980076299798365457940990e+00",
+          "unit": "hartree"
+        },
+        "iterations": 2,
+        "shifted_steps": 0,
+        "ambiguous": false
+      },
+      {
+        "name": "shifted",
+        "converged": true,
+        "selected": false,
+        "total_energy": {
+          "value": "-1.04000094700980076299798365457940971e+00",
+          "unit": "hartree"
+        },
+        "iterations": 8,
+        "shifted_steps": 4,
+        "ambiguous": false
+      }
+    ],
+    "orbitals": {
+      "spatial": {
+        "energies": {
+          "unit": "hartree",
+          "shape": [
+            2
+          ],
+          "values": [
+            "-5.78702665998519017225975124670405831e-01",
+            "1.75762812038695543395463916039389284e-01"
+          ]
+        },
+        "occupations": [
+          2,
+          0
+        ],
+        "labels": null,
+        "coefficients": {
+          "unit": "dimensionless",
+          "shape": [
+            2,
+            2
+          ],
+          "file": "input.coefficients_spatial.bin",
+          "element_type": "binary128",
+          "complex": false,
+          "byte_order": "little",
+          "symmetry": "none",
+          "sha256": "1b6b704d6ec9b7650ea2351b12bceae0288762ff986d7fd4fa3a89dbce0ad504"
+        }
+      }
+    },
+    "densities": {
+      "total": {
+        "unit": "dimensionless",
+        "shape": [
+          2,
+          2
+        ],
+        "file": "input.density_total.bin",
+        "element_type": "binary128",
+        "complex": false,
+        "byte_order": "little",
+        "symmetry": "none",
+        "sha256": "ef9e07c1018712ce475658767365649c11de296d67c46c6459b94e52958e9f3f"
+      }
+    },
+    "electron_counts": {
+      "n_alpha": 1,
+      "n_beta": 1
+    },
+    "iterations": [
+      {
+        "iteration": 1,
+        "total_energy": {
+          "value": "-1.04000094700980076299798365457940990e+00",
+          "unit": "hartree"
+        },
+        "energy_change": null,
+        "max_residual": {
+          "value": "0.00000000000000000000000000000000000e+00",
+          "unit": "hartree"
+        },
+        "diis_vectors": 1,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      },
+      {
+        "iteration": 2,
+        "total_energy": {
+          "value": "-1.04000094700980076299798365457940990e+00",
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": "0.00000000000000000000000000000000000e+00",
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": "0.00000000000000000000000000000000000e+00",
+          "unit": "hartree"
+        },
+        "diis_vectors": 0,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      }
+    ],
+    "atoms": [
+      {
+        "core_charge": 1,
+        "population": "1.00000000000000000000000000000000019e+00",
+        "net_charge": "-1.92592994438723585305597794258492732e-34"
+      },
+      {
+        "core_charge": 1,
+        "population": "1.00000000000000000000000000000000019e+00",
+        "net_charge": "-1.92592994438723585305597794258492732e-34"
+      }
+    ],
+    "parameter_set": {
+      "name": "mndo",
+      "file": "mndo/mndo.json",
+      "sha256": "113f36e00a09e0d0a2e7463e1de958127282025a3f9703441a9cad05c58fe90a",
+      "reference": "dewar-thiel-1977a"
+    }
+  },
+  "warnings": []
+}

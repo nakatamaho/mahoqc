@@ -1,0 +1,355 @@
+{
+  "schema": {
+    "name": "mahoqc-output",
+    "version": 3
+  },
+  "status": "success",
+  "provenance": {
+    "program": "mahoqc-nddo",
+    "version": "20270102-m023-dev",
+    "source_revision": "faa2bbfecb554088961f68d87cf98db83511c2cf",
+    "compiler": "GNU 15.2.0",
+    "libraries": {
+      "c_library": "glibc 2.43",
+      "blas_lapack": "BLAS and LAPACK: libopenblas64.so; OpenBLAS configuration: OpenBLAS 0.3.32  USE64BITINT NO_LAPACKE DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=128",
+      "gmp": "6.3.0",
+      "mpfr": "4.2.2",
+      "mpc": "1.3.1",
+      "gmpfrxx_mkii": "1.5.0",
+      "mplapack": "3.0.1 (revision f1575f6)"
+    },
+    "processor": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+    "scalar_type": {
+      "name": "binary64",
+      "precision_bits": 53,
+      "rounding": "nearest_even"
+    },
+    "constants_set": "CODATA2022",
+    "data_files": [
+      {
+        "kind": "nddo_parameters",
+        "name": "pm3",
+        "file": "pm3/pm3.json",
+        "sha256": "d2d0643c3fc156de6f1dc530831599ef80aee75595484fcbee79866420808e98",
+        "reference": "stewart-1989"
+      }
+    ],
+    "threads": {
+      "linear_algebra": 1
+    },
+    "method_constants_set": "MNDO1977"
+  },
+  "input": {
+    "schema": {
+      "name": "mahoqc-input",
+      "version": 2
+    },
+    "system": {
+      "geometry": {
+        "unit": "angstrom",
+        "atoms": [
+          {
+            "element": "P",
+            "position": [
+              0.0188949672,
+              0.0032611768,
+              0.1016578764
+            ]
+          },
+          {
+            "element": "P",
+            "position": [
+              0.0218238517,
+              0.0012063197,
+              1.816458832
+            ]
+          }
+        ]
+      },
+      "charge": 0,
+      "multiplicity": 1
+    },
+    "output": {
+      "directory": ".",
+      "prefix": "input",
+      "inline_limit": 1024
+    },
+    "numerics": {
+      "scalar_type": "binary64",
+      "threads": 1,
+      "thresholds": {
+        "energy_change": 4.800341815181652e-12,
+        "orbital_gradient": 1.455191522836688e-11
+      }
+    },
+    "symmetry": {
+      "enabled": false
+    },
+    "method": {
+      "name": "pm3",
+      "reference": "rhf",
+      "max_iterations": 200,
+      "guess": "all"
+    }
+  },
+  "thresholds": {
+    "energy_change": 4.800341815181652e-12,
+    "orbital_gradient": 1.455191522836688e-11
+  },
+  "results": {
+    "energy": {
+      "total": {
+        "value": -8.859706536016944e+00,
+        "unit": "hartree"
+      },
+      "electronic": {
+        "value": -1.4273414041313464e+01,
+        "unit": "hartree"
+      },
+      "core_repulsion": {
+        "value": 5.41370750529652e+00,
+        "unit": "hartree"
+      },
+      "total_electronvolt": {
+        "value": -2.410848965776009e+02,
+        "unit": "electronvolt"
+      }
+    },
+    "heat_of_formation": {
+      "value": 5.0989763070592664e-02,
+      "unit": "hartree"
+    },
+    "heat_of_formation_kilocalorie_per_mole": {
+      "value": 3.199655940701936e+01,
+      "unit": "kilocalorie_per_mole"
+    },
+    "inferred_rules": [
+      {
+        "id": "U-05",
+        "kind": "choice",
+        "message": "PM3 uses accepted atomic heats: one decimal for Al and Si, two for P, S, Cl, Br and I."
+      },
+      {
+        "id": "U-13",
+        "kind": "choice",
+        "message": "PM3 uses the MNDO1977 length conversion in its integrals."
+      },
+      {
+        "id": "U-23",
+        "kind": "inferred",
+        "message": "The Gaussian core terms use the product of the core charges divided by distance in angstrom, in eV."
+      }
+    ],
+    "starts": [
+      {
+        "name": "core",
+        "converged": true,
+        "selected": false,
+        "total_energy": {
+          "value": -8.622696009264658e+00,
+          "unit": "hartree"
+        },
+        "iterations": 5,
+        "shifted_steps": 0,
+        "ambiguous": false
+      },
+      {
+        "name": "atoms",
+        "converged": true,
+        "selected": true,
+        "total_energy": {
+          "value": -8.859706536016944e+00,
+          "unit": "hartree"
+        },
+        "iterations": 5,
+        "shifted_steps": 0,
+        "ambiguous": false
+      },
+      {
+        "name": "shifted",
+        "converged": true,
+        "selected": false,
+        "total_energy": {
+          "value": -8.859706536016944e+00,
+          "unit": "hartree"
+        },
+        "iterations": 24,
+        "shifted_steps": 16,
+        "ambiguous": false
+      }
+    ],
+    "orbitals": {
+      "spatial": {
+        "energies": {
+          "unit": "hartree",
+          "shape": [
+            8
+          ],
+          "values": [
+            -1.0454568009920504e+00,
+            -6.299954400824603e-01,
+            -3.9208095776995394e-01,
+            -3.920809577699536e-01,
+            -3.274091801606621e-01,
+            -7.990274075320707e-02,
+            -7.990274075320702e-02,
+            -4.266582561154771e-02
+          ]
+        },
+        "occupations": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          0,
+          0,
+          0
+        ],
+        "labels": null,
+        "coefficients": {
+          "unit": "dimensionless",
+          "shape": [
+            8,
+            8
+          ],
+          "file": "input.coefficients_spatial.bin",
+          "element_type": "binary64",
+          "complex": false,
+          "byte_order": "little",
+          "symmetry": "none",
+          "sha256": "4d2aea922674fddffb833d5320f442eddd0e61f5efe965241d4cf978471ccbc0"
+        }
+      }
+    },
+    "densities": {
+      "total": {
+        "unit": "dimensionless",
+        "shape": [
+          8,
+          8
+        ],
+        "file": "input.density_total.bin",
+        "element_type": "binary64",
+        "complex": false,
+        "byte_order": "little",
+        "symmetry": "none",
+        "sha256": "ec2786735b0bb2b8b3824945b6b121c4b5002de213c5d519f2a2124b4af9de3b"
+      }
+    },
+    "electron_counts": {
+      "n_alpha": 5,
+      "n_beta": 5
+    },
+    "iterations": [
+      {
+        "iteration": 1,
+        "total_energy": {
+          "value": -8.857079490038702e+00,
+          "unit": "hartree"
+        },
+        "energy_change": null,
+        "max_residual": {
+          "value": 2.5156495393316457e-02,
+          "unit": "hartree"
+        },
+        "diis_vectors": 1,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      },
+      {
+        "iteration": 2,
+        "total_energy": {
+          "value": -8.85962050844638e+00,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": -2.5410184076788893e-03,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 4.544889624155775e-03,
+          "unit": "hartree"
+        },
+        "diis_vectors": 2,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      },
+      {
+        "iteration": 3,
+        "total_energy": {
+          "value": -8.859706535466069e+00,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": -8.602701968997753e-05,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 1.1493564056490973e-05,
+          "unit": "hartree"
+        },
+        "diis_vectors": 2,
+        "diis_evicted": 0,
+        "diis_pruned": 1
+      },
+      {
+        "iteration": 4,
+        "total_energy": {
+          "value": -8.859706536016947e+00,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": -5.508770342277636e-10,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 5.35993436936787e-09,
+          "unit": "hartree"
+        },
+        "diis_vectors": 2,
+        "diis_evicted": 0,
+        "diis_pruned": 1
+      },
+      {
+        "iteration": 5,
+        "total_energy": {
+          "value": -8.859706536016944e+00,
+          "unit": "hartree"
+        },
+        "energy_change": {
+          "value": 3.5525326907753064e-15,
+          "unit": "hartree"
+        },
+        "max_residual": {
+          "value": 6.3834571787368786e-15,
+          "unit": "hartree"
+        },
+        "diis_vectors": 0,
+        "diis_evicted": 0,
+        "diis_pruned": 0
+      }
+    ],
+    "atoms": [
+      {
+        "core_charge": 5,
+        "population": 5.000000000000001e+00,
+        "net_charge": -8.881784197001252e-16
+      },
+      {
+        "core_charge": 5,
+        "population": 5e+00,
+        "net_charge": 0e+00
+      }
+    ],
+    "parameter_set": {
+      "name": "pm3",
+      "file": "pm3/pm3.json",
+      "sha256": "d2d0643c3fc156de6f1dc530831599ef80aee75595484fcbee79866420808e98",
+      "reference": "stewart-1989"
+    }
+  },
+  "warnings": [
+    "The starts end in different solutions and the lowest is used; total energies in hartree: core -8.622696009264658e+00 atoms -8.859706536016944e+00 shifted -8.859706536016944e+00"
+  ]
+}
