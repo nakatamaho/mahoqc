@@ -142,9 +142,9 @@ A unit is written in a document by its name in lower case, in the singular.
 | `electron_mass` | Electron mass | Resolved masses |
 | `unified_atomic_mass_unit` | Unified atomic mass unit | Tabulated masses and overrides |
 | `reciprocal_centimeter` | Inverse centimeter | Wavenumbers |
-| `electronvolt` | Electron volt | Additional energies of `mahoqc-nddo`, parameter data (M14, proposed) |
-| `kilocalorie_per_mole` | Thermochemical kilocalorie per mole | Additional value of the heat of formation (M14, proposed) |
-| `reciprocal_bohr`, `reciprocal_angstrom`, `reciprocal_angstrom_squared` | Inverse lengths | Parameter data only (M14, proposed) |
+| `electronvolt` | Electron volt | Additional energies of `mahoqc-nddo`, parameter data (M14) |
+| `kilocalorie_per_mole` | Thermochemical kilocalorie per mole | Additional value of the heat of formation (M14) |
+| `reciprocal_bohr`, `reciprocal_angstrom`, `reciprocal_angstrom_squared` | Inverse length or inverse length squared | Parameter data only (M14) |
 
 `second` is not an atomic unit. It is used only for the wall time and other
 timings of the `run` record, which are not results and are never converted to

@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "nddo-am1-water.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "method": {
+    "name": "am1"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  }
+}

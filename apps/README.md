@@ -23,6 +23,10 @@ symmetry input helpers, and the M3/M4 SCF driver
 [`mp2_report.hpp`](common/mp2_report.hpp), [`cc_input.hpp`](common/cc_input.hpp), [`cc_report.hpp`](common/cc_report.hpp), [`cc_gradient_input.hpp`](common/cc_gradient_input.hpp), [`cc_gradient_report.hpp`](common/cc_gradient_report.hpp), [`correlated_report.hpp`](common/correlated_report.hpp), [`density_files.hpp`](common/density_files.hpp), [`gradient_report.hpp`](common/gradient_report.hpp) and [`reference_checks.hpp`](common/reference_checks.hpp); files that get their names only when all of them are complete, and then one by one, go through [`staged_files.hpp`](common/staged_files.hpp). The `mahoqc-fcidump` converter consumes
 saved CI output; its joint round-trip tests live under `ci/tests/`.
 
+[`mahoqc-nddo`](nddo/main.cpp) uses the common I/O envelope and calls the NDDO
+library directly, without the Gaussian basis or symmetry stages of the SCF
+driver. Its parameter data lives at `<datadir>/mahoqc/nddo`.
+
 Every main program first calls `answer_version` of [`version.hpp`](common/version.hpp),
 which answers [`--version`](../docs/design/runtime-model.md#version-option); the test of
 `common/tests/` fails for an executable that does not. A new executable is registered
@@ -45,6 +49,7 @@ cmake --install build/dev --prefix <prefix>
 | [`mahoqc-system`](system/main.cpp) | `system` | M1 | [`system.md`](../docs/design/system.md) ("The executable `mahoqc-system`") | [`mahoqc-system.md`](../docs/manual/mahoqc-system.md) |
 | [`mahoqc-integrals`](integrals/main.cpp) | `integrals` | M2 | [`integrals.md`](../docs/design/integrals.md) ("The executable `mahoqc-integrals`") | [`mahoqc-integrals.md`](../docs/manual/mahoqc-integrals.md) |
 | [`mahoqc-scf`](scf/main.cpp) | `scf` | M3, M4 C | [`scf.md`](../docs/design/scf.md) (RHF/UHF/ROHF, DIIS, restart, symmetry) | [`mahoqc-scf.md`](../docs/manual/mahoqc-scf.md) |
+| [`mahoqc-nddo`](nddo/main.cpp) | `nddo` | M14 E, first step | [MNDO, AM1 and PM3](../docs/design/nddo.md#program) | [Manual](../docs/manual/mahoqc-nddo.md) |
 | [`mahoqc-symmetry`](symmetry/main.cpp) | `symmetry` | M4 A–B | [`symmetry.md`](../docs/design/symmetry.md) (geometry, species and optional AO adaptation) | [`mahoqc-symmetry.md`](../docs/manual/mahoqc-symmetry.md) |
 | [`mahoqc-scf-gradient`](scf_gradient/main.cpp) | `scf_gradient` | M5 B | [`gradients.md`](../docs/design/gradients.md#executables) (the M3 SCF followed by the analytic RHF, UHF or ROHF gradient) | [`mahoqc-scf-gradient.md`](../docs/manual/mahoqc-scf-gradient.md) |
 | [`mahoqc-frequencies`](frequencies/main.cpp) | `frequencies` | M5 D | [Hessian and harmonic analysis](../docs/design/gradients.md#hessian-and-frequencies) | [Manual](../docs/manual/mahoqc-frequencies.md) |

@@ -52,6 +52,7 @@ verification: the runs share formulas and code
 | Nuclear repulsion energy ([`mahoqc-system`](mahoqc-system.md#limits-per-scalar-type)) | Relative error bound at most $10^{-4}$, guaranteed by the 58-atom limit | Bound about $6 \times 10^{-13}$ for 100 atoms | Correspondingly smaller |
 | Integrals ([`mahoqc-integrals`](mahoqc-integrals.md#limits-per-scalar-type)) | Within the a priori bounds of the design, relative to the absolute companion of each integral; blocks that cannot meet them are refused | Same bounds | Same bounds |
 | SCF ([`mahoqc-scf`](mahoqc-scf.md#limits-per-scalar-type)) | Converged to about $5 \times 10^{-5}$ hartree in the residual; energies within $5 \times 10^{-7}$ relative of binary64 on the M3 cases | Residual about $1.5 \times 10^{-11}$ hartree | Residual $4 \times 10^{-25}$ (`binary128`), $2 \times 10^{-57}$ (`mpfr` 256) hartree |
+| NDDO ([`mahoqc-nddo`](mahoqc-nddo.md#output)) | Use for small molecules; spacing near 1000 eV is about $6\times10^{-5}$ eV | Usual working type | More digits in the arithmetic do not improve the published parameters |
 | Symmetry detection ([Symmetry](symmetry.md#detection-tolerance)) | Tolerance $1.0 \times 10^{-4} L$ | $2.9 \times 10^{-11} L$ | $8.3 \times 10^{-25} L$, $4.3 \times 10^{-57} L$ |
 
 For the integrals of the M2 regression molecules, no element of any type
@@ -132,6 +133,7 @@ stationarity warning also tightens with precision.
 | A [nearly dependent basis](mahoqc-scf.md#nearly-dependent-bases) in which orthonormality or symmetry cannot be kept or tested | all, mostly `binary32`; for a larger condition number than $1/(4e)$ always with symmetry on | `numerical_failure` at null, `... metric ...`, `... too ill-conditioned ...` or a symmetry test |
 | Angular momentum above 6 | all | `unsupported` |
 | A side-car or restart of another type or precision | all | `invalid_input`: side-cars are never converted |
+| NDDO pair distance whose square is outside the supported range | all | `invalid_input` at `system.geometry`; see [NDDO errors](mahoqc-nddo.md#warnings-errors-and-exit-status) |
 
 <a id="basis"></a>
 ## Basis

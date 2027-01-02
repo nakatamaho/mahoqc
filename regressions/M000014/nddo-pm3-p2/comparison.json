@@ -1,0 +1,58 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-nddo",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "relative": {
+          "binary32": "3.06e-5",
+          "binary64": "5.69e-14",
+          "binary128": "4.94e-32",
+          "mpfr-256": "4.43e-75"
+        }
+      },
+      "justification": "About 256 spacings at one relative to the total energy, for these small systems; the converged energy varies to second order with the occupied-space error."
+    },
+    {
+      "path": "results.electron_counts.n_alpha",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "A discrete valence electron count."
+    },
+    {
+      "path": "results.electron_counts.n_beta",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "A discrete valence electron count."
+    },
+    {
+      "path": "results.heat_of_formation_kilocalorie_per_mole",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "kilocalorie_per_mole",
+        "absolute": {
+          "binary32": "0.10",
+          "binary64": "0.10",
+          "binary128": "0.10",
+          "mpfr-256": "0.10"
+        }
+      },
+      "justification": "M14 printed-case limit less half an increment of the last printed digit, which the harness adds. The remaining margin allows the different constant conventions and, for the MNDO row, the two rounded entries."
+    }
+  ]
+}

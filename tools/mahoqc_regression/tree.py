@@ -48,14 +48,10 @@ FAST_CASE_SECONDS = 10
 THREAD_VARIABLES = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
                     "BLIS_NUM_THREADS", "GOTO_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
 
-# Do not use a caller's isotope table in place of the producer's data.
-# The environment variables removed from every case run. MAHOQC_BASIS_DATA_DIR
-# chooses the basis-set data directory outside the input; without it the
-# executable of the build tree reads the data directory of the build tree, the
-# copy of the committed source directory, so that self references are always
-# produced from the committed data (docs/design/basis.md, "Finding the data
-# directory"; docs/design/regression-harness.md, "Running a case").
-REMOVED_VARIABLES = ("MAHOQC_BASIS_DATA_DIR", "MAHOQC_ISOTOPE_DATA_DIR")
+# Do not use a caller's data in place of the producer's data. The build-tree
+# executable reads the mirrors of the committed data directories by default
+# (docs/design/regression-harness.md, "Running a case").
+REMOVED_VARIABLES = ("MAHOQC_BASIS_DATA_DIR", "MAHOQC_ISOTOPE_DATA_DIR", "MAHOQC_NDDO_DATA_DIR")
 
 
 class Case:
@@ -828,6 +824,24 @@ def expected_echo(case: Case, scalar_type: exact.ScalarType, input_stem: str = "
             valid = False
         if not valid:
             raise DocumentError([f"{program} output must record positive effective solver thresholds"])
+        numerics_echo["thresholds"] = effective | supplied
+    elif program == "mahoqc-nddo":
+        method = document.get("method")
+        if not isinstance(method, dict):
+            raise DocumentError(["mahoqc-nddo case requires a method object"])
+        echo["method"] = {"reference": "rhf", "max_iterations": JsonNumber("200"), "guess": "all"} | method
+        echo["symmetry"] = {"enabled": False}
+        keys = {"energy_change", "orbital_gradient"}
+        supplied = numerics.get("thresholds", {})
+        effective = output.get("thresholds") if isinstance(output, dict) else None
+        if not isinstance(supplied, dict) or not supplied.keys() <= keys:
+            raise DocumentError(["mahoqc-nddo case has invalid threshold keys"])
+        if not isinstance(effective, dict) or effective.keys() != keys:
+            raise DocumentError(["mahoqc-nddo output must record its two effective solver thresholds"])
+        for name in keys:
+            value = positive_threshold(name, effective, scalar_type)
+            if name in supplied and value != positive_threshold(name, supplied, scalar_type):
+                raise DocumentError([f"Effective {name} differs from the override in {scalar_type.tag}"])
         numerics_echo["thresholds"] = effective | supplied
     echo["numerics"] = numerics_echo
     output = document.get("output", {})

@@ -1,0 +1,9 @@
+{
+  "schema": {
+    "name": "mahoqc-molecule-provenance",
+    "version": 1
+  },
+  "kind": "constructed",
+  "description": "Fixed geometry from the MahoQC M14 reference-program structure search (AM1-016 in the NDDO verification list), held fixed in the executable regression.",
+  "reference": null
+}

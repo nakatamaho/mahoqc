@@ -1,0 +1,21 @@
+{
+  "schema": {
+    "name": "mahoqc-external-reference",
+    "version": 1
+  },
+  "sources": [
+    {
+      "kind": "literature",
+      "reference": "dewar-1985",
+      "location": "p. 3904, Table II, water, calculated AM1 heat.",
+      "quantities": [
+        {
+          "path": "results.heat_of_formation_kilocalorie_per_mole",
+          "value": "-59.2",
+          "unit": "kilocalorie_per_mole",
+          "digits_reported": 3
+        }
+      ]
+    }
+  ]
+}

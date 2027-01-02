@@ -1,0 +1,44 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-nddo",
+  "speed": "fast",
+  "quantities": [
+    {
+      "path": "results.energy.total",
+      "tolerance": {
+        "kind": "convergence",
+        "unit": "hartree",
+        "relative": {
+          "binary32": "3.06e-5",
+          "binary64": "5.69e-14",
+          "binary128": "4.94e-32",
+          "mpfr-256": "4.43e-75"
+        }
+      },
+      "justification": "About 256 spacings at one relative to the total energy, for these small systems; the converged energy varies to second order with the occupied-space error."
+    },
+    {
+      "path": "results.electron_counts.n_alpha",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "A discrete valence electron count."
+    },
+    {
+      "path": "results.electron_counts.n_beta",
+      "integer": {
+        "binary32": "exact",
+        "binary64": "exact",
+        "binary128": "exact",
+        "mpfr-256": "exact"
+      },
+      "justification": "A discrete valence electron count."
+    }
+  ]
+}

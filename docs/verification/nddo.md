@@ -381,3 +381,70 @@ For straight N–O–O–N (1.65 Å, MNDO), `shifted` alone ends at −1033.9795
 The binary64 fixture is split into four disjoint groups; its results for the four representative molecules are reused for the scalar comparisons. Invariance, axis and start/separation checks are separate by type. In binary32 and binary64 the straight C2F2 test still reruns each converged start alone and compares it bit for bit.
 
 Slater pairs are split by alternating rows in each environment; function values, range, symmetry and refusal checks run separately from the pair grid. As before, binary32 omits the function values at $\zeta r=760$; only binary32 and binary64 require that the grid exercise the zero cutoff. Subnormal-distance checks that need a representable subnormal are conditional on the type having one. No limit or binary64 check changed.
+
+<a id="program-results"></a>
+## Program for MNDO, AM1 and PM3 (part E, first step)
+
+The [executable contract](../../apps/nddo/tests/test_mahoqc_nddo.py) checks the
+common schema, valence counts, split energies and CODATA2022 conversions,
+coefficient and density files including an empty beta density, and the scalar
+representations in binary32, binary64, binary128 and MPFR (256 and 512 bits).
+It exercises the data lookup and SHA-256 check on copied files, the missing-heat
+case with a separate data set, every applicable or absent rule, and input and
+calculation errors. Restart is checked at the same and changed geometries and
+by replay, also in the wider types. Changed method, data digest, atom order,
+charge, multiplicity, reference, occupations, payload and metric are refused.
+The type and restart tests use a hostile locale and MPFR environment.
+
+The capped PM3 P2 case exercises both different-solutions and failed-start
+warnings: at a cap of 12, core and atoms differ by 0.237 hartree, and shifted
+does not converge. At the ordinary cap the shifted start also reaches the
+lower energy. This tests reporting and selection, not global minimality.
+
+Pi, gpt-6.3-astra reviewed the program: **ACCEPT WITH MINOR CHANGES**. It
+compared 39 distinct fixture entries through the executable in binary64 (12
+MNDO, 12 AM1, 15 PM3, including UHF ethyl). Maximum absolute differences
+were $3.42\cdot10^{-13}$ hartree for energy components, $1.24\cdot10^{-11}$
+kcal/mol for heats, $6.00\cdot10^{-10}$ eV for levels, $4.37\cdot10^{-10}$
+for net charges and $4.38\cdot10^{-12}$ for spin squared. Seven of those
+entries were also checked in binary32, binary128 and MPFR-256 at fixture
+precision, not against a wide-precision oracle. No external program was used.
+
+The review fixes qualify both diagnostics in failed-start text, check the
+inline and XYZ element locations, and document examples of missed lower
+solutions. The binary64 contract compares both AM1 ethyl spin arrays with
+the fixture and scales a nonzero AM1 water residual from the capped solver
+diagnostic using the published conversion factors. The new checks caught
+two independent faults: returning alpha levels for beta, and omitting the
+history residual conversion.
+
+The [new regression cases](../../regressions/M000014/README.md) compare three
+closed-shell heats with values read on the page images: p. 3904, Table II of
+[Dewar et al. (1985)](../references/bibliography.md#dewar-1985), and pp. 222
+(conditions) and 234, Table I of [Stewart (1989 II)](../references/bibliography.md#stewart-1989-ii).
+The geometries come from our part B reference fixture. These are selected
+checks of the executable with print, not new holdouts. No part B holdout was
+rerun or rescored. No other program comparison was made, and Slater-shell
+symmetry detection was not examined.
+
+| Case | Paper (kcal/mol) | Binary64 (kcal/mol) | Upper bound on difference across four scalar types (kcal/mol) |
+| --- | ---: | ---: | ---: |
+| MNDO H2 | 0.7 (experimental entry plus printed error) | 0.72405 | 0.025 |
+| AM1 H2O | −59.2 | −59.23642 | 0.037 |
+| PM3 P2 | 32.0 | 31.99656 | 0.006 |
+
+All 12 paper comparisons passed using `compare-output.py`, with a half-unit
+allowance for the last printed digit added by the harness. The PM6 request
+returns the expected `unsupported` error in all four types. Provisional self
+references from the modified worktree are change detectors only and are not
+archived as references from a clean revision.
+
+Four faults planted independently in scratch copies were found: accepting a
+source with a different parameter SHA-256, reporting the Gaussian rule at an
+isolated atom, leaving the SCF history in method hartree, and dropping the
+start warnings. The corresponding unchanged contract tests passed. The
+installation test passed in the full release build; both manual samples also
+ran from an explicitly moved installation. The M14 tests excluding
+regressions passed in all four build configurations: 34 each in `dev` and
+`clang`, 57 each in `full` and `full-release`. In `build/full` the slowest
+new executable test took below 3 s, with a 45 s limit.

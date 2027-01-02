@@ -1,0 +1,19 @@
+{
+  "schema": {
+    "name": "mahoqc-input",
+    "version": 2
+  },
+  "system": {
+    "geometry": {
+      "file": "../../molecules/nddo-mndo-h2.xyz"
+    },
+    "charge": 0,
+    "multiplicity": 1
+  },
+  "method": {
+    "name": "mndo"
+  },
+  "numerics": {
+    "scalar_type": "binary64"
+  }
+}

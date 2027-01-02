@@ -94,6 +94,7 @@ or refuses:
 | [`mahoqc-system`](mahoqc-system.md) | passed through (echoed, must be an object) | passed through | passed through |
 | [`mahoqc-integrals`](mahoqc-integrals.md) | passed through | **required** | passed through |
 | [`mahoqc-scf`](mahoqc-scf.md) | **required** | **required** | read (enabled by default) |
+| [`mahoqc-nddo`](mahoqc-nddo.md#input) | **required**, MNDO, AM1 or PM3 with RHF or UHF | **refused** | Only `{"enabled": false}` (default) |
 | [`mahoqc-symmetry`](mahoqc-symmetry.md) | **refused** (unknown key) | optional | read (`point_group`, `subgroup` only) |
 | [`mahoqc-scf-gradient`](mahoqc-scf-gradient.md) | **required** | **required** | read (enabled by default), as for `mahoqc-scf` |
 | [`mahoqc-frequencies`](mahoqc-frequencies.md) | **required** | **required** | read for the reference only (enabled by default) |

@@ -697,6 +697,13 @@ jobs:
             --require symbolic-direct-fock
             --require scf-executable-binary32-24
             --require scf-executable-binary64-53
+            --require nddo-executable-contract-binary32-24
+            --require nddo-executable-contract-binary64-53
+            --require nddo-executable-errors-binary64-53
+            --require nddo-executable-restart-binary64-53
+            --require nddo-executable-rules-binary64-53
+            --require nddo-executable-starts-binary64-53
+            --require nddo-executable-data-binary64-53
             --require scf-rohf-executable-binary32-24
             --require scf-rohf-executable-binary64-53
             --require regression:scf-rhf-h2-631g:binary32
@@ -941,6 +948,11 @@ jobs:
           --require scf-executable-binary128-113
           --require scf-executable-mpfr-256
           --require scf-executable-mpfr-512
+          --require nddo-executable-contract-binary128-113
+          --require nddo-executable-restart-binary128-113
+          --require nddo-executable-contract-mpfr-256
+          --require nddo-executable-restart-mpfr-256
+          --require nddo-executable-contract-mpfr-512
           --require scf-rohf-executable-binary128-113
           --require scf-rohf-executable-mpfr-256
           --require scf-rohf-executable-mpfr-512

@@ -365,12 +365,16 @@ def read_side_car(node: dict, path: str, shape: tuple[int, ...], directory: Path
 def side_car_descriptions(node: object, path: str = "", *, stored_results: bool = False) -> list[tuple[str, dict]]:
     """Find side-cars; inside stored results include incomplete declarations too.
 
-    A checksum alone can describe basis data. A shape with values is inline.
-    Whole-document migration also visits input files and provenance, where
-    file names alone do not identify arrays.
+    A checksum alone can describe basis data; the NDDO parameter record
+    describes a verified data file, not an array. A shape with values is
+    inline. Whole-document migration also visits input files and provenance,
+    where file names alone do not identify arrays.
     """
     found: list[tuple[str, dict]] = []
     if isinstance(node, dict):
+        if (path == "results.parameter_set" and node.keys() == {"name", "file", "sha256", "reference"}
+                and all(isinstance(value, str) for value in node.values())):
+            return found
         if stored_results:
             candidate = ("file" in node or "element_type" in node or "byte_order" in node
                          or ("shape" in node and "values" not in node))

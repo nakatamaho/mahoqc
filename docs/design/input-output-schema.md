@@ -138,7 +138,10 @@ under [Geometry](#geometry), and not in this array form.
 Dimensionless values, counts, labels, and options are plain JSON values without
 a unit. An array quantity without a unit that a module writes as a quantity, such as
 the overlap matrix, has the unit name `dimensionless`
-([`units-and-constants.md`](units-and-constants.md#unit-names)).
+([`units-and-constants.md`](units-and-constants.md#unit-names)). NDDO additionally
+uses `electronvolt` and `kilocalorie_per_mole` for output quantities and
+`reciprocal_bohr`, `reciprocal_angstrom` and `reciprocal_angstrom_squared` in
+parameter data.
 
 <a id="input-document"></a>
 ## Input document
@@ -181,7 +184,10 @@ echo it as given. `mahoqc-system` also passes through `basis`, while
 [its input design](integrals.md#input-document)). For M3,
 [`mahoqc-scf`](scf.md#input-document) requires both objects and echoes a
 validated, defaulted `method`, rewriting a file restart to an
-[archived restart record](scf.md#replay-from-the-new-output).
+[archived restart record](scf.md#replay-from-the-new-output). For M14,
+[`mahoqc-nddo`](nddo.md#program) requires `method`, refuses `basis`, accepts
+only disabled symmetry, and has its own restart record in `method.guess`.
+The versions of the common envelopes are unchanged.
 
 ### System
 
@@ -365,6 +371,10 @@ Envelope of an output document (`mahoqc-output` version 3):
   the name and version stated by the Basis Set Exchange. For `isotope_masses`
   the four common members suffice; the digest is pinned by the reader and
   checked against the [isotope record](gradients.md#isotope-mass-data) offline.
+  For `nddo_parameters` the additional `reference` is the bibliography ID of
+  the primary parameter publication; `file` is relative to the NDDO data
+  directory. NDDO records its internal `method_constants_set` as well as the
+  common input/output `constants_set`.
   The directory is not
   recorded here, because the numbers do not depend on it. Every executable
   writes the member, in success and error documents: after a failure it

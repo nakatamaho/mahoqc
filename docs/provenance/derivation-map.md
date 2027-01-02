@@ -46,6 +46,12 @@ Documents of part A, proposed on 2027-01-01, for elements without d orbitals. Wr
 
 Review 2: Pi, GPT-6.3 Astra; judgement: Claude Opus 5.6; fixes and follow-up verification: Pi, GPT-6.2 Sol. See [review examples](../verification/nddo.md#review-2-examples) and [module checks](../verification/nddo.md#further-module-checks-and-faults). No other quantum chemistry program's source was consulted in the fix run.
 
+| Contribution | Published basis | Derivation and formulation | Design and executable | Verification |
+| --- | --- | --- | --- | --- |
+| `mahoqc-nddo`, MNDO, AM1 and PM3 (M14 E, first step) | Same papers and verified data as part B; executable comparisons read from p. 3904, Table II of [Dewar et al. 1985](../references/bibliography.md#dewar-1985) and p. 234, Table I of [Stewart 1989 II](../references/bibliography.md#stewart-1989-ii) | No new formulation; same [Fock and energy derivation](../derivations/nddo/nddo.md) and [core terms](../derivations/nddo/mndo-am1-pm3.md), [`NDO-EQ-002`](../formulation/nddo/nddo.md#ndo-eq-002), [`NDO-EQ-007`](../formulation/nddo/nddo.md#ndo-eq-007), [`NDO-EQ-009`](../formulation/nddo/nddo.md#ndo-eq-009), [`NDO-EQ-011`](../formulation/nddo/nddo.md#ndo-eq-011), [`NDO-EQ-012`](../formulation/nddo/nddo.md#ndo-eq-012) | [Program design](../design/nddo.md#program), [`main.cpp`](../../apps/nddo/main.cpp), [`report.hpp`](../../apps/nddo/report.hpp), [manual](../manual/mahoqc-nddo.md) | [Contract tests](../../apps/nddo/tests/test_mahoqc_nddo.py), [regression cases](../../regressions/M000014/README.md), [part E record](../verification/nddo.md#program-results): Pi, gpt-6.3-astra compared 39 fixture entries through the program and returned ACCEPT WITH MINOR CHANGES; fixes and targeted fault checks by gpt-6.2-sol |
+
+Part E's first step was implemented with Pi, GPT-6.2 Sol, from the MahoQC design and the part B library. No source, documentation of internals, data files or outputs of another quantum chemistry program were used; no black-box program comparison was run. The original holdout result of part B is unchanged.
+
 AI assistance for part B: Claude Opus 5.6 through Pi for steps 1–4, review
 by gpt-6.3-astra, and gpt-6.2-sol for step 5 (verification records, exact
 rational check and parallel test groups). Step 5 used the MahoQC derivations,

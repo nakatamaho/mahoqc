@@ -1,0 +1,21 @@
+{
+  "schema": {
+    "name": "mahoqc-external-reference",
+    "version": 1
+  },
+  "sources": [
+    {
+      "kind": "literature",
+      "reference": "stewart-1989-ii",
+      "location": "p. 234, Table I, phosphorus dimer, calculated PM3 heat.",
+      "quantities": [
+        {
+          "path": "results.heat_of_formation_kilocalorie_per_mole",
+          "value": "32.0",
+          "unit": "kilocalorie_per_mole",
+          "digits_reported": 3
+        }
+      ]
+    }
+  ]
+}

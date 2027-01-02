@@ -1,6 +1,6 @@
 # The `nddo` module and `mahoqc-nddo`
 
-Status: proposed on 2027-01-01 with M14, part A, by an AI agent, reviewed and judged by AI agents and accepted by the owner on that day. The module is implemented for MNDO, AM1 and PM3 (part B, 2027-01-02, [as implemented](#as-implemented)); PM6 and the program follow. Mathematics: [overlap](../formulation/nddo/slater-overlap.md), [two-center integrals](../formulation/nddo/two-center-integrals.md), [Fock matrices and energies](../formulation/nddo/nddo.md), [MNDO, AM1 and PM3](../formulation/nddo/mndo-am1-pm3.md), [PM6](../formulation/nddo/pm6.md). Evidence: [plan](../verification/nddo.md). Parts: [roadmap](../../ROADMAP.md#m14-parts).
+Status: proposed on 2027-01-01 with M14, part A, by an AI agent, reviewed and judged by AI agents and accepted by the owner on that day. The module is implemented for MNDO, AM1 and PM3 (part B, 2027-01-02, [as implemented](#as-implemented)); the executable for these methods is part E. PM6 follows. Mathematics: [overlap](../formulation/nddo/slater-overlap.md), [two-center integrals](../formulation/nddo/two-center-integrals.md), [Fock matrices and energies](../formulation/nddo/nddo.md), [MNDO, AM1 and PM3](../formulation/nddo/mndo-am1-pm3.md), [PM6](../formulation/nddo/pm6.md). Evidence: [plan](../verification/nddo.md). Parts: [roadmap](../../ROADMAP.md#m14-parts).
 
 <a id="modules"></a>
 ## Modules
@@ -170,7 +170,7 @@ Among these 208 entries, **PM3 AlN is the only molecule whose lowest known solut
 
 A failure other than `not_converged` in any start ends the calculation with that error. Three starts take about four times the steps of `atoms` alone (16, 14 and 30 on average in the fixture), and the steps are fast. Equal energies of all starts, and therefore no warning about different solutions, are no proof that the solution is the lowest.
 
-**`method.guess`** is `all` by default; `core`, `atoms` and `shifted` run one start alone and give the same numbers as within `all`; `restart` is described next.
+**`method.guess`** is the string `all` by default; the strings `core`, `atoms` and `shifted` run one start alone and give the same numbers as within `all`; restart uses an object as described next.
 
 **Restart** runs one start only. It reads the occupied orbitals of an earlier output of `mahoqc-nddo`. Method, SHA-256 of the parameter set, elements in their order, charge, multiplicity and reference must be the same; the geometry may differ. The columns must be finite and orthonormal within the limit `scf` has for a start. Anything else is `invalid_input`; nothing is repaired.
 
@@ -188,7 +188,12 @@ A failure other than `not_converged` in any start ends the calculation with that
 - **Given orbitals.** `calculate` takes occupied orbitals in place of the starts, for the restart of the program and for solutions that are not the lowest.
 - **Heat of formation.** Left out if an element has no atomic value; the result names the elements. No set of this part has such an element.
 - **Half-electron energy** ([`NDO-EQ-014`](../formulation/nddo/nddo.md#ndo-eq-014)) is not in the C++ code (point 6 [below](#decisions)).
-- Not made here: program, restart file, `inferred_rules`, manual.
+
+### As implemented (part E, first step)
+
+[`apps/nddo`](../../apps/nddo/) wraps the part B module without changing its results. No Gaussian basis or symmetry is built. The executable takes the parameter directory from the absolute `MAHOQC_NDDO_DATA_DIR` override, or relative to `/proc/self/exe` like the basis data, but under `mahoqc/nddo`. The reader verifies the file against its provenance record. `run.data_directory` describes the resolved directory and `provenance.data_files` records the verified parameter file. `provenance.method_constants_set` is `MNDO1977`; the common `constants_set` is `CODATA2022`.
+
+The restart input is `{"kind":"restart","file":"previous.json"}`, with the file path relative to the current input directory or absolute. Only successful version-3 `mahoqc-nddo` output is admitted. Read only metadata and coefficient side-cars from it, not references in its echoed input. The parameter digest must agree with both source provenance and the current set. The side-cars follow the common type, precision, shape, checksum and path checks. Refuse any mismatch at `method.guess`, including unlocatable or unreadable source data. Check the occupied columns with the SCF start's identity metric and never repair them. A success archives the read coefficient files with prefix and `guess_coefficients_<block>`, and echoes `{"kind":"restart","record":{...}}`. That record contains exactly `method`, `sha256`, `elements`, `charge`, `multiplicity`, `reference` and `orbitals` (each block's `occupations` and archived `coefficients`). Its side-cars are resolved in the current `output.directory` on replay.
 
 <a id="program"></a>
 ## The program
@@ -198,10 +203,10 @@ A failure other than `not_converged` in any start ends the calculation with that
 | Key | Form | Default |
 | --- | --- | --- |
 | `system` | As everywhere; charge and multiplicity of the molecule | |
-| `method.name` | `"mndo"`, `"am1"`, `"pm3"` or `"pm6"` | Required; no default, since the results are not comparable |
+| `method.name` | `"mndo"`, `"am1"`, `"pm3"`; `"pm6"` is known but answers `unsupported` until available | Required; no default, since the results are not comparable |
 | `method.reference` | `"rhf"` or `"uhf"` | `"rhf"` for multiplicity 1, otherwise required |
 | `method.max_iterations` | Integer, at least 2 | 200, as in `mahoqc-scf` |
-| `method.guess` | `all`, `core`, `atoms`, `shifted` or `restart` | `all`, three starts (owner decision, 2027-01-01, see [above](#starts)) |
+| `method.guess` | `all`, `core`, `atoms`, `shifted` or a `restart` object with `kind` and exactly one of `file` or `record` | `all`, three starts (owner decision, 2027-01-01, see [above](#starts)) |
 | `numerics.thresholds` | `energy_change`, `orbital_gradient` | Those of `mahoqc-scf` |
 | `basis` | Not allowed: the method fixes it | |
 | `symmetry` | Only `{"enabled": false}`; see below | Off |
@@ -209,12 +214,11 @@ A failure other than `not_converged` in any start ends the calculation with that
 | Member of `results` | Content |
 | --- | --- |
 | `energy` | `total`, `electronic`, `core_repulsion`, in hartree, and `total_electronvolt` |
-| `heat_of_formation` | In hartree, with the additional field in kcal/mol; `null` if it is not given |
+| `heat_of_formation`, `heat_of_formation_kilocalorie_per_mole` | In hartree and kcal/mol respectively; both `null` if not given |
 | `heat_of_formation_note` | The elements without a verified atomic value; in PM6 the nitrogen atoms with the term [`PM6-EQ-009`](../formulation/nddo/pm6.md#pm6-eq-009), or the [C–C bond](../formulation/nddo/pm6.md#alkynes) for which there is no heat; absent if there is nothing to say |
 | `inferred_rules` | For each rule in use that no paper states: its ID in [`UNDECIDABLES.md`](../../UNDECIDABLES.md), `"inferred"` (printed results single it out) or `"choice"` (they do not decide), and a sentence, by the [table below](#inferred) |
-| `warnings` | Different solutions, a start without convergence, an ambiguous start ([table](#starts)) |
-| `starts` | For each start: name, whether it converged, total energy, iterations, those with lowered levels |
-| `orbitals`, `densities`, `electron_counts`, `spin_squared`, `iterations` | As in [`mahoqc-scf`](scf.md); counts are valence electrons |
+| `starts` | `name`, `converged`, `selected`, `total_energy` (CODATA2022 hartree or `null`), `iterations`, `shifted_steps`, `ambiguous`, and `message` if failed. Warnings are in the top-level `warnings`, not in `results` |
+| `orbitals`, `densities`, `electron_counts`, `spin_squared`, `iterations` | As in [`mahoqc-scf`](scf.md); counts are valence electrons, orbital labels are null, and the ordinary SCF history is for the selected start, with every energy quantity in CODATA2022 hartree |
 | `atoms` | Core charge, population $\sum_{\mu\in A}P_{\mu\mu}$ and net charge of each atom |
 | `parameter_set` | Name, file, SHA-256, reference |
 
@@ -224,13 +228,13 @@ A failure other than `not_converged` in any start ends the calculation with that
 | U-01, U-08 | The limit of $h_{\mathrm{pp}}$ changes an element: Cl in PM3; 16 elements in PM6 | Inferred |
 | U-02 | MNDO with O | Inferred |
 | U-03 | AM1 with a pair N–H or O–H | Inferred |
-| U-05, U-14 | U-05 for PM3 with Al, Si, P, S, Cl, Br or I; U-14 for PM6 always, since its paper prints none | U-05 accepted data; U-14 inferred, the digits for H, C, N, O and F a choice |
+| U-05, U-14 | U-05 for PM3 with Al, Si, P, S, Cl, Br or I; U-14 for PM6 always, since its paper prints none | U-05 accepted data (`choice`); U-14 inferred, the digits for H, C, N, O and F a choice |
 | U-09 | PM6 with a pair C–H | Inferred |
 | U-10 | The nitrogen term is used, with the atoms | Atoms inferred; criterion for a neighbour, neighbours other than C, N, O and H, and place of the term choices |
 | U-12, U-20 | PM6 with two atoms or more | Inferred |
 | U-24 | PM6, always | Inferred |
 | U-13 | AM1, PM3 and PM6, always | Inferred for AM1; a choice for the length of PM3 and for PM6 |
-| U-23 | AM1, PM3 and PM6 with Gaussian terms | Inferred for AM1 and PM3; PM6 by reference to them |
+| U-23 | AM1, PM3 and PM6 with Gaussian terms used in a pair | Inferred for AM1 and PM3; PM6 by reference to them |
 
 The manual lists the same IDs. What stays open (U-07, U-11, U-21, U-22, U-25, U-26) is no rule in use: it leads to a warning, an error, a missing heat or a note in the manual.
 
@@ -238,15 +242,22 @@ New unit names: `electronvolt`, `kilocalorie_per_mole`, and for data files `reci
 
 | Condition | Error |
 | --- | --- |
-| Element that the paper of the method does not have | `unsupported`, at the atom, with the elements of the method |
-| Element with d functions, before the later part | `unsupported`, at the atom |
+| Element absent from the parameter set, including elements with d functions before the later part | `unsupported`, with the atom and supported elements. For inline geometry the location is `system.geometry.atoms[i].element` (zero-based); for XYZ the location is `system.geometry.file`, and the message names the file, line and column of the element symbol |
 | PM6: pair without numbers in table 4 | `unsupported`, with both atoms |
 | Pair distance out of range (squared Å distance not finite or below the smallest normal; four times the squared distance in method bohr not finite) | `invalid_input` at `system.geometry`, with both atom numbers |
 | Charge and multiplicity against the valence electrons and functions, [`NDO-EQ-009`](../formulation/nddo/nddo.md#ndo-eq-009) | `invalid_input` at `system.charge` or `system.multiplicity` |
-| No convergence | `not_converged`, as in `mahoqc-scf` |
-| Data file is missing, malformed or does not match its hash | `io_failure` |
+| No convergence | `not_converged`, with the last start's reason |
+| Data file is missing, malformed or does not match its hash | `io_failure` at `method.name` |
+| Restart rejected | `invalid_input` at `method.guess` |
+| Symmetry requested | `unsupported` at `symmetry.enabled` |
+| Output directory or side-car write fails | `io_failure` at `output.directory` |
 
-Symmetry: the detection of M4 needs only the geometry, its adapted functions need shells of a `basis` object. Whether Slater shells can be given to it unchanged is examined in the part of the program. Until then symmetry is off.
+The failed-start `message`, its warning, and the `not_converged` error text
+label the solver's energy change and residual in MNDO1977 hartree. The
+structured history and different-solutions warning use CODATA2022 hartree.
+The shared SCF solver's own diagnostic text is unchanged.
+
+Symmetry is off. The detection of M4 needs only the geometry, but its adapted functions need shells of a `basis` object. Whether it can be used unchanged for Slater shells remains open; it was not examined in this step.
 
 ## Scalar types
 

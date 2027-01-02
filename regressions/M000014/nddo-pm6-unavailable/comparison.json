@@ -1,0 +1,43 @@
+{
+  "schema": {
+    "name": "mahoqc-comparison",
+    "version": 1
+  },
+  "program": "mahoqc-nddo",
+  "speed": "fast",
+  "quantities": [],
+  "expected_errors": {
+    "binary32": {
+      "kind": "unsupported",
+      "location": "method.name",
+      "message_contains": [
+        "PM6 is not available yet"
+      ],
+      "justification": "This executable supports the three earlier NDDO methods only."
+    },
+    "binary64": {
+      "kind": "unsupported",
+      "location": "method.name",
+      "message_contains": [
+        "PM6 is not available yet"
+      ],
+      "justification": "This executable supports the three earlier NDDO methods only."
+    },
+    "binary128": {
+      "kind": "unsupported",
+      "location": "method.name",
+      "message_contains": [
+        "PM6 is not available yet"
+      ],
+      "justification": "This executable supports the three earlier NDDO methods only."
+    },
+    "mpfr-256": {
+      "kind": "unsupported",
+      "location": "method.name",
+      "message_contains": [
+        "PM6 is not available yet"
+      ],
+      "justification": "This executable supports the three earlier NDDO methods only."
+    }
+  }
+}

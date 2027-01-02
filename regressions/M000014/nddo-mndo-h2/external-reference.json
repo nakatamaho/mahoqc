@@ -1,0 +1,21 @@
+{
+  "schema": {
+    "name": "mahoqc-external-reference",
+    "version": 1
+  },
+  "sources": [
+    {
+      "kind": "literature",
+      "reference": "dewar-1985",
+      "location": "p. 3904, Table II, hydrogen: experimental 0.0 plus MNDO error +0.7.",
+      "quantities": [
+        {
+          "path": "results.heat_of_formation_kilocalorie_per_mole",
+          "value": "0.7",
+          "unit": "kilocalorie_per_mole",
+          "digits_reported": 1
+        }
+      ]
+    }
+  ]
+}

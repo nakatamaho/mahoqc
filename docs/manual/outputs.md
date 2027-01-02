@@ -98,6 +98,7 @@ strings with their original decimal spelling (`2`, `"2"`, `"0.00100"`).
 | `hartree_per_bohr_squared_per_electron_mass` | Mass-weighted external residuals |
 | `electron_mass`, `unified_atomic_mass_unit` | Assigned mass and its input or tabulated value |
 | `reciprocal_centimeter` | Signed harmonic wavenumbers, additional to energies in hartree |
+| `electronvolt`, `kilocalorie_per_mole` | Additional units of the total energy and heat of formation of [`mahoqc-nddo`](mahoqc-nddo.md#output); hartree values are also given |
 | `angstrom` | $10^{-10}$ m; input lengths only (geometries, the trust radii of `mahoqc-optimize`) |
 | `dimensionless` | No unit, for array quantities such as overlaps, coefficients and densities |
 | `second` | SI second; only the timings of `run` |
@@ -120,7 +121,8 @@ can retain angstrom. The constants set is CODATA 2022, named
 | `processor` | Model name of the first processor in `/proc/cpuinfo` |
 | `scalar_type` | `name`, `precision_bits`, `rounding` (`nearest_even`), and for `mpfr` also `exponent_minimum` and `exponent_maximum`; `null` when the failure precedes the choice of type |
 | `constants_set` | `CODATA2022` |
-| `data_files` | The external data files read and verified, in the order read: for a basis set `kind` (`basis_set`), `name`, `file`, `sha256`, `bse_name`, `bse_version`; for isotope masses `kind` (`isotope_masses`), `name`, `file`, `sha256`. `[]` when none was read |
+| `method_constants_set` | For [`mahoqc-nddo`](mahoqc-nddo.md#output) after loading the parameters: `MNDO1977`, used internally by the method |
+| `data_files` | The external data files read and verified, in the order read: for a basis set `kind` (`basis_set`), `name`, `file`, `sha256`, `bse_name`, `bse_version`; for isotope masses `kind` (`isotope_masses`), `name`, `file`, `sha256`; for NDDO parameters `kind` (`nddo_parameters`), `name`, `file`, `sha256`, `reference`. `[]` when none was read |
 | `threads` | `linear_algebra`: the thread count of the back end of the scalar type (that of BLAS and LAPACK for `binary32` and `binary64`, 1 for MPLAPACK); null when unknown or when the converter has no binary32/64 backend |
 
 A string that cannot be determined is `"unknown"`; a number that cannot be
@@ -133,7 +135,7 @@ determined is `null`.
 | --- | --- |
 | `started` | Start time in UTC, `YYYY-MM-DDThh:mm:ssZ` |
 | `wall_time` | Quantity in `second` |
-| `data_directory` | `{"path": ..., "source": "environment"}` or `{"path": ..., "source": "executable"}` for the basis-set data directory read, or `null` when none was needed |
+| `data_directory` | `{"path": ..., "source": "environment"}` or `{"path": ..., "source": "executable"}` for the basis-set or NDDO data directory read, or `null` when none was needed |
 
 Comparison tools ignore `run`.
 
