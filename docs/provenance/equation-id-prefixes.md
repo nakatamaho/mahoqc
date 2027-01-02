@@ -38,6 +38,7 @@ equation numbers. The prefix meanings are centrally defined here.
 | `PTH` | Correlated energies and gradients of separate calculations along a path of geometries: exchange of frozen and active orbitals, errors that the tests of M5 cover (M10) |
 | `MNR` | Linear solver for symmetric systems by minimum residuals; general numerical mathematics, like `DAV` (M10) |
 | `CC` | Coupled cluster: CCSD energy and residuals, dressing, spin blocks, closed shell, triples correction, reference orbitals for them (M9) |
+| `ATD` | Averaged atoms with fractional occupations and the start of an SCF from their densities; radial integrals of one center for their independent check (M23, proposed) |
 | `CCG` | Derivatives of the CCSD and CCSD(T) energies: multipliers, densities, contributions of the triples, hand-over to the response, density matrices (M11) |
 | `STO` | Slater functions and their overlap integrals (M14, proposed) |
 | `NDI` | Two-center repulsion integrals of the point-charge model with neglect of diatomic differential overlap (M14, proposed) |
@@ -71,6 +72,10 @@ label equations of the owner decision on full-group labels use `CI`.
 `STO`, `NDI`, `NDO`, `MND` and `PM6` are introduced with the documents of M14, part A (2027-01-01, proposed); see the
 [M14 notes](../notes/nddo/m14-pm6-notes.md). `OVL` stays the prefix of Gaussian overlap integrals. `NDI` and `NDO` are not
 specific to PM6, so that a later method of the same kind can use them.
+
+`ATD` is introduced with the documents of M23 (2027-01-02, proposed): the atom has its own functional, occupations and
+radial integrals, which belong to none of the SCF prefixes; see the [M23 notes](../notes/scf/m23-larger-bases-notes.md).
+The matrices from unique quartets keep `SCF` and `ROH`, the pair data and the range test `ERI`.
 
 The five SCF prefixes are introduced by the M3 documentation (proposed).
 

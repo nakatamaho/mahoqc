@@ -29,7 +29,7 @@ current milestone ([`AGENTS.md`](AGENTS.md), "Milestones and scope").
 | M20 | DFT gradients | Analytic DFT gradients, including the grid contributions, with geometry optimization and frequencies through the M5 machinery | Not started |
 | M21 | Periodic systems | Lattice sums, Brillouin-zone sampling | Not started |
 | M22 | Relativistic methods | Two- and four-component Hamiltonians | Not started |
-| M23 | Larger basis sets and faster Hartree-Fock | Start from atomic densities; cc-pVTZ and larger correlation-consistent sets, also augmented; Fock matrix without a stored repulsion tensor, screening of integrals, parallel integrals. Made before M12 | Not started |
+| M23 | Larger basis sets and faster Hartree-Fock | Start from atomic densities; cc-pVTZ and larger correlation-consistent sets, also augmented; Fock matrix without a stored repulsion tensor, screening of integrals, parallel integrals. Made before M12 | In progress |
 
 Owner decisions of 2026-12-10: ROHF was added to M3; Hartree-Fock gradients,
 geometry optimization and frequencies follow Hartree-Fock; configuration
@@ -80,7 +80,10 @@ in full today, which for benzene in aug-cc-pVTZ would take about 235 GB. Order o
 2. a Fock matrix from integrals that are not stored, screening with a derived bound, and parallel integrals. Screening is an option and off by default; with the documents of M23 this replaces the decision that [no integral is screened](docs/design/integrals.md);
 3. aug-cc-pVTZ and larger sets, with the Hartree-Fock energy of benzene against published values.
 
-Scope and parts are proposed with the first documents of M23.
+The [owner decisions of 2027-01-02](docs/notes/scf/m23-larger-bases-notes.md#owner-decisions-2027-01-02)
+settle direct energies only, a complete final phase after screening, basis sets
+through aug-cc-pVQZ and partial comparison of basis parameters with the print.
+The proposed parts are [below](#m23-parts).
 
 Owner decision of 2026-12-27 on the scope of M13. It contains, as methods for users:
 
@@ -198,6 +201,19 @@ Each part is reviewed, judged and accepted alone.
 | E | **Program and closure.** `mahoqc-nddo` for the four methods with schema, errors, restart and manual page; symmetry examined; regression cases and samples; comparison with the MOPAC binary; second reading of the sources; whole suites | D |
 
 MNDO, AM1 and PM3 come first because their published heats of formation check the integrals and the self-consistent field before PM6, which shares both. By the owner decision of 2027-01-01 their program may come before PM6 is complete: the part of E that concerns them can follow B directly.
+
+<a id="m23-parts"></a>
+**M23**, started on 2027-01-01. Four parts are **proposed**; each is reviewed,
+judged and accepted alone. [Verification and exit checks](docs/verification/larger-bases.md)
+are proposed on 2027-01-02. The documents of parts 1 and 2 were [reviewed and judged](docs/verification/larger-bases.md#review-documents)
+on the same day by AI agents; acceptance by the owner open. No implementation yet.
+
+| Part | Content | Needs |
+| --- | --- | --- |
+| 1 | [Atomic density start](docs/formulation/scf/atomic-densities.md), off by default, and cc-pVTZ and aug-cc-pVDZ. [Design](docs/design/larger-bases.md#part-1-atomic-densities-and-the-start), [symbolic record](docs/verification/larger-bases.md#symbolic-record) and [plan](docs/verification/larger-bases.md#part-1) proposed, acceptance open | M2, M3, M4 |
+| 2 | [Bit-preserving quartet evaluation](docs/formulation/integrals/molecular-integrals.md#pair-data), workers and [direct SCF](docs/formulation/scf/hartree-fock.md#unique-quartets), without screening. [Design](docs/design/larger-bases.md#part-2-direct-and-stored-integrals) and [plan](docs/verification/larger-bases.md#part-2-one-evaluator-workers-direct-scf) proposed, acceptance open | 1 |
+| 3 | Optional screening with estimates and a complete final phase. Formulation and detailed plan to follow | 2 |
+| 4 | aug-cc-pVTZ and aug-cc-pVQZ, published diatomic energies, required benzene aug-cc-pVTZ comparison and one aug-cc-pVQZ calculation | 1, 2; after 3 in the milestone order, not dependent on screening |
 
 <a id="exit-criteria"></a>
 ## Exit criteria for every milestone

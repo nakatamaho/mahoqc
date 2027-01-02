@@ -692,6 +692,9 @@ jobs:
             --require symbolic-rhf
             --require symbolic-uhf
             --require symbolic-rohf
+            --require symbolic-averaged-atom
+            --require symbolic-density-start
+            --require symbolic-direct-fock
             --require scf-executable-binary32-24
             --require scf-executable-binary64-53
             --require scf-rohf-executable-binary32-24

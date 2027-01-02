@@ -39,9 +39,11 @@ where they are introduced.
   [`GBS-EQ-017`](../formulation/basis/gaussian-basis.md#gbs-eq-017) (owner
   decision 2).
 
-No integral is screened (owner decision 8,
+No integral is screened in the stored calculation (owner decision 8,
 [`INT-AS-003`](../formulation/integrals/molecular-integrals.md#int-as-003)).
-The core Hamiltonian is not formed. The library depends on `core`, `linalg`
+**Proposed for M23:** part 2 adds a complete direct build, also unscreened;
+optional screening belongs only to [part 3](larger-bases.md#later-parts-and-manual-hand-over),
+not to `compute_integrals`. The core Hamiltonian is not formed. The library depends on `core`, `linalg`
 (the containers `Matrix` and `Tensor4`; no BLAS or LAPACK operation is called),
 `system`, and `basis`. It does not depend on `io`; the executable writes the
 output.
@@ -56,6 +58,7 @@ run, the latter as `2 * (π * π) * sqrt(π)`, small integers by `Real(n)` or
 `math::from_integer<Real>`. No floating-point literal appears
 ([`scalar-types.md`](scalar-types.md), "Rules for templated code", rule 2).
 
+<a id="public-interface"></a>
 ## Public interface
 
 The sketch fixes names, types, and contracts. Exact signatures may differ in
@@ -177,11 +180,14 @@ elements $K^4$ is formed in `Index` with an overflow check.
 ## Evaluation order
 
 All arithmetic is in `Real`, rounding to nearest, without contraction into
-fused multiply-add; the code is serial; every order below is fixed, so that a
-result is reproducible for a given input and scalar type under the conditions
-of [`runtime-model.md`](runtime-model.md#reproducibility). Every quantity named
-below is checked when it is formed, as stated under
-[Range of the scalar type](#range-of-the-scalar-type).
+fused multiply-add. Every order below is fixed under the conditions of
+[`runtime-model.md`](runtime-model.md#reproducibility). Every quantity named
+below is checked in the reference evaluation as stated under
+[Range of the scalar type](#range-of-the-scalar-type). The present evaluation
+is serial. **Proposed for M23, part 2:** keep this order for each value in the
+[common quartet evaluator](larger-bases.md#one-quartet-evaluator), with kept
+pair data and a sufficient range test; distribute groups of repulsion quartets
+without changing the bits of any integral.
 
 **Pair quantities** of primitives $a$, $b$ (by
 [`GPT-EQ-001`](../formulation/integrals/molecular-integrals.md#gpt-eq-001) to
@@ -743,14 +749,18 @@ it is refused.
 
 ## Memory
 
-The repulsion tensor is held in full: $K^4$ elements per requested kind, so
+`compute_integrals` holds the repulsion tensor in full: $K^4$ elements per requested kind, so
 both kinds together need $((K^{\mathrm{cart}})^4 + (K^{\mathrm{sph}})^4)$
 elements. For $K = 100$ that is $10^8$ elements, 800 MB in binary64. No limit
 is set by MahoQC; an allocation that fails is reported as `internal_error`
 "out of memory" ([`runtime-model.md`](runtime-model.md#errors)). Writing a
 side-car file streams the elements in storage order.
 
-Working memory of a repulsion block (clarified after the review of M2 part B).
+**Proposed for M23, part 2:** the separate [direct builder](larger-bases.md#public-integral-interfaces)
+uses no full tensor; see its [memory plan](larger-bases.md#groups-sums-memory-and-errors).
+Stored integrals and their side-cars stay unpacked.
+
+Working memory of the reference repulsion block (clarified after the review of M2 part B).
 For each primitive pair of the bra and of the ket shell pair, the repulsion
 keeps the pair quantities, the expansion coefficients
 $\tilde E$ of the three directions, $3(\ell_a + 1)(\ell_b + 1)(\ell_a + \ell_b + 1)$
@@ -986,16 +996,17 @@ environment. Their oracles and tolerances are in
 
 ## Deferred
 
-- Screening (owner decision 8), packed storage of the repulsion tensor (owner
-  decision 7), and the use of symmetry in the output format.
+- Screening is still deferred in the stored integral API; optional direct
+  screening is proposed for M23 part 3. Packed storage of the repulsion tensor
+  (owner decision 7) and the use of symmetry in its output format remain deferred.
 - Tabulated or interpolated Boys function (owner decision 6).
 - A scaled form of the Hermite quantities that would extend the range of
   binary32 (owner decision 1 of 2026-12-09: not now).
 - Integral derivatives, multipole and other one-electron operators, the core
   Hamiltonian, and integrals in the molecular-orbital basis.
-- Parallel evaluation; the code is serial
-  ([`runtime-model.md`](runtime-model.md#threads)).
-- The horizontal recurrence or any other optimization of the reference path.
+- Parallel evaluation and keeping pair data are proposed only for repulsion
+  evaluation as described in the [M23 design](larger-bases.md#part-2-direct-and-stored-integrals).
+  The horizontal recurrence and changes to the arithmetic order remain deferred.
 
 <a id="decisions-made-in-drafting"></a>
 ## Decisions made in drafting

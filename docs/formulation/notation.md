@@ -564,6 +564,36 @@ M11, part A, accepted by the owner on 2026-12-30, adds the following to the symb
 
 A prime on an array of doubles or on $c$ and $\Gamma$ exchanges the last two indices; $D'$ and a prime on an orbital index keep their meanings.
 
+<a id="m23-notation"></a>
+## Atomic densities and unique quartets (proposed)
+
+M23, parts 1 and 2, adds the following. They hold in the documents on [atomic densities](scf/atomic-densities.md), in the section on [unique quartets](scf/hartree-fock.md#unique-quartets) and in that on [pair data](integrals/molecular-integrals.md#pair-data). No equation is added here.
+
+| Symbol | Meaning |
+| --- | --- |
+| $a,b,c,d$ | In the atom: shells of one center, that is radial functions; no virtual orbitals and no Gaussians of an integral |
+| $u_a(r)$, $d_{ag}$ | Radial function of shell $a$ with the factor $r$, normalized on the half line; coefficients of its primitives, normalizations included |
+| $\mathsf Y_{\ell m}$; $\mathsf P_k$ | Real harmonic, orthonormal on the sphere, $\mathsf S_{\ell m}$ up to a factor; Legendre polynomial |
+| $n$, $(n,\ell)$; $M_{n\ell}$ | Principal number and subshell in the filling rule; electrons before a subshell |
+| $N_\ell$, $\bar N_\ell$; $k_\ell$ | Electrons of angular momentum $\ell$ by the rule, and those that find a place; number of retained radial functions |
+| $n_{\ell i}$, $c_{\ell i}$, $\epsilon_{\ell i}$ | Electrons in the radial function $i$ of $\ell$, summed over its components and both spins; its coefficients; its level. $i$ counts radial functions |
+| $\varrho^{\ell}$; $P^A$ | Density matrix over the radial functions for one component; density matrix of the averaged atom $A$. Without an index $\rho$ is the density in space |
+| $S^\ell$, $h^\ell$, $J^\ell$, $K^\ell$, $F^\ell$, $X^\ell$, $e^\ell$ | Matrices over the radial functions of one $\ell$; the frame of their retained space; the commutator. $e$ without an index is the spacing at one |
+| $E_A$ | Value of the fractional functional for an atom, not the energy of the atom |
+| $\mathsf R^k(ac;bd)$; $\mathsf R^k_>$ | Radial repulsion integral, the first pair for electron 1; its part with electron 1 outside, over powers and exponentials. Not the Hessian approximations or the coordinates $\mathsf r$ of M5 |
+| $o_{gg'}$; $s$, $s'$, $n$, $n'$, $f$ | Radial overlap of two primitives; integers in the closed forms, each declared there |
+| $F^0$, $F^2$ | $\mathsf R^0$ and $\mathsf R^2$ with four equal radial functions, superscript; $F_n(w)$ is the Boys function |
+| $\mathsf c_n$, $t_n$; $N_{\mathrm s}$; $F_{\mathrm o}$, $Y$ | Factor of the mean energy of a configuration, coefficient of a term; spin orbitals of a shell; operator and potential of the open shell. Only in the comparison with published atoms |
+| $P_0$, $F_0$ | Sum of the atomic densities and its Fock matrix, subscript zero. Not a Boys function and not the frozen orbitals of M10 |
+| $E[P]$, $G[P]$; $D_1$, $M$, $\Delta$; $E_1$ | Closed-shell functional and its two-electron matrix for any symmetric $P$; density and spin density of the first determinant, the former minus $P_0$; its energy, which in the document on atomic densities takes the name of the one-electron energy of the SCF |
+| $\mathrm M,\mathrm N,\mathrm K,\mathrm L$; $m_{\mathrm{MNKL}}$ | Shells and number of images of a quartet, as in [M10](#m10-contraction-notation); $m$ for short |
+| $\bar J$, $\bar K$ | Sums before the symmetrization. $A$ beside them is a symmetric density argument as in the [SCF](#self-consistent-field-proposed-extensions) |
+| $(s,c)$, $\oplus$, $q$; $t$ | Sum with its collected rounding errors, the joining of two of them, the error of one addition; a rounded term |
+| $g_k$; $r$, $n$, $n_{\mathrm{gr}}$ | $(1+\varepsilon_p)^k-1$; roundings in a term, additions that a term passes, number of groups |
+| $Z$, $z$, $z_0$ | Sums of magnitudes in the rounding statements; no nuclear charge there |
+| $\mathsf b$, $\mathsf k$; $\mathfrak E^{\mathsf b}$ | Pairs of primitives of the bra and of the ket; Hermite coefficients with the contraction factors. $\mathsf B$ of M5 is a capital |
+| $\mathsf m(A)$ | Smallest magnitude of the elements of a table that are not zero |
+
 <a id="metric-notation"></a>
 ## Rounding errors in the overlap metric
 
@@ -775,6 +805,7 @@ MahoQC follows [Loos (2026)](../references/bibliography.md#loos-2026) for $\phi_
 ## Revision history
 
 - 2027-01-01 (proposed): section [Semi-empirical methods with neglect of diatomic differential overlap](#nddo-notation) for M14, part A. No equation changes.
+- 2027-01-02 (proposed): section [Atomic densities and unique quartets](#m23-notation) for M23, parts 1 and 2. No equation changes.
 
 - 2026-12-30 (accepted by the owner on that day): section [CCSD and CCSD(T) gradients](#m11-notation) for M11, part A. The strength of an added operator gets the letter $\xi$ there. No equation changes.
 

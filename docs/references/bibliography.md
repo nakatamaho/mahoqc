@@ -915,6 +915,81 @@ The [comparison](../notes/cc/m11-cc-gradients-notes.md#comparison) is in the not
 - Copy consulted: journal PDF supplied by the owner, page images; pages read: 2823, 2831, 2833; 2825, 2826, 2830 and 2831 on 2026-12-31 for the data.
 - Relevance to MahoQC: s and p functions of the published HO2 calculation, tables IV.A and VI.A, p. 2831, taken as a [test input](../../tools/reference/ho2-basis.json) with its [provenance record](../../tools/reference/ho2-basis.provenance.json) (M11); not offered to users. Energy of water, table II, p. 2826, as a check of the typing.
 
+<a id="m23-references"></a>
+## Larger basis sets and faster Hartree–Fock (M23)
+
+By whom the pages were read and what was compared is in the [notes](../notes/scf/m23-larger-bases-notes.md#sources). Metadata: authors, title, journal, volume, issue, pages and year on the first and last page of the copies, compared by an AI agent on 2027-01-02. [Dunning (1989)](#dunning-1989) and [Head-Gordon and Pople (1988)](#head-gordon-pople-1988) are listed elsewhere.
+
+<a id="whitten-1973"></a>
+### Whitten (1973)
+
+- Author: J. L. Whitten
+- Title: Coulombic potential energy integrals and approximations
+- Container: The Journal of Chemical Physics, 58 (10), 4496–4501, 1973
+- DOI: [`10.1063/1.1679012`](https://doi.org/10.1063/1.1679012) (checked with the Crossref record by an AI agent; printed on the cover page of the copy)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 4496, 4497.
+- Relevance to MahoQC: positive repulsion of a distribution with itself and the inequality that follows, for the screening of a later part.
+
+<a id="almlof-faegri-korsell-1982"></a>
+### Almlöf, Faegri and Korsell (1982)
+
+- Authors: J. Almlöf; K. Faegri, Jr.; K. Korsell
+- Title: Principles for a Direct SCF Approach to LCAO–MO Ab-Initio Calculations
+- Container: Journal of Computational Chemistry, 3 (3), 385–399, 1982
+- DOI: [`10.1002/jcc.540030314`](https://doi.org/10.1002/jcc.540030314) (checked with the Crossref record by an AI agent, 2027-01-01; not printed on the pages seen)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 385–396, 398, 399, p. 396 in part only.
+- Relevance to MahoQC: start from a sum of atomic density matrices, p. 391; additions of one integral to the Fock matrix, (4), (5), p. 388. [Entries](misprints.md#almlof1982) in the list of misprints.
+
+<a id="haser-ahlrichs-1989"></a>
+### Häser and Ahlrichs (1989)
+
+- Authors: Marco Häser; Reinhart Ahlrichs
+- Title: Improvements on the Direct SCF Method
+- Container: Journal of Computational Chemistry, 10 (1), 104–111, 1989
+- DOI: [`10.1002/jcc.540100111`](https://doi.org/10.1002/jcc.540100111) (checked with the Crossref record by an AI agent, 2027-01-01; not printed on the pages seen)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 104–111.
+- Relevance to MahoQC: bounds of integrals and differences of densities, for the screening of a later part. [Entry](misprints.md#haser1989) in the list of misprints.
+
+<a id="kendall-dunning-harrison-1992"></a>
+### Kendall, Dunning and Harrison (1992)
+
+- Authors: Rick A. Kendall; Thom H. Dunning, Jr.; Robert J. Harrison
+- Title: Electron affinities of the first-row atoms revisited. Systematic basis sets and wave functions
+- Container: The Journal of Chemical Physics, 96 (9), 6796–6806, 1992
+- DOI: [`10.1063/1.462569`](https://doi.org/10.1063/1.462569) (checked with the Crossref record by an AI agent, 2027-01-01; printed on the cover page of the copy)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 6797, 6798.
+- Relevance to MahoQC: diffuse functions of the augmented correlation-consistent sets. [Entry](misprints.md#kendall1992) in the list of misprints.
+
+<a id="gill-johnson-pople-1994"></a>
+### Gill, Johnson and Pople (1994)
+
+- Authors: Peter M. W. Gill; Benny G. Johnson; John A. Pople
+- Title: A simple yet powerful upper bound for Coulomb integrals
+- Container: Chemical Physics Letters, 217 (1–2), 65–68, 1994
+- DOI: [`10.1016/0009-2614(93)e1340-m`](https://doi.org/10.1016/0009-2614%2893%29e1340-m) (checked with the Crossref record by an AI agent, 2027-01-01; the code of the publisher on p. 65 agrees)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 65–68.
+- Relevance to MahoQC: another bound of integrals, for the screening of a later part. [Entry](misprints.md#gill1994) in the list of misprints.
+
+<a id="yanai-2004"></a>
+### Yanai et al. (2004)
+
+- Authors: Takeshi Yanai; George I. Fann; Zhenting Gan; Robert J. Harrison; Gregory Beylkin
+- Title: Multiresolution quantum chemistry in multiwavelet bases: Hartree–Fock exchange
+- Container: The Journal of Chemical Physics, 121 (14), 6680–6688, 2004
+- DOI: [`10.1063/1.1790931`](https://doi.org/10.1063/1.1790931) (checked with the Crossref record by an AI agent, 2027-01-01; printed on p. 6680)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 6684–6686, 6688.
+- Relevance to MahoQC: Hartree–Fock energies of diatomic molecules and of benzene, tables II to IV, as published values for a later part. [Entries](misprints.md#yanai2004) in the list of misprints.
+
+<a id="van-lenthe-2006"></a>
+### Van Lenthe et al. (2006)
+
+- Authors: J. H. van Lenthe; R. Zwaans; H. J. J. van Dam; M. F. Guest
+- Title: Starting SCF Calculations by Superposition of Atomic Densities
+- Container: Journal of Computational Chemistry, 27 (8), 926–932, 2006
+- DOI: [`10.1002/jcc.20393`](https://doi.org/10.1002/jcc.20393) (checked with the Crossref record by an AI agent, 2027-01-01; printed on p. 926)
+- Copy consulted: journal PDF supplied by the owner, page images; pages read: 926–932.
+- Relevance to MahoQC: start from atomic densities for closed and open shells, pp. 927–930. [Entries](misprints.md#van-lenthe2006) in the list of misprints.
+
 <a id="misprint-references"></a>
 ## Papers read for the list of misprints
 
